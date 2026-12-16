@@ -1,4 +1,5 @@
-type Env = { DB: D1Database; SESSION_SECRET: string; ADMIN_PASSWORD: string; RUNNER_TOKEN?: string; RUNNER_URL?: string; WEB_ORIGIN?: string; RECEIPT_PRIVATE_KEY?: string; RECEIPT_PUBLIC_KEY?: string; EXECUTIONS?:Queue<{job_id:string}> };
+type QueueBody = { job_id?: string; schedule_id?: string; scheduled_for?: string; wake_at?: string };
+type Env = { DB: D1Database; SESSION_SECRET: string; ADMIN_PASSWORD: string; RUNNER_TOKEN?: string; RUNNER_URL?: string; WEB_ORIGIN?: string; RECEIPT_PRIVATE_KEY?: string; RECEIPT_PUBLIC_KEY?: string; EXECUTIONS?:Queue<QueueBody> };
 const json=(body:unknown,status=200,headers:HeadersInit={})=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store',...headers}});
 const encoder=new TextEncoder();
 async function hmac(secret:string,value:string){const key=await crypto.subtle.importKey('raw',encoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);return new Uint8Array(await crypto.subtle.sign('HMAC',key,encoder.encode(value)));}
@@ -36,24 +37,93 @@ async function enqueuePending(env:Env){
  const pending=await env.DB.prepare("SELECT id,workspace_id,kind,state,idempotency_key,created_at,schedule_id,payload_json FROM jobs WHERE state='QUEUED' AND queue_enqueued_at IS NULL AND schedule_id IS NOT NULL ORDER BY created_at LIMIT 20").all();
  for(const job of pending.results as Array<{id:string}>){await env.EXECUTIONS.send({job_id:job.id});await env.DB.prepare("UPDATE jobs SET queue_enqueued_at=datetime('now') WHERE id=? AND state='QUEUED' AND queue_enqueued_at IS NULL").bind(job.id).run()}
 }
+async function ensureScheduleQueueEvent(env:Env,scheduleId:string,occurrenceAt:string){
+ if(!env.EXECUTIONS)throw new Error('execution_queue_unavailable');
+ const schedule=await env.DB.prepare('SELECT enabled,withdrawn_at,next_run_at FROM schedules WHERE workspace_id=? AND id=?').bind('owner',scheduleId).first<{enabled:number;withdrawn_at:string|null;next_run_at:string}>();
+ if(!schedule||schedule.enabled!==1||schedule.withdrawn_at||schedule.next_run_at!==occurrenceAt)return false;
+ const due=Date.parse(occurrenceAt);if(!Number.isFinite(due))throw new Error('invalid_schedule_time');
+ const now=Date.now(),delay=Math.max(0,Math.min(86400,Math.ceil((due-now)/1000))),wakeAt=new Date(now+delay*1000).toISOString();
+ await env.DB.prepare("INSERT OR IGNORE INTO schedule_queue_events(schedule_id,occurrence_at,wake_at,state,created_at) VALUES(?,?,?,'PENDING',?)").bind(scheduleId,occurrenceAt,wakeAt,new Date(now).toISOString()).run();
+ const event=await env.DB.prepare('SELECT state FROM schedule_queue_events WHERE schedule_id=? AND occurrence_at=?').bind(scheduleId,occurrenceAt).first<{state:string}>();
+ if(event?.state==='SENT')return true;
+ if(event?.state==='CANCELED')await env.DB.prepare("UPDATE schedule_queue_events SET state='PENDING',wake_at=?,created_at=? WHERE schedule_id=? AND occurrence_at=? AND state='CANCELED'").bind(wakeAt,new Date(now).toISOString(),scheduleId,occurrenceAt).run();
+ const claimAt=new Date(now).toISOString();
+ const claimed=await env.DB.prepare("UPDATE schedule_queue_events SET state='SENDING',wake_at=?,created_at=? WHERE schedule_id=? AND occurrence_at=? AND (state='PENDING' OR (state='SENDING' AND julianday(created_at)<=julianday('now','-60 seconds')))").bind(wakeAt,claimAt,scheduleId,occurrenceAt).run();
+ if(!claimed.meta.changes)return true;
+ try{await env.EXECUTIONS.send({schedule_id:scheduleId,scheduled_for:occurrenceAt,wake_at:wakeAt},{delaySeconds:delay})}
+ catch(error){await env.DB.prepare("UPDATE schedule_queue_events SET state='PENDING' WHERE schedule_id=? AND occurrence_at=? AND state='SENDING' AND created_at=?").bind(scheduleId,occurrenceAt,claimAt).run();throw error}
+ await env.DB.prepare("UPDATE schedule_queue_events SET state='SENT' WHERE schedule_id=? AND occurrence_at=? AND state='SENDING' AND created_at=?").bind(scheduleId,occurrenceAt,claimAt).run();
+ return true;
+}
+async function runScheduleOccurrence(env:Env,scheduleId:string,occurrenceAt:string){
+ const schedule=await env.DB.prepare('SELECT id,workload_id,enabled,interval_minutes,payload_json,next_run_at,withdrawn_at FROM schedules WHERE workspace_id=? AND id=?').bind('owner',scheduleId).first<{id:string;workload_id:string;enabled:number;interval_minutes:number;payload_json:string;next_run_at:string;withdrawn_at:string|null}>();
+ if(!schedule||schedule.enabled!==1||schedule.withdrawn_at)return;
+ if(schedule.next_run_at!==occurrenceAt){
+  await enqueuePending(env);
+  await ensureScheduleQueueEvent(env,schedule.id,schedule.next_run_at);
+  return;
+ }
+ const due=Date.parse(occurrenceAt);if(!Number.isFinite(due)||due>Date.now())return;
+ const payload=JSON.stringify({...JSON.parse(schedule.payload_json),workload_id:schedule.workload_id}),parsed=JSON.parse(payload),now=new Date().toISOString(),nextAt=new Date(due+schedule.interval_minutes*60000).toISOString(),jobId=crypto.randomUUID(),key=`schedule:${schedule.id}:${occurrenceAt}`;
+ const result=await env.DB.batch([
+  env.DB.prepare("INSERT OR IGNORE INTO jobs(id,workspace_id,kind,state,idempotency_key,revision_hash,created_at,schedule_id,payload_json) SELECT ?,?,?, 'QUEUED',?,?,?,?,? WHERE EXISTS(SELECT 1 FROM schedules WHERE workspace_id=? AND id=? AND enabled=1 AND withdrawn_at IS NULL AND next_run_at=?)").bind(jobId,'owner',parsed.adapter_id||'docs-assistance',key,parsed.revision_hash,now,schedule.id,payload,'owner',schedule.id,occurrenceAt),
+  env.DB.prepare('UPDATE schedules SET next_run_at=?,last_run_at=? WHERE workspace_id=? AND id=? AND next_run_at=? AND enabled=1 AND withdrawn_at IS NULL').bind(nextAt,now,'owner',schedule.id,occurrenceAt)
+ ]);
+ if(result[1].meta.changes===1){
+  await enqueuePending(env);
+  await ensureScheduleQueueEvent(env,schedule.id,nextAt);
+ }
+}
+async function scheduleQueueMessage(message:Message<QueueBody>,env:Env){
+ const id=message.body?.schedule_id,dueAt=message.body?.scheduled_for;
+ if(typeof id!=='string'||typeof dueAt!=='string'){message.ack();return}
+ const schedule=await env.DB.prepare('SELECT enabled,withdrawn_at,next_run_at FROM schedules WHERE workspace_id=? AND id=?').bind('owner',id).first<{enabled:number;withdrawn_at:string|null;next_run_at:string}>();
+ if(!schedule||schedule.enabled!==1||schedule.withdrawn_at){message.ack();return}
+ if(schedule.next_run_at!==dueAt){await runScheduleOccurrence(env,id,dueAt);message.ack();return}
+ const remaining=Math.ceil((Date.parse(dueAt)-Date.now())/1000);
+ if(remaining>0){message.retry({delaySeconds:Math.min(86400,Math.max(1,remaining))});return}
+ await runScheduleOccurrence(env,id,dueAt);
+ message.ack();
+}
+async function deadLetterBatch(batch:MessageBatch<QueueBody>,env:Env){
+ for(const message of batch.messages){
+  const input=message.body&&typeof message.body==='object'?message.body:{};
+  const jobId=typeof input.job_id==='string'&&/^[0-9a-f-]{36}$/i.test(input.job_id)?input.job_id:null;
+  const scheduleId=typeof input.schedule_id==='string'&&/^[0-9a-f-]{36}$/i.test(input.schedule_id)?input.schedule_id:null;
+  const scheduledFor=typeof input.scheduled_for==='string'&&Number.isFinite(Date.parse(input.scheduled_for))?input.scheduled_for:null;
+  const safeBody:QueueBody={...(jobId?{job_id:jobId}:{}),...(scheduleId?{schedule_id:scheduleId}:{}),...(scheduledFor?{scheduled_for:scheduledFor}:{})};
+  await env.DB.prepare("INSERT OR IGNORE INTO queue_dead_letters(message_id,workspace_id,source_queue,attempts,job_id,schedule_id,scheduled_for,payload_json,state,created_at) VALUES(?,'owner',?,?,?,?,?,?,'OPEN',?)").bind(message.id,batch.queue,Math.max(0,Number(message.attempts)||0),jobId,scheduleId,scheduledFor,JSON.stringify(safeBody),message.timestamp.toISOString()).run();
+  if(scheduleId&&scheduledFor)await env.DB.prepare("UPDATE schedule_queue_events SET state='DEAD_LETTERED' WHERE schedule_id=? AND occurrence_at=? AND state IN ('PENDING','SENDING','SENT')").bind(scheduleId,scheduledFor).run();
+  if(jobId)await env.DB.prepare("UPDATE jobs SET state=CASE WHEN state='RUNNING' THEN 'UNKNOWN_OUTCOME' WHEN state='LEASED' THEN 'QUEUED' ELSE state END,error_code=CASE WHEN state='RUNNING' THEN 'QUEUE_RETRIES_EXHAUSTED_AFTER_RUN' WHEN state='LEASED' THEN 'QUEUE_RETRIES_EXHAUSTED_BEFORE_RUN' WHEN state='QUEUED' THEN 'QUEUE_RETRIES_EXHAUSTED' ELSE error_code END,fencing_token=CASE WHEN state IN ('RUNNING','LEASED') THEN fencing_token+1 ELSE fencing_token END,lease_expires_at=CASE WHEN state IN ('RUNNING','LEASED') THEN NULL ELSE lease_expires_at END,queue_enqueued_at=CASE WHEN state='LEASED' THEN NULL ELSE queue_enqueued_at END WHERE id=? AND workspace_id='owner'").bind(jobId).run();
+  message.ack();
+ }
+}
 async function scheduledTick(env:Env){
  await env.DB.prepare("INSERT INTO control_events(id,event_type,created_at) VALUES(?,?,datetime('now'))").bind(crypto.randomUUID(),'cron_tick').run();
  const expired=await env.DB.prepare("SELECT id FROM jobs WHERE state IN ('LEASED','RUNNING') AND lease_expires_at IS NOT NULL AND julianday(lease_expires_at)<=julianday('now') LIMIT 100").all();
  for(const row of expired.results as Array<{id:string}>){await env.DB.prepare("UPDATE jobs SET state=CASE WHEN state='LEASED' THEN 'QUEUED' ELSE 'UNKNOWN_OUTCOME' END,error_code=CASE WHEN state='LEASED' THEN NULL ELSE 'LEASE_EXPIRED_OUTCOME_UNKNOWN' END,fencing_token=fencing_token+1,lease_expires_at=NULL,queue_enqueued_at=CASE WHEN state='LEASED' THEN NULL ELSE queue_enqueued_at END WHERE id=? AND state IN ('LEASED','RUNNING') AND lease_expires_at IS NOT NULL AND julianday(lease_expires_at)<=julianday('now')").bind(row.id).run()}
  const due=await env.DB.prepare("SELECT id,workload_id,interval_minutes,payload_json,next_run_at FROM schedules WHERE enabled=1 AND withdrawn_at IS NULL AND julianday(next_run_at)<=julianday('now') ORDER BY next_run_at LIMIT 10").all();
- for(const schedule of due.results as Array<{id:string;workload_id:string;interval_minutes:number;payload_json:string;next_run_at:string}>){
-  const id=crypto.randomUUID(),key=`schedule:${schedule.id}:${schedule.next_run_at}`,now=Date.now(),next=new Date(now+schedule.interval_minutes*60000).toISOString(),payload=JSON.stringify({...JSON.parse(schedule.payload_json),workload_id:schedule.workload_id});const parsed=JSON.parse(payload);
-  await env.DB.prepare("INSERT OR IGNORE INTO jobs(id,workspace_id,kind,state,idempotency_key,revision_hash,created_at,schedule_id,payload_json) VALUES(?,?,?,'QUEUED',?,?,?,?,?)").bind(id,'owner',parsed.adapter_id||'docs-assistance',key,parsed.revision_hash,new Date(now).toISOString(),schedule.id,payload).run();
-  await env.DB.prepare('UPDATE schedules SET next_run_at=?,last_run_at=? WHERE id=? AND next_run_at=? AND enabled=1').bind(next,new Date(now).toISOString(),schedule.id,schedule.next_run_at).run()
- }
+ for(const schedule of due.results as Array<{id:string;next_run_at:string}>){await runScheduleOccurrence(env,schedule.id,schedule.next_run_at)}
  await enqueuePending(env)
 }
-async function queueBatch(batch:MessageBatch<{job_id:string}>,env:Env){
- for(const message of batch.messages){const id=message.body?.job_id;if(typeof id!=='string'){message.ack();continue}
+async function queueBatch(batch:MessageBatch<QueueBody>,env:Env){
+ for(const message of batch.messages){if(typeof message.body?.schedule_id==='string'){await scheduleQueueMessage(message,env);continue}const id=message.body?.job_id;if(typeof id!=='string'){message.ack();continue}
+  const current=await env.DB.prepare('SELECT state,lease_expires_at FROM jobs WHERE id=?').bind(id).first<{state:string;lease_expires_at:string|null}>();
+  if(!current){message.ack();continue}
+  if((current.state==='LEASED'||current.state==='RUNNING')&&current.lease_expires_at){
+   const expired=await env.DB.prepare("SELECT julianday(?)<=julianday('now') AS expired").bind(current.lease_expires_at).first<{expired:number}>();
+   if(!expired?.expired){message.retry({delaySeconds:60});continue}
+   if(current.state==='LEASED'){
+    await env.DB.prepare("UPDATE jobs SET state='QUEUED',fencing_token=fencing_token+1,lease_expires_at=NULL,queue_enqueued_at=NULL WHERE id=? AND state='LEASED' AND julianday(lease_expires_at)<=julianday('now')").bind(id).run();
+   }else{
+    await env.DB.prepare("UPDATE jobs SET state='UNKNOWN_OUTCOME',error_code='LEASE_EXPIRED_OUTCOME_UNKNOWN',fencing_token=fencing_token+1,lease_expires_at=NULL WHERE id=? AND state='RUNNING' AND julianday(lease_expires_at)<=julianday('now')").bind(id).run();
+    message.ack();continue;
+   }
+  }else if(current.state!=='QUEUED'){message.ack();continue}
   const claimed=await env.DB.prepare("UPDATE jobs SET state='LEASED',fencing_token=fencing_token+1,lease_expires_at=datetime('now','+4 minutes') WHERE id=? AND state='QUEUED'").bind(id).run();
-  if(!claimed.meta.changes){message.ack();continue}
+  if(!claimed.meta.changes){message.retry({delaySeconds:30});continue}
   const job=await env.DB.prepare('SELECT id,kind,fencing_token,payload_json,revision_hash FROM jobs WHERE id=? AND state=\'LEASED\'').bind(id).first<{id:string;kind:string;fencing_token:number;payload_json:string;revision_hash:string}>();if(!job){message.ack();continue}
-  const payload=JSON.parse(job.payload_json);const started=await env.DB.prepare("UPDATE jobs SET state='RUNNING' WHERE id=? AND state='LEASED' AND fencing_token=?").bind(id,job.fencing_token).run();if(!started.meta.changes){message.ack();continue}
+  const payload=JSON.parse(job.payload_json);const started=await env.DB.prepare("UPDATE jobs SET state='RUNNING',error_code=NULL WHERE id=? AND state='LEASED' AND fencing_token=?").bind(id,job.fencing_token).run();if(!started.meta.changes){message.ack();continue}
   try{
    if(!env.RUNNER_URL||!env.RUNNER_TOKEN)throw new Error('runner_unavailable');
    const response=await fetch(new URL('/internal/execute',env.RUNNER_URL),{method:'POST',headers:{'content-type':'application/json','authorization':`Bearer ${env.RUNNER_TOKEN}`},body:JSON.stringify({job_id:id,workload_id:payload.workload_id,adapter_id:payload.adapter_id||job.kind,question:payload.question,model:payload.model,workload_intent:payload.workload_intent,acceptance_criteria:payload.acceptance_criteria}),signal:AbortSignal.timeout(120000)});const data:any=await response.json();const state=response.ok?'SUCCEEDED':response.status>=500?'UNKNOWN_OUTCOME':'FAILED';
@@ -89,8 +159,8 @@ const app = {
    try{
     if(path==='/internal/reserve'&&req.method==='POST'){
      const b=await readJson(req);if(!['oss-20b','qwen'].includes(b.model)||typeof b.id!=='string'||b.id.length>100||!Number.isInteger(b.reserve_tokens)||b.reserve_tokens<1||b.reserve_tokens>16000||typeof b.job_id!=='string'||b.job_id.length>120||typeof b.workload_id!=='string'||b.workload_id.length>120||typeof b.session_id!=='string'||b.session_id.length>100)return json({error:'invalid reservation'},422);
-     const sql=`INSERT INTO verification_attempts(id,model,state,reserved_tokens,actual_tokens,http_status,started_at,finished_at,job_id,workload_id,session_id) SELECT ?,?,'RESERVED',?,NULL,NULL,datetime('now'),NULL,?,?,? WHERE (SELECT COUNT(*) FROM verification_attempts)<30 AND COALESCE((SELECT SUM(COALESCE(actual_tokens,reserved_tokens)) FROM verification_attempts),0)+?<=50000 AND (SELECT COUNT(*) FROM verification_attempts WHERE job_id=?)<8 AND COALESCE((SELECT SUM(COALESCE(actual_tokens,reserved_tokens)) FROM verification_attempts WHERE job_id=?),0)+?<=32000 AND NOT EXISTS(SELECT 1 FROM verification_attempts WHERE id=?);`;
-     const res=await env.DB.prepare(sql).bind(b.id,b.model,b.reserve_tokens,b.job_id,b.workload_id,b.session_id,b.reserve_tokens,b.job_id,b.job_id,b.reserve_tokens,b.id).run();if(!res.success||res.meta.changes!==1)return json({error:'grant or per-run limit exhausted, or duplicate attempt'},429);
+     const sql=`INSERT INTO verification_attempts(id,model,state,reserved_tokens,actual_tokens,http_status,started_at,finished_at,job_id,workload_id,session_id) SELECT ?,?,'RESERVED',?,NULL,NULL,datetime('now'),NULL,?,?,? WHERE (SELECT COUNT(*) FROM verification_attempts)<30 AND COALESCE((SELECT SUM(COALESCE(actual_tokens,reserved_tokens)) FROM verification_attempts),0)+?<=50000 AND (SELECT COUNT(*) FROM verification_attempts WHERE job_id=?)<8 AND COALESCE((SELECT SUM(COALESCE(actual_tokens,reserved_tokens)) FROM verification_attempts WHERE job_id=?),0)+?<=32000 AND NOT EXISTS(SELECT 1 FROM verification_attempts WHERE id=?) AND NOT EXISTS(SELECT 1 FROM verification_attempts WHERE job_id=? AND state IN ('RESERVED','UNKNOWN'));`;
+     const res=await env.DB.prepare(sql).bind(b.id,b.model,b.reserve_tokens,b.job_id,b.workload_id,b.session_id,b.reserve_tokens,b.job_id,b.job_id,b.reserve_tokens,b.id,b.job_id).run();if(!res.success||res.meta.changes!==1)return json({error:'grant, active attempt, unknown outcome, or per-run limit prevents reservation'},429);
      return json({data:{reserved:true,attempt_id:b.id,request_cap:30,token_cap:50000,per_run_requests:8,per_run_tokens:32000}});
     }
     if(path==='/internal/settle'&&req.method==='POST'){
@@ -178,15 +248,45 @@ const app = {
   if(path==='/api/v1/schedules'&&req.method==='GET'){
    const rows=await env.DB.prepare('SELECT id,workload_id,enabled,interval_minutes,next_run_at,last_run_at,created_at,withdrawn_at FROM schedules WHERE workspace_id=? ORDER BY created_at DESC').bind('owner').all();return json({data:rows.results})
   }
+  if(path==='/api/v1/queue/dead-letters'&&req.method==='GET'){
+   const rows=await env.DB.prepare('SELECT message_id,source_queue,attempts,job_id,schedule_id,scheduled_for,state,created_at,replay_started_at,resolved_at FROM queue_dead_letters WHERE workspace_id=? ORDER BY created_at DESC LIMIT 100').bind('owner').all();return json({data:rows.results})
+  }
+  const deadLetterReplay=path.match(/^\/api\/v1\/queue\/dead-letters\/([^/]+)\/replay$/);
+  if(deadLetterReplay&&req.method==='POST'){
+   const b=await readJson(req);if(b.confirmed!==true||!env.EXECUTIONS)return json({error:'explicit replay confirmation and execution queue are required'},422);
+   const messageId=deadLetterReplay[1];
+   const row=await env.DB.prepare("SELECT message_id,job_id,schedule_id,scheduled_for FROM queue_dead_letters WHERE workspace_id=? AND message_id=? AND state IN ('OPEN','REPLAYING') AND (state='OPEN' OR replay_started_at IS NULL OR julianday(replay_started_at)<=julianday('now','-60 seconds'))").bind('owner',messageId).first<{message_id:string;job_id:string|null;schedule_id:string|null;scheduled_for:string|null}>();if(!row)return json({error:'dead letter not found, already replayed, or another replay is active'},409);
+   const replayAt=new Date().toISOString(),claim=await env.DB.prepare("UPDATE queue_dead_letters SET state='REPLAYING',replay_started_at=? WHERE workspace_id=? AND message_id=? AND (state='OPEN' OR (state='REPLAYING' AND (replay_started_at IS NULL OR julianday(replay_started_at)<=julianday('now','-60 seconds'))))").bind(replayAt,'owner',row.message_id).run();if(!claim.meta.changes)return json({error:'another replay is active'},409);
+   try{
+    if(row.schedule_id&&row.scheduled_for){
+     const schedule=await env.DB.prepare('SELECT enabled,next_run_at,withdrawn_at FROM schedules WHERE workspace_id=? AND id=?').bind('owner',row.schedule_id).first<{enabled:number;next_run_at:string;withdrawn_at:string|null}>();
+     if(!schedule||schedule.enabled!==1||schedule.withdrawn_at||schedule.next_run_at!==row.scheduled_for){await env.DB.prepare("UPDATE queue_dead_letters SET state='RESOLVED',resolved_at=? WHERE workspace_id=? AND message_id=? AND state='REPLAYING'").bind(new Date().toISOString(),'owner',row.message_id).run();return json({error:'schedule occurrence is no longer active; no inference was replayed'},409)}
+     await env.DB.prepare("UPDATE schedule_queue_events SET state='CANCELED' WHERE schedule_id=? AND occurrence_at=? AND state='DEAD_LETTERED'").bind(row.schedule_id,row.scheduled_for).run();
+     if(!await ensureScheduleQueueEvent(env,row.schedule_id,row.scheduled_for))throw new Error('schedule_event_not_current');
+    }else if(row.job_id){
+     const job=await env.DB.prepare('SELECT state FROM jobs WHERE workspace_id=? AND id=?').bind('owner',row.job_id).first<{state:string}>();
+     const prior=await env.DB.prepare('SELECT COUNT(*) AS n FROM verification_attempts WHERE job_id=?').bind(row.job_id).first<{n:number}>();
+     if(!job||job.state!=='QUEUED'||Number(prior?.n||0)>0)throw new Error('job is not safe to replay');
+     await env.EXECUTIONS.send({job_id:row.job_id});
+    }else throw new Error('dead letter payload is not replayable');
+    await env.DB.prepare("UPDATE queue_dead_letters SET state='REPLAYED',resolved_at=? WHERE workspace_id=? AND message_id=? AND state='REPLAYING' AND replay_started_at=?").bind(new Date().toISOString(),'owner',row.message_id,replayAt).run();return json({data:{message_id:row.message_id,replayed:true}})
+   }catch{await env.DB.prepare("UPDATE queue_dead_letters SET state='OPEN',replay_started_at=NULL WHERE workspace_id=? AND message_id=? AND state='REPLAYING' AND replay_started_at=?").bind('owner',row.message_id,replayAt).run();return json({error:'safe replay could not be confirmed'},503)}
+  }
   if(path==='/api/v1/schedules'&&req.method==='POST'){
    const b=await readJson(req),key=req.headers.get('idempotency-key');if(!key||key.length<8||key.length>128)return json({error:'Idempotency-Key required'},400);if(!env.EXECUTIONS)return json({error:'durable execution queue is not configured'},503);const prior=await env.DB.prepare('SELECT id,workload_id,enabled,interval_minutes,next_run_at FROM schedules WHERE workspace_id=? AND idempotency_key=?').bind('owner',key).first();if(prior)return json({data:{...prior,replayed:true}});if(typeof b.workload_id!=='string'||typeof b.question!=='string'||b.question.length<8||b.question.length>1600||!Number.isInteger(b.interval_minutes)||b.interval_minutes<60||b.interval_minutes>10080||b.approved!==true||!['oss-20b','qwen'].includes(b.model||'oss-20b'))return json({error:'schedule requires an approved workload, 60–10080 minute interval, and eligible model'},422);
    const workload=await env.DB.prepare('SELECT id,adapter_id,revision,manifest_json,intent,acceptance_criteria_json FROM workloads WHERE workspace_id=? AND id=?').bind('owner',b.workload_id).first<{id:string;adapter_id:string;revision:number;manifest_json:string;intent:string;acceptance_criteria_json:string}>();if(!workload||!['docs-assistance','release-brief','incident-intake'].includes(workload.adapter_id))return json({error:'schedule workload is unavailable'},404);
    const revisionHash=await digest(workload.manifest_json),id=crypto.randomUUID(),now=new Date(),next=new Date(now.getTime()+b.interval_minutes*60000).toISOString(),payload=JSON.stringify({adapter_id:workload.adapter_id,question:b.question,model:b.model||'oss-20b',revision:workload.revision,revision_hash:revisionHash,workload_intent:workload.intent,acceptance_criteria:JSON.parse(workload.acceptance_criteria_json)});
-   try{await env.DB.prepare('INSERT INTO schedules(id,workspace_id,workload_id,enabled,interval_minutes,payload_json,next_run_at,created_at,consented_at,idempotency_key) VALUES(?,?,?,1,?,?,?,?,?,?)').bind(id,'owner',workload.id,b.interval_minutes,payload,next,now.toISOString(),now.toISOString(),key).run()}catch{const raced=await env.DB.prepare('SELECT id,workload_id,enabled,interval_minutes,next_run_at FROM schedules WHERE workspace_id=? AND idempotency_key=?').bind('owner',key).first();if(raced)return json({data:{...raced,replayed:true}});return json({error:'schedule conflicted; retry'},409)}return json({data:{id,workload_id:workload.id,enabled:true,interval_minutes:b.interval_minutes,next_run_at:next,capacity_reservation:false}},201)
+   try{await env.DB.prepare('INSERT INTO schedules(id,workspace_id,workload_id,enabled,interval_minutes,payload_json,next_run_at,created_at,consented_at,idempotency_key) VALUES(?,?,?,1,?,?,?,?,?,?)').bind(id,'owner',workload.id,b.interval_minutes,payload,next,now.toISOString(),now.toISOString(),key).run()}catch{const raced=await env.DB.prepare('SELECT id,workload_id,enabled,interval_minutes,next_run_at FROM schedules WHERE workspace_id=? AND idempotency_key=?').bind('owner',key).first();if(raced)return json({data:{...raced,replayed:true}});return json({error:'schedule conflicted; retry'},409)}
+   try{await ensureScheduleQueueEvent(env,id,next)}catch{await env.DB.prepare('UPDATE schedules SET enabled=0 WHERE workspace_id=? AND id=?').bind('owner',id).run();await env.DB.prepare("UPDATE schedule_queue_events SET state='CANCELED' WHERE schedule_id=? AND state IN ('PENDING','SENDING','SENT')").bind(id).run();return json({error:'schedule saved paused because the queue event could not be confirmed'},503)}
+   return json({data:{id,workload_id:workload.id,enabled:true,interval_minutes:b.interval_minutes,next_run_at:next,capacity_reservation:false,dispatch:'CLOUDFLARE_QUEUE_DELAY'}},201)
   }
   const scheduleAction=path.match(/^\/api\/v1\/schedules\/([0-9a-f-]+)\/(pause|resume)$/i);
   if(scheduleAction&&req.method==='POST'){
-   const enabled=scheduleAction[2]==='resume'?1:0,result=await env.DB.prepare('UPDATE schedules SET enabled=? WHERE workspace_id=? AND id=? AND withdrawn_at IS NULL').bind(enabled,'owner',scheduleAction[1]).run();if(!result.meta.changes)return json({error:'schedule not found'},404);return json({data:{id:scheduleAction[1],enabled:enabled===1}})
+   const id=scheduleAction[1],resume=scheduleAction[2]==='resume',enabled=resume?1:0,result=await env.DB.prepare('UPDATE schedules SET enabled=? WHERE workspace_id=? AND id=? AND withdrawn_at IS NULL').bind(enabled,'owner',id).run();if(!result.meta.changes)return json({error:'schedule not found'},404);
+   if(!resume){await env.DB.prepare("UPDATE schedule_queue_events SET state='CANCELED' WHERE schedule_id=? AND state IN ('PENDING','SENDING','SENT','DEAD_LETTERED')").bind(id).run();return json({data:{id,enabled:false}})}
+   const schedule=await env.DB.prepare('SELECT next_run_at FROM schedules WHERE workspace_id=? AND id=?').bind('owner',id).first<{next_run_at:string}>();
+   try{if(!schedule)throw new Error('schedule_missing');await ensureScheduleQueueEvent(env,id,schedule.next_run_at)}catch{await env.DB.prepare('UPDATE schedules SET enabled=0 WHERE workspace_id=? AND id=?').bind('owner',id).run();return json({error:'schedule remains paused because the queue event could not be confirmed'},503)}
+   return json({data:{id,enabled:true,dispatch:'CLOUDFLARE_QUEUE_DELAY'}})
   }
   if(path==='/api/v1/demand-contracts'&&req.method==='GET'){
    const rows=await env.DB.prepare('SELECT id,revision,body_json,body_sha256,signature_algorithm,signature,created_at,expires_at,withdrawn_at FROM demand_contracts WHERE workspace_id=? ORDER BY created_at DESC LIMIT 100').bind('owner').all();return json({data:rows.results.map((r:any)=>contractView(r,env))})
@@ -231,5 +331,5 @@ const app = {
 export default {
  async fetch(req:Request,env:Env,ctx:ExecutionContext){const response=await app.fetch(req,env);const origin=req.headers.get('origin');if(origin&&origin===env.WEB_ORIGIN){const headers=new Headers(response.headers);headers.set('access-control-allow-origin',origin);headers.set('access-control-allow-credentials','true');headers.set('vary','Origin');return new Response(response.body,{status:response.status,headers})}return response},
  scheduled(_event:ScheduledController,env:Env,ctx:ExecutionContext){ctx.waitUntil(scheduledTick(env))},
- queue(batch:MessageBatch<{job_id:string}>,env:Env){return queueBatch(batch,env)}
+ queue(batch:MessageBatch<QueueBody>,env:Env){return batch.queue==='berth-executions-dead-letter'?deadLetterBatch(batch,env):queueBatch(batch,env)}
 };

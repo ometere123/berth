@@ -19,12 +19,40 @@ class MigrationAndContractTests(unittest.TestCase):
 
     def test_all_control_plane_migrations_apply_in_order(self):
         tables = {row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        self.assertTrue({'workloads', 'workload_revisions', 'workload_profiles', 'schedules', 'demand_contracts', 'demand_contract_revisions', 'run_receipts', 'verification_attempts'} <= tables)
+        self.assertTrue({'workloads', 'workload_revisions', 'workload_profiles', 'schedules', 'schedule_queue_events', 'queue_dead_letters', 'demand_contracts', 'demand_contract_revisions', 'run_receipts', 'verification_attempts'} <= tables)
         columns = {row[1] for row in self.db.execute('PRAGMA table_info(workloads)')}
         self.assertTrue({'revision', 'manifest_json', 'intent', 'acceptance_criteria_json'} <= columns)
         indexes = {row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='index'")}
         self.assertIn('workload_revisions_workspace_idempotency', indexes)
         self.assertIn('schedules_workspace_idempotency', indexes)
+
+    def test_schedule_queue_outbox_deduplicates_wakeups_and_limits_states(self):
+        values=('schedule-1','2026-12-17T00:00:00Z','2026-12-16T12:00:00Z','PENDING','2026-12-16T00:00:00Z')
+        self.db.execute('INSERT INTO schedule_queue_events VALUES(?,?,?,?,?)',values)
+        self.db.execute('INSERT OR IGNORE INTO schedule_queue_events VALUES(?,?,?,?,?)',('schedule-1','2026-12-17T00:00:00Z','2026-12-16T13:00:00Z','PENDING','2026-12-16T00:00:00Z'))
+        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM schedule_queue_events').fetchone()[0],1)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE schedule_queue_events SET state='DELIVERED' WHERE schedule_id='schedule-1'")
+
+    def test_schedule_queue_outbox_claim_is_single_winner(self):
+        self.db.execute('INSERT INTO schedule_queue_events VALUES(?,?,?,?,?)', ('schedule-2','2026-12-17T00:00:00Z','2026-12-16T12:00:00Z','PENDING','2026-12-16T00:00:00Z'))
+        claim = "UPDATE schedule_queue_events SET state='SENDING' WHERE schedule_id=? AND occurrence_at=? AND state='PENDING'"
+        self.assertEqual(self.db.execute(claim, ('schedule-2','2026-12-17T00:00:00Z')).rowcount, 1)
+        self.assertEqual(self.db.execute(claim, ('schedule-2','2026-12-17T00:00:00Z')).rowcount, 0)
+        self.db.execute("UPDATE schedule_queue_events SET state='SENT' WHERE schedule_id='schedule-2'")
+        self.assertEqual(self.db.execute("SELECT state FROM schedule_queue_events WHERE schedule_id='schedule-2'").fetchone()[0], 'SENT')
+
+    def test_queue_dead_letter_is_durable_idempotent_and_replayable_only_by_state(self):
+        values=('message-1','owner','berth-executions',20,'job-1',None,None,'{"job_id":"job-1"}','OPEN','2026-12-16T00:00:00Z',None,None)
+        sql='INSERT INTO queue_dead_letters VALUES(?,?,?,?,?,?,?,?,?,?,?,?)'
+        self.db.execute(sql,values)
+        self.db.execute('INSERT OR IGNORE INTO queue_dead_letters VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',values)
+        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM queue_dead_letters').fetchone()[0],1)
+        claim="UPDATE queue_dead_letters SET state='REPLAYING',replay_started_at='2026-12-16T00:01:00Z' WHERE workspace_id='owner' AND message_id='message-1' AND state='OPEN'"
+        self.assertEqual(self.db.execute(claim).rowcount,1)
+        self.assertEqual(self.db.execute(claim).rowcount,0)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE queue_dead_letters SET state='DROPPED' WHERE message_id='message-1'")
 
     def test_generated_workload_contract_shape_is_valid_and_strict(self):
         now = '2026-12-16T00:22:00Z'

@@ -1,10 +1,11 @@
 # Next executable work
 
-The current worktree contains an evidence-based timeout adjustment after the first real production OpenMinion action timed out twice. Do not repeat that workload until the new configuration is committed, CI passes, Render is confirmed live on that SHA, and D1 usage has been reread.
+The current worktree adds schedule queue outbox publication, dead-letter persistence and guarded replay, a runner transport identity guard, and an Operations screen for dead letters. These changes are not yet committed or deployed. The authoritative D1 observation is 5 attempts / 42,142 conservatively accounted tokens / 4 unknown attempts under a 30-attempt, 50,000-token cumulative grant. Only 7,858 tokens remain arithmetically before unknown consumption or unseen reservations, below the next meaningful SDK call's conservative bound. Do not make another live inference request.
 
-1. Run the runner transport suite and complete repository CI locally; validate the observation JSON and inspect the diff for secrets.
-2. Commit/push the timeout change and evidence. Verify the GitHub run for the exact SHA and wait for Render to deploy that same revision.
-3. Recheck the production runner and Worker health, then authenticate through Vercel and read the D1 attempt/token totals. The latest observed D1 totals were 3 attempts / 20,881 accounted tokens, including 2 unknown SDK attempts. The remaining nominal BERTH test grant was therefore at most 27 attempts / 29,119 tokens before any unseen reservations; unknown provider consumption is not a remaining-quota estimate.
-4. If the D1 ledger and safe per-run bound allow it, make at most one concise real docs-assistance action with `oss-20b`, record every adapter reservation, and never repeat after an unknown result. Validate typed output, source citation, and signed receipt independently.
-5. Continue integration across the product, including scheduling and D1 queue/recovery, and preserve the known Cloudflare free Cron capacity blocker. Do not use paid Render Cron or paid hosting as a workaround.
-6. Complete browser workflows, accessibility/security/regression suites, deployed persistence/recovery checks, evidence manifest/checksums, submission materials, and criterion-by-criterion matrix updates. Only a verified release SHA and deployment can close the final gate.
+1. Review `git diff`, verify the new evidence record has no secrets, run all local test suites, Worker type-check/dry-run, and the Next.js production build.
+2. Commit and push the completed code and corrected evidence documentation. Verify GitHub Actions for the exact pushed SHA; do not treat a queued or started run as success.
+3. Apply D1 migrations `0009_queue_schedule_outbox.sql` and `0010_queue_dead_letters.sql` through the authenticated Cloudflare API and independently query the resulting schema.
+4. Deploy the exact Worker bundle, then configure and verify the dedicated dead-letter Queue consumer. Check the Worker health and authenticated dead-letter API without placing provider inference calls.
+5. Confirm Vercel and Render deploy the pushed SHA. Recheck Render health and production BFF paths; record any platform deployment that does not follow Git auto-deploy.
+6. Capture fresh desktop/tablet/mobile browser evidence against production. Exercise available safe authenticated workflows and verify the live D1 accounting and deployment revisions.
+7. Continue implementing remaining criteria: successful live SDK-backed workflow is currently blocked by the remaining authorized test-token bound unless a smaller end-to-end reservation becomes safely possible; do not bypass the grant. All CI, browser, security, functional, recurring schedule, and submission gates still need criterion-specific evidence.

@@ -1,0 +1,89 @@
+{
+  "evidence_schema": "berth.live-openminion-workflow.v1",
+  "mode": "LIVE",
+  "observed_at_utc": "2026-12-16T03:14:04.318525+00:00",
+  "source_commit": "2f718b8da0258d91dba67ac64890d8d6b9147bde",
+  "source_deployment": "dpl_8eDkzsHzLEGXTAo53JED2ohHHbyr",
+  "sdk": "openminion==0.1.27",
+  "configured_model": "oss-20b",
+  "provider": "Cortensor",
+  "accounting_before": {
+    "http_status": 200,
+    "attempts": 3,
+    "accounted_tokens": 20881,
+    "unknown_attempts": 2,
+    "grant": {
+      "attempts": 30,
+      "tokens": 50000
+    }
+  },
+  "workload_creation": {
+    "http_status": 201,
+    "workload_id": "9dd24d65-7766-4093-8c9d-44047a5e6df0",
+    "revision": 1,
+    "title": "BERTH reviewed documentation assistant",
+    "adapter_id": "docs-assistance",
+    "content_sha256": "52df8ad1532cdd7969bac22a5e0baac2f5eff4f49ddf21c1a8b834e3b12699d3"
+  },
+  "workload_persisted": true,
+  "accounting_at_dispatch": {
+    "attempts": 3,
+    "accounted_tokens": 20881,
+    "attempts_remaining": 27,
+    "tokens_remaining": 29119
+  },
+  "execution_http_status": 502,
+  "execution_response": {
+    "data": {
+      "job_id": "94176ffc-cb84-4853-9164-da453d1cb8db",
+      "state": "UNKNOWN_OUTCOME",
+      "error": "execution failed"
+    },
+    "error": "OpenMinion execution failed"
+  },
+  "accounting_after": {
+    "http_status": 200,
+    "attempts": 5,
+    "accounted_tokens": 42142,
+    "unknown_attempts": 4,
+    "grant": {
+      "attempts": 30,
+      "tokens": 50000
+    },
+    "attempts_for_job": [
+      {
+        "id": "734abc64-73e9-4a06-bf65-a10f022b402f",
+        "state": "UNKNOWN",
+        "reserved_tokens": 12590,
+        "actual_tokens": null,
+        "http_status": null,
+        "job_id": "94176ffc-cb84-4853-9164-da453d1cb8db",
+        "workload_id": "9dd24d65-7766-4093-8c9d-44047a5e6df0",
+        "session_id": "berth-07be102318a1da88d7ea845b"
+      },
+      {
+        "id": "debd91de-eb3f-4024-adf7-629b79bc44ef",
+        "state": "UNKNOWN",
+        "reserved_tokens": 8671,
+        "actual_tokens": null,
+        "http_status": null,
+        "job_id": "94176ffc-cb84-4853-9164-da453d1cb8db",
+        "workload_id": "9dd24d65-7766-4093-8c9d-44047a5e6df0",
+        "session_id": "berth-07be102318a1da88d7ea845b"
+      }
+    ]
+  },
+  "job_id": "94176ffc-cb84-4853-9164-da453d1cb8db",
+  "job_state": "UNKNOWN_OUTCOME",
+  "receipt": null,
+  "profile": null,
+  "outcome": {
+    "state": "UNKNOWN_OUTCOME",
+    "reason": "single authorized execution did not return a verified success; no retry issued"
+  },
+  "browser": {
+    "name": "Chromium",
+    "version": "156.0.8078.79",
+    "page_errors": []
+  }
+}

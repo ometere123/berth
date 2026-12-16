@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+from openminion.modules.llm.errors import LLMCtlError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from berth_runner import agent
@@ -34,7 +35,9 @@ class TransportGuardTests(unittest.TestCase):
         config = json.loads((Path(__file__).parents[1] / 'openminion.json').read_text())
         connection = config['agents']['berth_docs']['model_connections']['cortensor-portal']
         self.assertEqual(connection['provider_config_overrides']['timeout_seconds'], 45)
+        self.assertEqual(connection['provider_config_overrides']['tool_call_strategy'], 'fallback')
         self.assertEqual(config['providers']['openai']['timeout_seconds'], 45)
+        self.assertEqual(config['providers']['openai']['tool_call_strategy'], 'fallback')
         self.assertEqual(config['gateway']['api_turn_timeout_seconds'], 110)
         self.assertEqual(config['runtime']['chat_turn_timeout_seconds'], 110.0)
         self.assertEqual(config['runtime']['provider_retry_max_attempts'], 2)
@@ -43,7 +46,7 @@ class TransportGuardTests(unittest.TestCase):
         self.openai_original = openai_adapter._http_json_post
         self.cortensor_original = cortensor_adapter._http_json_post
         self.saved_env = dict(os.environ)
-        os.environ.update(BERTH_CONTROL_URL='https://berth-control.example', BERTH_RUNNER_TOKEN='fixture-token')
+        os.environ.update(BERTH_CONTROL_URL='https://berth-control.example', BERTH_RUNNER_TOKEN='fixture-token', CORTENSOR_API_KEY='fixture-only')
         FakeClient.events = []
         self.client_patch = patch.object(agent.httpx, 'Client', FakeClient)
         self.client_patch.start()
@@ -79,21 +82,68 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual(FakeClient.events[1][1]['state'], 'SUCCEEDED')
         self.assertEqual(FakeClient.events[1][1]['actual_tokens'], 73)
 
-    def test_internal_retry_is_a_new_authorized_attempt(self):
-        calls = []
-        def transient(**kwargs):
-            calls.append(1)
-            if len(calls) == 1: raise TimeoutError('fixture timeout')
-            return {'usage': {'total_tokens': 39}}
-        call, kwargs = self.guarded(original=transient)
-        with self.assertRaises(TimeoutError): call(**kwargs)
-        result = call(**kwargs)
-        self.assertEqual(result['usage']['total_tokens'], 39)
+    def test_unknown_timeout_is_not_retried_by_transport_guard(self):
+        call, kwargs = self.guarded(original=lambda **kw: (_ for _ in ()).throw(TimeoutError('fixture timeout')))
+        with self.assertRaises(LLMCtlError) as caught: call(**kwargs)
+        self.assertEqual(caught.exception.code, 'BERTH_UNKNOWN_OUTCOME')
         reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
         settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
-        self.assertEqual(len(reservations), 2)
-        self.assertEqual(len({r['id'] for r in reservations}), 2)
-        self.assertEqual([s['state'] for s in settlements], ['UNKNOWN', 'SUCCEEDED'])
+        self.assertEqual(len(reservations), 1)
+        self.assertEqual([s['state'] for s in settlements], ['UNKNOWN'])
+        self.assertIsNone(settlements[0]['actual_tokens'])
+
+    def test_openminion_does_not_retry_unknown_provider_outcome(self):
+        import tempfile
+        calls = []
+        def provider(**kwargs):
+            calls.append(kwargs['payload'])
+            raise TimeoutError('fixture transport timeout')
+        openai_adapter._http_json_post = provider
+        with tempfile.TemporaryDirectory() as root:
+            os.environ['BERTH_OPENMINION_HOME'] = root + '/home'
+            os.environ['BERTH_OPENMINION_DATA'] = root + '/data'
+            with self.assertRaises(Exception):
+                agent.run_docs('Explain the safe recovery policy', 'oss-20b', 'unknown-timeout-job', 'unknown-timeout-workload')
+        reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
+        settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(reservations), 1)
+        self.assertEqual([s['state'] for s in settlements], ['UNKNOWN'])
+
+    def test_guard_disables_sdk_http_redirect_following(self):
+        underlying = SimpleNamespace(follow_redirects=True)
+        provider_client = SimpleNamespace(_get_client=lambda: underlying)
+        wire_calls = []
+        call, kwargs = self.guarded(original=lambda **kw: (wire_calls.append(1) or {'usage': {'total_tokens': 12}}))
+        kwargs['http_client'] = provider_client
+        call(**kwargs)
+        self.assertFalse(underlying.follow_redirects)
+        self.assertEqual(len(wire_calls), 1)
+
+    def test_missing_provider_credential_fails_before_reservation(self):
+        call, kwargs = self.guarded()
+        os.environ.pop('CORTENSOR_API_KEY', None)
+        with self.assertRaisesRegex(RuntimeError, 'credential unavailable'): call(**kwargs)
+        self.assertEqual(FakeClient.events, [])
+
+    def test_known_upstream_failure_is_settled_and_remains_retryable(self):
+        error = LLMCtlError('PROVIDER_ERROR', 'fixture upstream failure', {'status_code': 503})
+        call, kwargs = self.guarded(original=lambda **kw: (_ for _ in ()).throw(error))
+        with self.assertRaises(LLMCtlError) as caught: call(**kwargs)
+        self.assertIs(caught.exception, error)
+        self.assertEqual(caught.exception.code, 'PROVIDER_ERROR')
+        settlement = [body for url, body in FakeClient.events if url.endswith('/internal/settle')][0]
+        self.assertEqual((settlement['state'], settlement['http_status']), ('FAILED', 503))
+
+    def test_quota_and_auth_failures_are_not_retried(self):
+        for status, code in ((429, 'BERTH_QUOTA_LIMITED'), (401, 'BERTH_PROVIDER_REJECTED')):
+            with self.subTest(status=status):
+                FakeClient.events = []
+                error = LLMCtlError('RATE_LIMITED' if status == 429 else 'AUTH_ERROR', 'fixture', {'status_code': status})
+                call, kwargs = self.guarded(original=lambda **kw: (_ for _ in ()).throw(error))
+                with self.assertRaises(LLMCtlError) as caught: call(**kwargs)
+                self.assertEqual(caught.exception.code, code)
+                self.assertEqual(len([x for x in FakeClient.events if x[0].endswith('/internal/reserve')]), 1)
 
     def test_unsupported_model_and_endpoint_fail_closed_before_reservation(self):
         with self.assertRaisesRegex(RuntimeError, 'outside the authorized grant'):
@@ -139,8 +189,8 @@ class TransportGuardTests(unittest.TestCase):
             answers.append(kwargs['payload'])
             wire_urls.append(kwargs['url'])
             payload = kwargs['payload']
-            message = {'role': 'assistant', 'content': None, 'tool_calls': [{'id': f'fixture-{len(answers)}', 'type': 'function', 'function': {'name': 'lookup_berth_reference', 'arguments': '{"question":"capacity planning evidence"}'}}]} if len(answers) == 1 else {'role': 'assistant', 'content': '{"answer":"A BERTH plan is conditional on measured or declared inputs and does not reserve provider capacity.","citations":["berth:planning:v1"],"caveats":[]}'}
-            return {'choices': [{'message': message}], 'usage': {'total_tokens': 73}}
+            message = {'role': 'assistant', 'content': json.dumps({'tool_calls': [{'name': 'lookup_berth_reference', 'arguments': {'question': 'capacity planning evidence'}}]})} if len(answers) == 1 else {'role': 'assistant', 'content': '{"answer":"A BERTH plan is conditional on measured or declared inputs and does not reserve provider capacity.","citations":["berth:planning:v1"],"caveats":[]}'}
+            return {'model': 'oss-20b', 'choices': [{'message': message}], 'usage': {'total_tokens': 73}}
         sdk_adapter._http_json_post = provider
         with tempfile.TemporaryDirectory() as root:
             os.environ['CORTENSOR_API_KEY'] = 'fixture-only'
@@ -155,7 +205,11 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual(len(answers), len(settlements))
         self.assertTrue(all(url == 'https://api.cortensor.app/v1/chat/completions' for url in wire_urls))
         self.assertEqual(result['sdk_version'], '0.1.27')
+        self.assertEqual(result['actual_model'], 'oss-20b')
+        self.assertEqual(result['actual_model_source'], 'PROVIDER_RESPONSE')
         self.assertEqual(result['output']['citations'], ['berth:planning:v1'])
+        self.assertTrue(all('tools' not in payload for payload in answers))
+        self.assertTrue(any('Tool-calling contract' in json.dumps(payload['messages']) for payload in answers))
         self.assertTrue(all(x['state'] == 'SUCCEEDED' for x in settlements))
         self.assertLessEqual(sum(x['reserve_tokens'] for x in reservations), 32000)
 
@@ -168,10 +222,13 @@ class TransportGuardTests(unittest.TestCase):
         def provider(**kwargs):
             wire_calls.append(kwargs['payload'])
             if len(wire_calls) == 1:
-                message = {'role': 'assistant', 'content': None, 'tool_calls': [{'id': 'exec-source', 'type': 'function', 'function': {'name': 'lookup_berth_reference', 'arguments': json.dumps({'question': question})}}]}
+                message = {'role': 'assistant', 'content': json.dumps({'tool_calls': [{'name': 'lookup_berth_reference', 'arguments': {'question': question}}]})}
             else:
                 message = {'role': 'assistant', 'content': json.dumps({'answer': 'A timeout leaves provider acceptance unknown, so BERTH retains the reservation and does not blindly retry.', 'citations': ['berth:execution:v1'], 'caveats': [], 'unknowns': ['Whether the provider accepted the original request.']})}
-            return {'choices': [{'message': message}], 'usage': {'total_tokens': 84}}
+            response = {'choices': [{'message': message}], 'usage': {'total_tokens': 84}}
+            if len(wire_calls) == 1:
+                response['model'] = 'oss-20b'
+            return response
 
         openai_adapter._http_json_post = provider
         with tempfile.TemporaryDirectory() as root:
@@ -180,6 +237,8 @@ class TransportGuardTests(unittest.TestCase):
             os.environ['BERTH_OPENMINION_DATA'] = root + '/data'
             result = agent.run_docs(question, 'oss-20b', 'docs-execution-fixture', 'docs-workload-fixture')
         self.assertEqual(result['output']['citations'], ['berth:execution:v1'])
+        self.assertIsNone(result['actual_model'])
+        self.assertEqual(result['actual_model_source'], 'UNKNOWN')
         self.assertGreaterEqual(len(wire_calls), 2)
         reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
         settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
@@ -200,7 +259,7 @@ class TransportGuardTests(unittest.TestCase):
                 wire_calls = []
                 def provider(**kwargs):
                     wire_calls.append(kwargs['url'])
-                    message = {'role': 'assistant', 'content': None, 'tool_calls': [{'id': f'call-{index}', 'type': 'function', 'function': {'name': 'lookup_berth_reference', 'arguments': json.dumps({'question': question})}}]} if len(wire_calls) == 1 else {'role': 'assistant', 'content': content}
+                    message = {'role': 'assistant', 'content': json.dumps({'tool_calls': [{'name': 'lookup_berth_reference', 'arguments': {'question': question}}]})} if len(wire_calls) == 1 else {'role': 'assistant', 'content': content}
                     return {'choices': [{'message': message}], 'usage': {'total_tokens': 81}}
                 sdk_adapter._http_json_post = provider
                 os.environ['CORTENSOR_API_KEY'] = 'fixture-only'

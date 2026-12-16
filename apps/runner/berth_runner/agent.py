@@ -13,6 +13,7 @@ import os
 import threading
 import time
 import uuid
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlparse
@@ -144,11 +145,36 @@ def _make_reference_tool(forced_source: str | None):
 
 
 def install_transport_guard() -> None:
-    """Guard the exact OpenMinion SDK adapter used by the configured provider."""
+    """Add a fail-closed Cortensor boundary to OpenMinion's pinned adapter.
+
+    Cortensor Portal documents text requests and SSE. The OpenMinion 0.1.27
+    Cortensor compatibility profile otherwise disables its structured text
+    tool parser and prefers native tool contracts. BERTH opts into the SDK's
+    own structured text fallback while keeping native function calling off.
+    Every adapter request is reserved before it reaches the provider.
+    """
     import openminion.modules.llm.providers.openai.adapter as openai_adapter
     import openminion.modules.llm.providers.cortensor.adapter as cortensor_adapter
+    from openminion.modules.llm.errors import LLMCtlError
 
     with _GUARD_LOCK:
+        compat = openai_adapter.resolve_openai_request_compat
+        if not getattr(compat, "_berth_text_fallback", False):
+            def portal_text_fallback(**kwargs):
+                profile = compat(**kwargs)
+                if profile.profile_id == "cortensor_portal":
+                    profile = replace(
+                        profile,
+                        disable_fallback_instruction=False,
+                        include_native_tool_contract=False,
+                        enable_structured_tool_envelope_parse=True,
+                        preserve_tool_arguments=False,
+                    )
+                return profile
+
+            portal_text_fallback._berth_text_fallback = True
+            openai_adapter.resolve_openai_request_compat = portal_text_fallback
+
         if all(
             getattr(module._http_json_post, "_berth_guard", False)
             for module in (openai_adapter, cortensor_adapter)
@@ -162,6 +188,9 @@ def install_transport_guard() -> None:
                     parsed.scheme != "https"
                     or parsed.hostname != "api.cortensor.app"
                     or parsed.path != "/v1/chat/completions"
+                    or parsed.port not in (None, 443)
+                    or parsed.username is not None
+                    or parsed.password is not None
                 ):
                     raise RuntimeError("Cortensor transport denied by endpoint policy")
 
@@ -184,8 +213,27 @@ def install_transport_guard() -> None:
                 secret = os.environ.get("BERTH_RUNNER_TOKEN", "")
                 if not control or not secret:
                     raise RuntimeError("Authoritative reservation service unavailable")
-                attempt_id = str(uuid.uuid4())
+                if not os.environ.get("CORTENSOR_API_KEY", "").strip():
+                    raise RuntimeError("Cortensor credential unavailable")
                 run = _RUN_CONTEXT.get()
+                if run.get("provider_halted"):
+                    raise LLMCtlError(
+                        "POLICY_DENIED",
+                        "Cortensor execution halted after an unresolved provider outcome",
+                    )
+
+                # OpenMinion's pinned ProviderHTTPClient follows redirects by
+                # default. A provider redirect would bypass this one-time
+                # reservation and could disclose the credential. Disable
+                # redirects on the SDK-owned client before its first send.
+                provider_client = kwargs.get("http_client")
+                get_client = getattr(provider_client, "_get_client", None)
+                if callable(get_client):
+                    client = get_client()
+                    if hasattr(client, "follow_redirects"):
+                        client.follow_redirects = False
+
+                attempt_id = str(uuid.uuid4())
                 with httpx.Client(timeout=5) as client:
                     reserved = client.post(
                         control + "/internal/reserve",
@@ -200,6 +248,7 @@ def install_transport_guard() -> None:
                         },
                     )
                     if reserved.status_code != 200:
+                        run["provider_halted"] = True
                         raise RuntimeError("Authoritative reservation denied")
 
                 try:
@@ -207,7 +256,11 @@ def install_transport_guard() -> None:
                     # config change requests a longer wait.
                     kwargs["timeout_seconds"] = min(int(kwargs.get("timeout_seconds") or 45), 45)
                     response = original(**kwargs)
-                except BaseException:
+                except BaseException as exc:
+                    details = getattr(exc, "details", {})
+                    status = details.get("status_code") if isinstance(details, dict) else None
+                    if type(status) is not int:
+                        status = None
                     try:
                         with httpx.Client(timeout=5) as client:
                             client.post(
@@ -215,18 +268,59 @@ def install_transport_guard() -> None:
                                 headers={"authorization": f"Bearer {secret}"},
                                 json={
                                     "id": attempt_id,
-                                    "state": "UNKNOWN",
+                                    "state": "FAILED" if status is not None else "UNKNOWN",
                                     "actual_tokens": None,
-                                    "http_status": None,
+                                    "http_status": status,
                                 },
                             )
                     finally:
+                        # The timeout means Cortensor may have accepted the
+                        # request. OpenMinion's generic timeout retry would
+                        # duplicate an inference with unknown outcome. Preserve
+                        # retries for known upstream 5xx responses, but make
+                        # unknown, quota-limited, auth, and other 4xx outcomes
+                        # non-retryable at the SDK's documented error boundary.
+                        run["provider_halted"] = (
+                            status is None
+                            or status == 429
+                            or status in (401, 403)
+                            or status is not None and 400 <= status < 500
+                            or getattr(exc, "code", "") == "TIMEOUT"
+                        )
+                        if isinstance(exc, Exception):
+                            if status is None or getattr(exc, "code", "") == "TIMEOUT":
+                                raise LLMCtlError(
+                                    "BERTH_UNKNOWN_OUTCOME",
+                                    "Cortensor request outcome is unknown",
+                                    {"berth_outcome": "UNKNOWN"},
+                                ) from exc
+                            if status == 429:
+                                raise LLMCtlError(
+                                    "BERTH_QUOTA_LIMITED",
+                                    "Cortensor quota limit reached",
+                                    {"status_code": status, "berth_outcome": "FAILED"},
+                                ) from exc
+                            if status in (401, 403) or 400 <= status < 500:
+                                raise LLMCtlError(
+                                    "BERTH_PROVIDER_REJECTED",
+                                    "Cortensor rejected the request",
+                                    {"status_code": status, "berth_outcome": "FAILED"},
+                                ) from exc
                         raise
 
                 usage = response.get("usage") if isinstance(response, dict) else None
                 actual = usage.get("total_tokens") if isinstance(usage, dict) else None
+                reported_model = response.get("model") if isinstance(response, dict) else None
+                run = _RUN_CONTEXT.get()
+                run.setdefault("reported_models", []).append(
+                    reported_model.strip()
+                    if isinstance(reported_model, str) and reported_model.strip()
+                    else None
+                )
                 complete = type(actual) is int and actual >= 0
                 state = "SUCCEEDED" if complete else "UNKNOWN"
+                if not complete:
+                    run["provider_halted"] = True
                 try:
                     with httpx.Client(timeout=5) as client:
                         settled = client.post(
@@ -240,6 +334,7 @@ def install_transport_guard() -> None:
                             },
                         )
                         if settled.status_code != 200:
+                            run["provider_halted"] = True
                             raise RuntimeError("authoritative settlement was not acknowledged")
                 except Exception:
                     # The upstream request already happened. Do not call it

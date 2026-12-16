@@ -8,12 +8,15 @@ enabled = true
 binding = "DB"
 database_name = "berth-control"
 database_id = "f8db61c6-8eb3-4de9-805b-7a133db358c2"
-[triggers]
-crons = ["*/15 * * * *"]
 [[queues.producers]]
 binding = "EXECUTIONS"
 queue = "berth-executions"
 [[queues.consumers]]
 queue = "berth-executions"
 max_batch_size = 1
-max_retries = 3
+max_retries = 20
+dead_letter_queue = "berth-executions-dead-letter"
+[[queues.consumers]]
+queue = "berth-executions-dead-letter"
+max_batch_size = 10
+max_retries = 20
