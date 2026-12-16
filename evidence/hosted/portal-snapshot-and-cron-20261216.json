@@ -1,0 +1,47 @@
+{
+  "evidence_class": "HOSTED_OBSERVATION",
+  "snapshot": {
+    "source": "Owner-reported authenticated Cortensor Portal Usage dashboard",
+    "observed_at": "2026-12-16T08:32:00Z",
+    "timezone_as_reported": "2026-12-16 09:32 WAT (UTC+1)",
+    "plan": "Free",
+    "session_tokens_used": 0,
+    "session_tokens_cap": 200000,
+    "session_tokens_headroom": 200000,
+    "weekly_tokens_used": 7360,
+    "weekly_tokens_cap": 2000000,
+    "weekly_tokens_headroom": 1992640,
+    "recorded_requests_2h": 0,
+    "recorded_requests_2h_counter_cap": 100,
+    "recorded_requests_7d": 4,
+    "recorded_requests_7d_counter_cap": 1000,
+    "request_counters_are_provider_enforced": false,
+    "quota_limited_attempts": 0,
+    "last_counted_request_at": "2026-12-16T03:16:00Z",
+    "telemetry_kind": "owner_observed_point_in_time_snapshot",
+    "caveat": "This is not continuous telemetry or per-attempt provider evidence. Aggregate counters do not settle individual unknown attempts."
+  },
+  "d1_append_only_record": {
+    "database": "berth-control",
+    "migration": "0013_portal_snapshot_detail.sql",
+    "row_id": "owner-2026-12-16-0932-wat",
+    "verified": true,
+    "historical_snapshot_preserved": true
+  },
+  "cron_observation": {
+    "worker": "berth-control",
+    "configured_schedule": "* * * * *",
+    "d1_event_type": "cron_tick",
+    "verified_count_at_observation": 1,
+    "last_tick_at": "2026-12-16T08:49:05Z",
+    "scope": "Scheduler trigger reached the deployed Worker and wrote one D1 control event; no due recurring job execution is claimed."
+  },
+  "conservative_berth_ledger": {
+    "attempts": 5,
+    "provider_reported_tokens": 116,
+    "unknown_attempts": 4,
+    "unknown_reserved_tokens": 42026,
+    "conservatively_accounted_tokens": 42142,
+    "unknown_holds_released": false
+  }
+}

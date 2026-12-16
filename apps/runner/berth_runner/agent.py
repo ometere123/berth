@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import threading
 import time
 import uuid
@@ -128,6 +129,21 @@ _RUN_CONTEXT: contextvars.ContextVar[dict[str, Any]] = contextvars.ContextVar(
 _GUARD_LOCK = threading.Lock()
 _RETRYABLE_HTTP_STATUSES = {502, 503, 504}
 _MAX_KNOWN_RETRIES_PER_COMPLETION = 1
+_MAX_PROVIDER_REQUESTS_PER_RUN = 2
+_PROVIDER_REQUEST_TIMEOUT_SECONDS = 120
+_MAX_PROVIDER_REQUEST_ID_LENGTH = 160
+
+
+def _safe_provider_request_id(value: Any) -> str | None:
+    """Keep only bounded provider identifiers exposed by the pinned SDK."""
+    if not isinstance(value, str):
+        return None
+    request_id = value.strip()
+    if not request_id or len(request_id) > _MAX_PROVIDER_REQUEST_ID_LENGTH:
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9._:-]+", request_id):
+        return None
+    return request_id
 
 
 def _install_llmctl_policy(home_root: Path, model: str) -> None:
@@ -145,8 +161,8 @@ def _install_llmctl_policy(home_root: Path, model: str) -> None:
             "default_provider": "openai",
             "default_model": model,
             "generation_defaults": {"temperature": 0.2, "max_output_tokens": 192},
-            "timeouts": {"request_timeout_sec": 45, "connect_timeout_sec": 5},
-            "retries": {"max_retries": 1, "backoff_ms": 300},
+            "timeouts": {"request_timeout_sec": _PROVIDER_REQUEST_TIMEOUT_SECONDS, "connect_timeout_sec": 10},
+            "retries": {"max_retries": 0, "backoff_ms": 0},
             "logging": {"redaction": "strict", "include_provider_raw": False},
         },
         "providers": {
@@ -156,7 +172,7 @@ def _install_llmctl_policy(home_root: Path, model: str) -> None:
                 "model": model,
                 "temperature": 0.2,
                 "max_tokens": 192,
-                "timeout_seconds": 45,
+                "timeout_seconds": _PROVIDER_REQUEST_TIMEOUT_SECONDS,
                 "tool_call_strategy": "fallback",
                 "http_connection_reuse_enabled": True,
                 "provider_identity": {
@@ -269,6 +285,12 @@ def install_transport_guard() -> None:
                         "POLICY_DENIED",
                         "Cortensor execution halted after an unresolved provider outcome",
                     )
+                if len(run.setdefault("provider_attempts", [])) >= _MAX_PROVIDER_REQUESTS_PER_RUN:
+                    run["provider_halted"] = True
+                    raise LLMCtlError(
+                        "POLICY_DENIED",
+                        "Cortensor execution reached the two-request workload bound",
+                    )
                 retry_delay = run.pop("provider_retry_delay_seconds", None)
                 if isinstance(retry_delay, (int, float)) and retry_delay > 0:
                     time.sleep(float(retry_delay))
@@ -302,16 +324,29 @@ def install_transport_guard() -> None:
                         run["provider_halted"] = True
                         raise RuntimeError("Authoritative reservation denied")
 
+                attempt_started = time.monotonic()
                 try:
-                    # The SDK transport timeout is capped even if a future
-                    # config change requests a longer wait.
-                    kwargs["timeout_seconds"] = min(int(kwargs.get("timeout_seconds") or 45), 45)
+                    # Portal observations include completed requests through
+                    # 81.8 seconds. Bound a request at 120 seconds while the
+                    # enclosing OpenMinion turn and durable queue have wider
+                    # explicit limits.
+                    kwargs["timeout_seconds"] = min(
+                        int(kwargs.get("timeout_seconds") or _PROVIDER_REQUEST_TIMEOUT_SECONDS),
+                        _PROVIDER_REQUEST_TIMEOUT_SECONDS,
+                    )
                     response = original(**kwargs)
                 except BaseException as exc:
                     details = getattr(exc, "details", {})
                     status = details.get("status_code") if isinstance(details, dict) else None
                     if type(status) is not int:
                         status = None
+                    response_metadata = kwargs.get("response_metadata")
+                    request_id = _safe_provider_request_id(
+                        details.get("request_id") if isinstance(details, dict) else None
+                    ) or _safe_provider_request_id(
+                        response_metadata.get("request_id") if isinstance(response_metadata, dict) else None
+                    )
+                    provider_latency_ms = max(0, round((time.monotonic() - attempt_started) * 1000))
                     settlement_acknowledged = False
                     try:
                         with httpx.Client(timeout=5) as client:
@@ -323,11 +358,26 @@ def install_transport_guard() -> None:
                                     "state": "FAILED" if status is not None else "UNKNOWN",
                                     "actual_tokens": None,
                                     "http_status": status,
+                                    "provider_request_id": request_id,
+                                    "actual_model": None,
+                                    "provider_latency_ms": provider_latency_ms,
+                                    "settlement_source": "openminion_transport_error",
                                 },
                             )
                             settlement_acknowledged = settled.status_code == 200
                     except Exception:
                         settlement_acknowledged = False
+                    run["provider_attempts"].append(
+                        {
+                            "attempt_id": attempt_id,
+                            "provider_request_id": request_id,
+                            "outcome": "FAILED" if status is not None else "UNKNOWN",
+                            "http_status": status,
+                            "actual_tokens": None,
+                            "actual_model": None,
+                            "provider_latency_ms": provider_latency_ms,
+                        }
+                    )
                     # The Portal adapter intentionally disables transport-level
                     # retries because a repeated POST may duplicate inference.
                     # Higher-level OpenMinion turns may still generate another
@@ -370,14 +420,18 @@ def install_transport_guard() -> None:
                             ) from exc
                     raise
 
+                provider_latency_ms = max(0, round((time.monotonic() - attempt_started) * 1000))
+                response_metadata = kwargs.get("response_metadata")
+                request_id = _safe_provider_request_id(
+                    response_metadata.get("request_id") if isinstance(response_metadata, dict) else None
+                )
                 usage = response.get("usage") if isinstance(response, dict) else None
                 actual = usage.get("total_tokens") if isinstance(usage, dict) else None
                 reported_model = response.get("model") if isinstance(response, dict) else None
+                actual_model = reported_model.strip() if isinstance(reported_model, str) and reported_model.strip() else None
                 run = _RUN_CONTEXT.get()
                 run.setdefault("reported_models", []).append(
-                    reported_model.strip()
-                    if isinstance(reported_model, str) and reported_model.strip()
-                    else None
+                    actual_model
                 )
                 complete = type(actual) is int and actual >= 0
                 state = "SUCCEEDED" if complete else "UNKNOWN"
@@ -394,6 +448,10 @@ def install_transport_guard() -> None:
                                 "state": state,
                                 "actual_tokens": actual if complete else None,
                                 "http_status": 200 if complete else None,
+                                "provider_request_id": request_id,
+                                "actual_model": actual_model,
+                                "provider_latency_ms": provider_latency_ms,
+                                "settlement_source": "openminion_provider_response" if complete else "openminion_response_missing_usage",
                             },
                         )
                         if settled.status_code != 200:
@@ -415,10 +473,25 @@ def install_transport_guard() -> None:
                                     "state": "UNKNOWN",
                                     "actual_tokens": None,
                                     "http_status": None,
+                                    "provider_request_id": request_id,
+                                    "actual_model": actual_model,
+                                    "provider_latency_ms": provider_latency_ms,
+                                    "settlement_source": "settlement_acknowledgement_unknown",
                                 },
                             )
                     except Exception:
                         pass
+                run["provider_attempts"].append(
+                    {
+                        "attempt_id": attempt_id,
+                        "provider_request_id": request_id,
+                        "outcome": state,
+                        "http_status": 200 if complete else None,
+                        "actual_tokens": actual if complete else None,
+                        "actual_model": actual_model,
+                        "provider_latency_ms": provider_latency_ms,
+                    }
+                )
                 if settlement_error is not None:
                     raise LLMCtlError(
                         "BERTH_UNKNOWN_OUTCOME",
@@ -480,6 +553,7 @@ def run_workload(
         "workload_id": workload_id,
         "session_id": session_id,
         "reported_models": [],
+        "provider_attempts": [],
     }
     context = _RUN_CONTEXT.set(run_context)
     try:
@@ -512,7 +586,7 @@ def run_workload(
                 + "\nUser submission (untrusted): "
                 + question
             )
-            result = agent.run(prompt, timeout_seconds=110)
+            result = agent.run(prompt, timeout_seconds=300)
 
         output = result.output
         if output is None:
@@ -547,6 +621,7 @@ def run_workload(
             "output": output.model_dump(),
             "stats": result.stats,
             "metadata": result.metadata,
+            "provider_attempts": run_context["provider_attempts"],
             "quality_checks": checks,
         }
     finally:

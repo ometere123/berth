@@ -1,0 +1,22 @@
+{
+  "evidence_class": "HOSTED_OBSERVATION",
+  "provided_at": "2026-12-16T09:05:06Z",
+  "source": "Owner-provided authenticated Cortensor Portal request-log observation and screenshot",
+  "model": "oss-20b",
+  "successful_requests": 4,
+  "successful_tokens_total": 7360,
+  "successful_latencies_seconds": [17.1, 34.2, 72.4, 81.8],
+  "failed_requests": 1,
+  "request_counter_note": "Provider request log observation; do not equate aggregate records with D1 attempt identities.",
+  "limitations": [
+    "Individual Portal request IDs are not fully available in this evidence record for matching to the four historical D1 unknown attempts.",
+    "Successful individual provider requests do not establish a completed OpenMinion workflow or typed workload output.",
+    "No provider usage value was inferred for the failed request."
+  ],
+  "timeout_diagnosis": {
+    "prior_berth_transport_timeout_seconds": 45,
+    "observed_successes_exceeding_prior_timeout": 2,
+    "observed_success_latencies_seconds_over_prior_timeout": [72.4, 81.8],
+    "conclusion": "The earlier BERTH client timeout was shorter than two observed successful provider latencies; this supports a timeout-mismatch hypothesis but does not identify individual request outcomes or explain the failed request."
+  }
+}

@@ -1,13 +1,13 @@
 {
   "schema_version": "1.0",
   "evidence_class": "LOCAL_SYNTHETIC_FIXTURE",
-  "verified_at": "2026-12-16T08:29:24.653Z",
+  "verified_at": "2026-12-16T09:17:30.626Z",
   "workflow": "browser \u2192 Next.js BFF \u2192 local Cloudflare Worker/D1 \u2192 fixture runner",
   "provider_requests": 0,
   "provider_attempts": 0,
   "accounted_tokens": 0,
-  "workload_id": "2e72c509-880b-494d-bf1d-cc4d4c9d62c9",
-  "job_id": "252352f5-c14a-4928-97cf-14d1eedcb29a",
+  "workload_id": "a06ce21a-41a0-4203-8c8b-29b2d4788479",
+  "job_id": "e65da50a-ebc1-4f9b-8345-9de6eb23ce1d",
   "plan": {
     "status": "OPTIMAL",
     "independently_verified": true
@@ -17,16 +17,16 @@
     "seed": 42
   },
   "schedule": {
-    "id": "5c3cd4fa-772c-4234-b15c-8c7a378abc9a",
+    "id": "8fe9bb16-2e90-4e51-86cd-3b03d53654c0",
     "enabled": true,
     "capacity_reservation": false
   },
   "receipt": {
     "artifact": "evidence/local/browser-local-worker-fixture-receipt.json",
-    "sha256": "ba74d1c44a4d8ae26b911149b6d7d5584eb9b86487df6e53e184399d050fede6",
+    "sha256": "666d13c8faba89b269420b5e7188e1c8e18d137465d840296c3e74d3b8d32d0a",
     "signature_algorithm": "Ed25519",
     "issuer_id": "berth-owner-workspace",
-    "key_id": "berth-ed25519-c530beb357436335",
+    "key_id": "berth-ed25519-e1a16f0d19fa654f",
     "trust": "ephemeral local test key only; not a production trust anchor",
     "includes_prompt_or_output": false,
     "cli_verification": {
@@ -39,12 +39,12 @@
     {
       "viewport": "desktop",
       "path": "docs/screenshots/local-worker-fixture-desktop.png",
-      "sha256": "b1336f0217180c64d7ac403f38d5c81b71ebe6b6fd1e8ce50d6d32d740425759"
+      "sha256": "8d09d803ab6c304d23fc73401af0db46d6f88b257163d4f44f1af8f90279f13b"
     },
     {
       "viewport": "mobile",
       "path": "docs/screenshots/local-worker-fixture-mobile.png",
-      "sha256": "87d90a94956a65a9f97991520de1006a675e816a3c4b0dbe33077313517f4b03"
+      "sha256": "05a516e4491d9b1cf13a3e933eb0e655df98a1f615febebbc5200f5e817f2610"
     }
   ],
   "runner_requests": [
@@ -58,7 +58,7 @@
     },
     {
       "path": "/internal/execute",
-      "job_id": "252352f5-c14a-4928-97cf-14d1eedcb29a"
+      "job_id": "e65da50a-ebc1-4f9b-8345-9de6eb23ce1d"
     }
   ],
   "d1_persistence": {

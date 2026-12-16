@@ -11,7 +11,7 @@
 
 On 2026-12-16 the owner authorized freeing one account-wide Cron slot from the least disruptive listed candidate. I removed only the `*/15 * * * *` trigger from `turnspike-gateway-staging`; the Worker, deployments, bindings, secrets, queues, databases and source repository were not changed. Its deployed `scheduled` handler runs ledger reconciliation and retention purging, so staging reconciliation and cleanup are now manual until restored. Production `turnspike-gateway` and `mercery-api` triggers remain intact. The removed schedule is reversible: call `PUT /accounts/{account_id}/workers/scripts/turnspike-gateway-staging/schedules` with `[ { "cron": "*/15 * * * *" } ]`.
 
-The BERTH Worker is configured with `* * * * *`. Verify the live schedule and a new `cron_tick` in `control_events` after deployment. No keep-alive requests are used.
+The BERTH Worker is configured with `* * * * *`; a real `cron_tick` at 2026-12-16 08:49:05 UTC was read from D1. This verifies a scheduled invocation wrote a control event, not that a scheduled workload executed. No keep-alive requests are used.
 5. Verify the D1 grant ledger against the cumulative owner authorization before initiating additional tests.
 
 ## When inference is denied
@@ -26,7 +26,9 @@ The BERTH Worker is configured with `* * * * *`. Verify the live schedule and a 
 
 - Worker source/config: `apps/control-plane/src/index.ts`, migrations, and `wrangler.toml`.
 - D1 is authoritative; apply only forward, additive migrations after checking existing schema and recording the migration result. This repository does not yet implement automatic D1 backup/restore verification.
-- Queue consumer batch size is one. The Worker scheduled handler scans a bounded number of due schedules per tick, but no hosted Cron trigger is configured. Do not claim or rely on automatic recurrence. The free-tier limit is documented in `BLOCKERS.md`; avoid paid Cron workarounds and manual duplicate queue insertion.
+- Queue consumer batch size is one. The Worker has an observed one-minute Cron trigger. Verify due-job dispatch and lease recovery independently before relying on recurring workloads. Avoid paid Cron workarounds and manual duplicate queue insertion.
+- Model-backed workflows are asynchronous: `POST /api/v1/workflows/{pack}` returns `202` and a durable job ID. Poll `GET /api/v1/jobs/{id}` for the terminal state. Current source bounds a provider request at 120 seconds, an OpenMinion turn at 300 seconds, the Worker-to-runner request at 420 seconds, and the D1 execution lease at eight minutes. These values leave bounded time for cold start and settlement; if the call is canceled or the lease expires after entering RUNNING, reconcile it as unknown and retain all associated reservations.
+- Every SDK request must reserve through the D1 transport boundary before dispatch. Provider retries remain disabled in the SDK transport. A known upstream failure may be retried only when settlement was acknowledged and a new attempt reservation succeeds. Unknown outcomes, missing usage, or lost settlement acknowledgment must not be replayed automatically.
 - Render filesystem is ephemeral; do not use it as a system of record. Deploy from the `work` branch using the repository's Python 3.12.14 pin, `apps/runner/requirements.lock`, and the native Python start command.
 - Vercel builds from `apps/web`. The BFF is the only browser route to the Worker.
 - Resource deployment and status evidence should record project/service IDs, deployment IDs, source commit, and exact health response.

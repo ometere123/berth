@@ -23,12 +23,12 @@
     },
     {
       "path": "docs/screenshots/local-worker-fixture-desktop.png",
-      "sha256": "b1336f0217180c64d7ac403f38d5c81b71ebe6b6fd1e8ce50d6d32d740425759",
+      "sha256": "8d09d803ab6c304d23fc73401af0db46d6f88b257163d4f44f1af8f90279f13b",
       "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
     },
     {
       "path": "docs/screenshots/local-worker-fixture-mobile.png",
-      "sha256": "87d90a94956a65a9f97991520de1006a675e816a3c4b0dbe33077313517f4b03",
+      "sha256": "05a516e4491d9b1cf13a3e933eb0e655df98a1f615febebbc5200f5e817f2610",
       "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
     },
     {
@@ -127,6 +127,11 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/cortensor-portal-log-observation-20261216.json",
+      "sha256": "b90bac69924059ad184485e9959a98c21ccc10b534afafa16ed191449dcbf0aa",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/d1-migration-0011-20261216.json",
       "sha256": "30ee496d68ae8d3e176fd2e84baab8d397384498b61d3d1aebb25282237b59cf",
       "evidence_class": "HOSTED_OBSERVATION"
@@ -144,6 +149,11 @@
     {
       "path": "evidence/hosted/grant-extension-20261216.json",
       "sha256": "2ac80ad0d16afa240c4a5414ffa4fa0be0db2488d2f73100076c825282627403",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
+      "path": "evidence/hosted/portal-snapshot-and-cron-20261216.json",
+      "sha256": "aa991e3d03ceb283d262499fd56c49b9cd6272083417858b7d26261c744a9f56",
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
@@ -168,12 +178,12 @@
     },
     {
       "path": "evidence/local/browser-local-worker-fixture-20261216.json",
-      "sha256": "dc7fbd33407c01dfae0c5de085e477106772b712ca56c354978899ee287fd1d1",
+      "sha256": "84032a7055fb51177859c970e0b178ac485cfe93f585a5dfe40c0a87882440c6",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
       "path": "evidence/local/browser-local-worker-fixture-receipt.json",
-      "sha256": "9796e82741b3c83bcd54f531d1978357b5b656d966fc62dc6ebe94b9776aefb9",
+      "sha256": "06ef3d5b738c4879867e8a0c9850313920fb64098d44551528d67cdb038578bd",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {

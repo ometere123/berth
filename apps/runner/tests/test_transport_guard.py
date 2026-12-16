@@ -34,16 +34,18 @@ class TransportGuardTests(unittest.TestCase):
 
         config = json.loads((Path(__file__).parents[1] / 'openminion.json').read_text())
         connection = config['agents']['berth_docs']['model_connections']['cortensor-portal']
-        self.assertEqual(connection['provider_config_overrides']['timeout_seconds'], 45)
+        self.assertEqual(connection['provider_config_overrides']['timeout_seconds'], 120)
         self.assertEqual(connection['provider_config_overrides']['tool_call_strategy'], 'fallback')
-        self.assertEqual(config['providers']['openai']['timeout_seconds'], 45)
+        self.assertEqual(config['providers']['openai']['timeout_seconds'], 120)
         self.assertEqual(config['providers']['openai']['tool_call_strategy'], 'fallback')
-        self.assertEqual(config['gateway']['api_turn_timeout_seconds'], 110)
-        self.assertEqual(config['runtime']['chat_turn_timeout_seconds'], 110.0)
+        self.assertEqual(config['gateway']['api_turn_timeout_seconds'], 300)
+        self.assertEqual(config['runtime']['chat_turn_timeout_seconds'], 300.0)
         self.assertEqual(config['runtime']['provider_retry_max_attempts'], 1)
         self.assertEqual(config['providers']['openai']['max_tokens'], 192)
         self.assertEqual(config['runtime']['tool_selection']['max_tools_per_turn'], 1)
         self.assertEqual(config['runtime']['tool_selection']['tool_prompt_token_budget'], 256)
+        source = (Path(__file__).parents[1] / 'berth_runner' / 'agent.py').read_text()
+        self.assertIn('result = agent.run(prompt, timeout_seconds=300)', source)
 
     def setUp(self):
         self.openai_original = openai_adapter._http_json_post
@@ -70,7 +72,7 @@ class TransportGuardTests(unittest.TestCase):
         agent._RUN_CONTEXT.set({'job_id': 'job-fixture', 'workload_id': 'workload-fixture', 'session_id': 'session-fixture'})
         call = openai_adapter._http_json_post
         self.assertTrue(getattr(call, '_berth_guard', False))
-        return call, {'url': url, 'payload': {'model': model, 'max_tokens': 96, 'messages': [{'role': 'user', 'content': 'small fixture'}]}, 'headers': {}}
+        return call, {'url': url, 'payload': {'model': model, 'max_tokens': 96, 'messages': [{'role': 'user', 'content': 'small fixture'}]}, 'headers': {}, 'response_metadata': {}}
 
     def test_reserves_before_call_and_settles_provider_usage(self):
         order = []
@@ -92,12 +94,35 @@ class TransportGuardTests(unittest.TestCase):
             home = Path(root) / 'home'
             agent._install_llmctl_policy(home, 'oss-20b')
             config = yaml.safe_load((home / 'llmctl.yaml').read_text())
-        self.assertEqual(config['llmctl']['retries'], {'max_retries': 1, 'backoff_ms': 300})
-        self.assertEqual(config['llmctl']['timeouts']['request_timeout_sec'], 45)
+        self.assertEqual(config['llmctl']['retries'], {'max_retries': 0, 'backoff_ms': 0})
+        self.assertEqual(config['llmctl']['timeouts'], {'request_timeout_sec': 120, 'connect_timeout_sec': 10})
         self.assertEqual(config['llmctl']['logging'], {'redaction': 'strict', 'include_provider_raw': False})
         self.assertEqual(config['providers']['openai']['api_key_env'], 'CORTENSOR_API_KEY')
         self.assertNotIn('api_key', config['providers']['openai'])
         self.assertNotIn('fallbacks', config['llmctl'])
+
+    def test_provider_response_metadata_is_settled_per_request(self):
+        def original(**kwargs):
+            kwargs['response_metadata']['request_id'] = 'gw-fixture-123'
+            return {'usage': {'total_tokens': 73}, 'model': 'oss-20b'}
+        call, kwargs = self.guarded(original=original)
+        call(**kwargs)
+        settlement = [body for url, body in FakeClient.events if url.endswith('/internal/settle')][0]
+        self.assertEqual(settlement['provider_request_id'], 'gw-fixture-123')
+        self.assertEqual(settlement['actual_model'], 'oss-20b')
+        self.assertGreaterEqual(settlement['provider_latency_ms'], 0)
+        self.assertEqual(settlement['settlement_source'], 'openminion_provider_response')
+        attempts = agent._RUN_CONTEXT.get()['provider_attempts']
+        self.assertEqual(attempts[0]['provider_request_id'], 'gw-fixture-123')
+
+    def test_provider_request_limit_stops_before_an_unreserved_send(self):
+        sent = []
+        call, kwargs = self.guarded(original=lambda **kw: sent.append(True))
+        agent._RUN_CONTEXT.get()['provider_attempts'] = [{'attempt_id': 'a'}, {'attempt_id': 'b'}]
+        with self.assertRaises(LLMCtlError):
+            call(**kwargs)
+        self.assertEqual(sent, [])
+        self.assertEqual(FakeClient.events, [])
 
     def test_unknown_timeout_is_not_retried_by_transport_guard(self):
         call, kwargs = self.guarded(original=lambda **kw: (_ for _ in ()).throw(TimeoutError('fixture timeout')))

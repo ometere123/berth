@@ -61,12 +61,22 @@ test('browser → Next BFF → local Worker/D1 → fixture runner → signed rec
   await page.getByRole('button', { name: 'Workloads', exact: true }).click();
   await page.getByLabel('Workload input').fill('Explain the tested local BERTH planner flow in one paragraph.');
   await page.getByRole('button', { name: /Run fixture workflow/ }).click();
-  const run = await (await runResponse).json();
-  expect(run.data.state).toBe('SUCCEEDED');
-  expect(run.data.result.mode).toBe('FIXTURE');
-  expect(run.data.result.provider).toBe('TEST_FIXTURE');
-  expect(run.data.receipt.signature_algorithm).toBe('Ed25519');
+  const queued = await runResponse;
+  expect(queued.status()).toBe(202);
+  const run = await queued.json();
+  expect(run.data.state).toBe('QUEUED');
   const jobId = run.data.job_id as string;
+  let settled: any;
+  await expect.poll(async () => {
+    const response = await page.evaluate(async (id) => {
+      const result = await fetch(`/api/berth/api/v1/jobs/${id}`, { credentials: 'include', cache: 'no-store' });
+      return result.json();
+    }, jobId);
+    settled = response.data;
+    return settled?.state;
+  }, { timeout: 120_000, intervals: [500, 1000, 2000, 3000] }).toBe('SUCCEEDED');
+  expect(settled.result.mode).toBe('FIXTURE');
+  expect(settled.result.provider).toBe('TEST_FIXTURE');
 
   await page.getByRole('button', { name: 'Evidence', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'FIXTURE · no provider attempt' })).toBeVisible();

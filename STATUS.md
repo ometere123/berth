@@ -1,31 +1,32 @@
 # BERTH status
 
-**Release state: incomplete; do not submit as complete.** BERTH has a public Vercel showcase, live Cloudflare Worker/D1/Queue control plane, a free Render Python runner, and a local browser-to-Worker-to-D1 fixture workflow. The authenticated production workflow has not produced a successful model-backed OpenMinion result, measured production profile, signed live receipt, or recurring production run.
+**Release state: incomplete; do not submit as complete.** The current worktree implements an asynchronous, D1-backed execution boundary with transport telemetry, but production deployment and a successful model-backed OpenMinion workflow have not yet been verified against this revision.
 
-The acceptance matrix currently records **9 PASS, 31 IN_PROGRESS, 47 NOT_RUN, and 1 BLOCKED** across 88 criteria. Each PASS applies only to its named criterion. The authorized staging Cron slot has been freed, so BERTH Cron is now in progress and requires deployment and an observed tick. Gemma4 coordination remains the single blocked criterion.
+## Current verification
 
-## Current source and verification
+- Acceptance matrix: **9 PASS, 31 IN_PROGRESS, 47 NOT_RUN, 1 BLOCKED** across all 88 criteria. The blocked criterion is Gemma4 coordination; all other incomplete items remain active engineering work.
+- Python core/control suite: **43 passed**. Runner suite: **29 passed** (including transport guard, runtime API, and SDK compatibility tests).
+- Control-plane TypeScript check and Next.js production build: **passed**.
+- Playwright: **4 passed, 2 skipped** across Chromium and Firefox. A separate local browser-to-Next.js-to-Worker/D1 fixture workflow passed and verified its Ed25519 receipt. These fixture results are synthetic, not live provider evidence.
+- No inference request was sent while implementing the asynchronous path. GitHub Actions and deployments for the current worktree are still pending.
 
-- Repository: [`ometere123/berth`](https://github.com/ometere123/berth), branch `work`. Last committed revision: `f7c99e84913b98e0c1ff39ec13aaba5703234d2a`. The active worktree includes the transport retry policy, additive D1 grant-extension migration, Worker grant API changes, and BERTH Cron configuration.
-- Exact-commit GitHub Actions run #18 passed on `f7c99e8`: [run 49747036981](https://github.com/ometere123/berth/actions/runs/49747036981). The active uncommitted changes do not yet have an exact-SHA CI result.
-- Local verification on the active worktree: 33 core tests passed, 27 runner tests passed, control-plane TypeScript check passed, and Wrangler deployment dry run passed. The dry run reports the existing D1 and Queue bindings.
-- A controlled SDK retry fixture and bounded provider payload assertions pass. No new inference request was sent.
+## Cortensor observation and authorization
 
-## Production state
+The owner-reported Portal snapshot from 2026-12-16 around 09:32 WAT showed Free Plan, 0/200,000 session tokens, 7,360/2,000,000 weekly tokens, recorded request counters 0/100 and 4/1,000, no quota-limited attempts, and last counted request at 04:16 GMT+1. Those request counters are recorded telemetry, not verified provider-enforced request limits. The separate request-log observation showed four successful `oss-20b` requests totaling 7,360 tokens, with latencies 17.1s, 34.2s, 72.4s, and 81.8s, plus one failed request. It does not prove an OpenMinion workflow completed or map those requests to individual D1 attempts.
 
-- **D1 grant:** The original immutable grant remains 30 requests / 50,000 tokens. Migration `0012_authorized_grant_extension.sql` and its immutable owner-authorized 50,000-token extension are now applied in production. The effective ceiling is 30 / 100,000. The D1 ledger still has five attempts, 46,122 reserved tokens, 42,142 conservatively accounted tokens, four `UNKNOWN` outcomes and zero active reservations. All four unknown reservations remain held. Evidence: [`evidence/hosted/grant-extension-20261216.json`](evidence/hosted/grant-extension-20261216.json).
-- **Cortensor:** The current authenticated model-list endpoint returned `oss-20b` and `qwen` among listed aliases. It did not provide current account plan or usage. The environment's non-secret `CORTENSOR_MODEL` setting is `gemma4`, inconsistent with the authorized live models; the runner sets the model explicitly and rejects anything outside the allowlist. Do not issue inference until current Free Plan entitlement and provider headroom are verified. OpenAI fallback remains disabled.
-- **Cron:** The owner-authorized `*/15 * * * *` trigger was removed from `turnspike-gateway-staging`, preserving production schedules. BERTH's `* * * * *` trigger is in the local Wrangler config but has not yet been deployed or observed in D1. The staging maintenance Worker and its state were not deleted or changed. Restore instructions are in [`docs/operations-runbook.md`](docs/operations-runbook.md).
-- **Cloudflare Worker:** `berth-control` remains live at [https://berth-control.delealufejoel.workers.dev](https://berth-control.delealufejoel.workers.dev). The current deployed version predates the uncommitted grant-cap response changes. Cloudflare MCP is authenticated; Wrangler CLI has no local account token, so resource changes use the connected Cloudflare API.
-- **Render:** Dedicated free runner `berth-runner` is at [https://berth-runner.onrender.com](https://berth-runner.onrender.com). The current transport retry changes are not deployed. Hosted authenticated planning and execution are not verified.
-- **Vercel:** Public showcase is [https://berth-console-eight.vercel.app](https://berth-console-eight.vercel.app). Earlier browser checks passed at desktop, tablet and mobile sizes; a new final-revision browser pass remains outstanding.
+The authorized cumulative grant remains **30 requests / 100,000 conservatively accounted tokens**, free Cortensor only, models `oss-20b` or `qwen`; `oss-20b` is primary. OpenAI paid inference remains disabled. Gemma4 is not used. The last verified D1 ledger retained five historical attempts: one successful 116-token smoke and four `UNKNOWN` attempts holding 42,026 tokens, for 42,142 conservatively accounted tokens and nominal capacity of 25 attempts / 57,858 tokens. Aggregate Portal usage does not settle individual unknown attempts; retain those holds.
 
-## Open release gates
+## Latency and execution policy
 
-- Successful authorized Cortensor-backed OpenMinion workflow, actual acceptance criteria, a measured production workload profile, signed live receipt, and an authorized recurring schedule. Current provider free-plan headroom is unverified; unknown attempts remain reserved.
-- Authenticated multi-workspace membership/RBAC and adversarial cross-tenant tests. The present API is still single-owner.
-- Complete measured-profile forecasting, rolling-window planning, privacy-safe cross-workspace contract aggregation, hosted schedule recovery and reconciliation verification.
-- Production Worker/Render/Vercel deployment against the final revision, hosted browser/security evidence, exact-SHA CI for this worktree, comprehensive dependency/secret scans, and complete 88-row evidence links.
-- Building Blocks Tested, What We Learned, demo video/artifact and verified official hackathon submission destination/PR requirements.
+The prior 45-second transport cap was below two owner-observed successful Portal latencies. Source changes now bound each provider call at 120 seconds, the OpenMinion turn at 300 seconds, the Worker-to-runner request at 420 seconds, and the D1 execution lease at eight minutes. A workload is capped at two outbound requests; OpenMinion transport retries are disabled and every allowed follow-up must enter the same D1 reservation boundary. Workflow requests now return 202 with a durable job ID; the authenticated UI polls D1-backed status and renders the terminal outcome. Provider request ID, model identity, latency, and settlement source are stored per attempt when the pinned SDK exposes them. Timeout, cancellation, missing usage, or uncertain settlement remains `UNKNOWN` with its reservation retained.
 
-BERTH is not complete or submission-ready. See [`BLOCKERS.md`](BLOCKERS.md), [`ACCEPTANCE_MATRIX.csv`](ACCEPTANCE_MATRIX.csv), and [`docs/next-executable-task.md`](docs/next-executable-task.md).
+These changes have passed controlled transport tests and local asynchronous browser fixtures. They are not yet deployed or exercised against Cortensor. The screenshot and aggregate Portal log do not identify the failed request's cause. See [Cortensor observations](docs/cortensor-observations.md) and [implementation evidence](docs/implementation-evidence.md).
+
+## Production and next execution
+
+- Repository: [`ometere123/berth`](https://github.com/ometere123/berth), branch `work`; last committed SHA before this worktree is `51ffbd4841201ef9eaa4cbbcc67911e20ddd5df9`.
+- Vercel, Worker, D1, Queue, Cron, and Render resources already exist. Exact deployments for this uncommitted change set remain to be performed and independently checked.
+- D1 migration `0013` and the Portal snapshot row are already present in production. Migration `0014_attempt_transport_telemetry.sql` is additive and still must be applied before deploying the changed Worker.
+- One prior BERTH Cron tick was observed in D1. It confirms the scheduled trigger writes a durable event, not recurring workload execution.
+- Four historical unknown reservations remain untouched. Do not infer settlement from weekly aggregate usage.
+- The full product is not complete: successful live OpenMinion execution, production profile and forecast, recurring run, multi-workspace RBAC, cross-workspace demand aggregation, complete security/recovery evidence, and submission artifacts remain open. See [the acceptance matrix](ACCEPTANCE_MATRIX.csv), [blockers](BLOCKERS.md), and [next executable work](docs/next-executable-task.md).
