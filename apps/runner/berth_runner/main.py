@@ -12,8 +12,10 @@ from .agent import run_workload
 from berth.planner import Problem, Job, Window, plan
 from berth.simulation import simulate
 import os
+import logging
 
 app=FastAPI(title='BERTH bounded runner',version='0.1.0',docs_url=None,redoc_url=None)
+logger=logging.getLogger('berth_runner.main')
 class WorkloadRequest(BaseModel):
  model_config=ConfigDict(extra='forbid',strict=True)
  job_id:str=Field(min_length=1,max_length=120)
@@ -64,7 +66,10 @@ def require(token):
 def execute(body:WorkloadRequest,authorization:str|None=Header(default=None)):
  require(authorization)
  try:return run_workload(body.adapter_id,body.question,body.model,body.job_id,body.workload_id,body.workload_intent,body.acceptance_criteria)
- except Exception as e:raise HTTPException(502,'OpenMinion execution failed: '+type(e).__name__)
+ except Exception as e:
+  error_type=type(e).__name__
+  logger.warning('OpenMinion execution failed exception_type=%s',error_type)
+  raise HTTPException(502,'OpenMinion execution failed: '+error_type)
 @app.post('/internal/plan')
 def make_plan(body:PlanInput,authorization:str|None=Header(default=None)):
  require(authorization)

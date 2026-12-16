@@ -156,8 +156,9 @@ const app = {
    try{
     const response=await fetch(new URL('/internal/execute',env.RUNNER_URL),{method:'POST',headers:{'content-type':'application/json','authorization':`Bearer ${env.RUNNER_TOKEN}`},body:JSON.stringify({job_id:job,workload_id:workloadId,adapter_id:adapterId,question:b.question,model:b.model||'oss-20b',workload_intent:workloadIntent,acceptance_criteria:acceptanceCriteria}),signal:AbortSignal.timeout(120000)});
     const data:any=await response.json();const state=response.ok?'SUCCEEDED':response.status>=500?'UNKNOWN_OUTCOME':'FAILED';
-    await env.DB.prepare("UPDATE jobs SET state=?,output_json=?,error_code=? WHERE id=? AND state='RUNNING'").bind(state,response.ok?JSON.stringify(data):null,response.ok?null:`HTTP_${response.status}`,job).run();
-    if(!response.ok)return json({data:{job_id:job,state,error:'execution failed'},error:'OpenMinion execution failed'},502);
+    const diagnostic=/^OpenMinion execution failed: ([A-Za-z0-9_]{1,80})$/.exec(typeof data?.detail==='string'?data.detail:'');const errorCode=diagnostic?`HTTP_${response.status}_${diagnostic[1]}`:`HTTP_${response.status}`;
+    await env.DB.prepare("UPDATE jobs SET state=?,output_json=?,error_code=? WHERE id=? AND state='RUNNING'").bind(state,response.ok?JSON.stringify(data):null,response.ok?null:errorCode,job).run();
+    if(!response.ok)return json({data:{job_id:job,state,error_code:errorCode},error:'OpenMinion execution failed'},502);
     const attempts=await env.DB.prepare('SELECT id,model,state,reserved_tokens,actual_tokens,http_status,started_at,finished_at FROM verification_attempts WHERE job_id=? ORDER BY started_at').bind(job).all();
     const rows=attempts.results as Array<{id:string;model:string;state:string;reserved_tokens:number;actual_tokens:number|null;http_status:number|null;started_at:string;finished_at:string|null}>;
     const actual=rows.reduce((n,a)=>n+(a.actual_tokens??0),0),reserved=rows.reduce((n,a)=>n+a.reserved_tokens,0),complete=rows.length>0&&rows.every(a=>a.actual_tokens!==null);

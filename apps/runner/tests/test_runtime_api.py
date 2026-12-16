@@ -1,6 +1,7 @@
 import os
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -50,6 +51,19 @@ class RunnerApiTests(unittest.TestCase):
             'workload_id': 'workload', 'question': 'Explain the retry policy', 'model': 'oss-20b'
         })
         self.assertEqual(response.status_code, 422)
+
+    def test_execution_failure_exposes_only_safe_error_class(self):
+        body = {
+            'job_id': 'job-fixture', 'workload_id': 'workload-fixture',
+            'adapter_id': 'docs-assistance', 'question': 'Explain the safe retry boundary',
+            'model': 'oss-20b', 'workload_intent': 'Summarize bounded retry policy',
+            'acceptance_criteria': ['State the retry rule'],
+        }
+        with patch('berth_runner.main.run_workload', side_effect=RuntimeError('fixture secret must not escape')):
+            response = self.client.post('/internal/execute', headers={'Authorization': 'Bearer fixture-runner-token'}, json=body)
+        self.assertEqual(response.status_code, 502)
+        self.assertEqual(response.json()['detail'], 'OpenMinion execution failed: RuntimeError')
+        self.assertNotIn('fixture secret', response.text)
 
 
 if __name__ == '__main__':
