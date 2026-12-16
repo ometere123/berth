@@ -1,22 +1,27 @@
 # Next executable work
 
-The last committed revision is `b7a1bf8768793a1a1fd84850a10aa88840b50a25` and GitHub Actions run #17 passed on that exact SHA. The worktree contains a transport-boundary change that now stops successful-but-unaccounted responses and failed settlements. All 26 runner tests pass locally; exact-SHA CI and redeployment of that runner change are still pending.
+Continue until every applicable acceptance gate has evidence. The most recent exact CI result is run #18 for `f7c99e84913b98e0c1ff39ec13aaba5703234d2a`; a newer local worktree change set contains the additive Cortensor grant extension, SDK transport retry control, Worker grant-cap response, and BERTH Cron config. It has not yet been committed or run in exact-SHA CI.
+
+## Current verified state
+
+- Local tests: 33 core, 27 runner; control-plane TypeScript check and Wrangler dry-run pass.
+- Production D1: original 30 / 50,000 grant preserved; immutable owner-authorized extension raises tokens to 100,000 while request cap remains 30. Five attempts, 46,122 reserved, 42,142 conservatively accounted, four unknown, zero active. Do not release unknown holds.
+- The `turnspike-gateway-staging` `*/15 * * * *` trigger was removed with explicit owner authorization. Production Workers were left intact. The staging trigger is reversible as described in the operations runbook.
+- The authenticated Cloudflare connection is usable; Wrangler CLI has no token in this environment. The deployed BERTH Worker still needs the current source and Cron schedule.
+- A read-only model-list check showed `oss-20b` and `qwen` listed. It did not verify current Free Plan usage/headroom. Do not send live inference until fresh Portal/account evidence verifies both plan and remaining capacity. The configured environment model says `gemma4`; the runner uses an explicit allowlisted model, and Gemma4 stays blocked.
 
 ## Continue in this order
 
-1. Commit and push the transport settlement hardening, retry/follow-up tests, and documentation. Wait for the exact-SHA GitHub Actions run and fix any failures.
-2. Verify the resulting Render deployment uses that same source revision. Recheck health and unauthenticated internal denial; do not send inference. The production Vercel frontend is already on `b7a1bf8`; the Worker source is unchanged from its latest deployment.
-3. Close the remaining local D1 concurrency and recovery tests: queue duplicate delivery, lease/fence ownership, pause/revoke/cancel, unknown outcome, restart and replay boundaries. Add property-based and adversarial authorization cases.
-4. Integrate the authenticated hosted planning and fixture execution path where it can be tested without provider traffic. The current hosted runner verification only establishes health and 401 denial for an unauthenticated plan call.
-5. Continue forecast/profile evidence, optimizer counterfactuals and rolling-window/DST cases; then demand contract consent, expiry/revision/withdrawal, deduplication, aggregation suppression, privacy attacks and operator views.
-6. Complete authentication/RBAC. Current `workspace_id='owner'` is single-tenant and must not be presented as cross-tenant security.
-7. Finish runbooks, checksummed evidence, reproducible demo artifacts, Building Blocks Tested/What We Learned, and submission materials after verifying the official event destination.
-8. Re-evaluate live inference only if the authoritative grant ledger and provider entitlement safely bound a meaningful workflow despite four unknown requests. Otherwise leave the remaining grant untouched. Gemma4 remains conditional; paid OpenAI remains disabled.
+1. Review and commit the current changes, regenerate and verify the evidence manifest, and push to `work`. Wait for the exact-commit Actions result; fix and rerun any failure.
+2. Deploy the exact Worker source through the authenticated Cloudflare connection without changing existing secrets/bindings, verify the effective grant API and D1 ledger, then configure BERTH's one-minute Cron schedule and independently observe a real D1 `cron_tick`.
+3. Deploy the exact runner source to the existing free Render service; verify deployment revision, health and internal authorization. Keep inference disabled pending fresh Portal headroom evidence.
+4. Deploy the final web source to the existing Vercel project and inspect the actual private/public flows at desktop, tablet and mobile sizes. Verify all API responses are from production and keep the anonymous showcase unable to execute private inference.
+5. Continue the full product gaps in the 88-row matrix: multi-workspace authentication and RBAC, meaningful acceptance predicates, measured profile/forecast integration, rolling-window planning, hosted schedule and recovery behavior, consented multi-workspace demand aggregation, adversarial security, and remaining docs/submission materials.
+6. After current provider headroom is verified, run one bounded useful OpenMinion workload through the existing adapter and D1 reservation boundary. Reconcile each attempt and validate typed output before scheduling or expanding to other packs.
 
 ## Hard constraints
 
-- The one cumulative Cortensor grant is 30 attempts / 50,000 tokens. Latest verified D1 ledger: 5 attempts, 46,122 reserved, 42,142 accounted, 4 unknown, 0 active. Unknown outcomes are not provider-reported consumption. Do not make another live request when its full worst-case cost cannot be bounded safely.
-- Cloudflare free Cron is blocked by five account-wide triggers already in use. Do not alter unrelated triggers, upgrade, or send artificial keep-alive traffic. Continue all work not requiring Cron.
-- Use fixtures for unsafe failures. The public showcase cannot invoke private inference.
-
-This file is a continuation pointer, not a release declaration.
+- The cumulative live grant is at most 30 requests / 100,000 conservative tokens. Every retry and SDK call consumes a separate attempt reservation. Preserve the five historical attempts and all four unknown holds.
+- Only verified free-plan Cortensor inference using authorized `oss-20b` or `qwen` is covered. Gemma4 requires separate team coordination. Paid OpenAI fallback and paid infrastructure remain disabled.
+- Cron slot removal was limited to the specifically authorized staging Worker. Do not alter other services or add keep-alive traffic.
+- `STATUS.md` and `ACCEPTANCE_MATRIX.csv` are current evidence records. Keep incomplete rows incomplete; implementation alone is not PASS.

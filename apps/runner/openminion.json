@@ -180,7 +180,7 @@
       "base_url": "https://api.cortensor.app/v1",
       "enable_vision_input": false,
       "http_connection_reuse_enabled": true,
-      "max_tokens": 512,
+      "max_tokens": 192,
       "model": "oss-20b",
       "provider_identity": {
         "model_family": "oss",
@@ -256,7 +256,7 @@
     "menu_pairing_enabled": true,
     "ops": {},
     "process_mode": "single-process",
-    "provider_retry_max_attempts": 2,
+    "provider_retry_max_attempts": 1,
     "reactions_default_policy": "allow",
     "reactions_enabled": true,
     "session_archive_enabled": false,
@@ -294,7 +294,7 @@
       "bindings_fallback": {},
       "capabilities": {},
       "enforce_required_tool_call": true,
-      "max_tools_per_turn": 6,
+      "max_tools_per_turn": 1,
       "mode": "typed",
       "runtime_binding_selection_strategy": "ordered",
       "runtime_bindings": {},
@@ -326,7 +326,7 @@
         "quota_exceeded"
       ],
       "schema_exposure": "stub_first",
-      "tool_prompt_token_budget": 600,
+      "tool_prompt_token_budget": 256,
       "validation_retry_max": 1
     },
     "tool_workspace_root": "",

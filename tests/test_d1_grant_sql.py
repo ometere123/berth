@@ -32,6 +32,7 @@ class ProductionReservationQueryTests(unittest.TestCase):
         for migration in sorted((ROOT/'apps/control-plane/migrations').glob('*.sql')):
             self.db.executescript(migration.read_text())
         self.db.execute("INSERT INTO verification_grant VALUES ('initial-2026-12-16',30,50000,'owner')")
+        self.db.execute("INSERT INTO verification_grant_extensions VALUES ('owner-extension-2026-12-16','initial-2026-12-16',0,50000,'Owner-authorized cumulative free-plan verification ceiling raised from 50000 to 100000 tokens; request ceiling remains 30.',datetime('now'))")
         source=(ROOT/'apps/control-plane/src/index.ts').read_text()
         match=re.search(r"const sql=`(INSERT INTO verification_attempts[^\x60]+)`;",source)
         if not match: raise AssertionError('authoritative production reservation SQL not found')
@@ -58,3 +59,47 @@ class ProductionReservationQueryTests(unittest.TestCase):
         self.db.execute("UPDATE verification_attempts SET state='SUCCEEDED',actual_tokens=52,http_status=200 WHERE id='attempt-1'")
         self.db.commit()
         self.assertEqual(self.reserve('attempt-2'),1)
+
+    def test_authorized_extension_preserves_history_and_caps_at_100000(self):
+        history=[('smoke-001',4096,'SUCCEEDED',116,200),('unknown-a',8423,'UNKNOWN',None,None),('unknown-b',12342,'UNKNOWN',None,None),('unknown-c',8671,'UNKNOWN',None,None),('unknown-d',12590,'UNKNOWN',None,None)]
+        for ident,reserved,state,actual,http in history:
+            self.db.execute("INSERT INTO verification_attempts(id,model,state,reserved_tokens,actual_tokens,http_status,started_at,finished_at) VALUES(?,'oss-20b','RESERVED',?,NULL,NULL,'2026-12-16',NULL)",(ident,reserved))
+            self.db.execute("UPDATE verification_attempts SET state=?,actual_tokens=?,http_status=? WHERE id=?",(state,actual,http,ident))
+        self.db.commit()
+        before=self.db.execute("SELECT COUNT(*),SUM(COALESCE(actual_tokens,reserved_tokens)) FROM verification_attempts").fetchone()
+        self.assertEqual(before,(5,42142))
+        self.assertEqual(self.reserve('extension-a',job='extension-job-a',tokens=32000),1)
+        self.assertEqual(self.reserve('extension-b',job='extension-job-b',tokens=25858),1)
+        self.assertEqual(self.reserve('past-extension',job='extension-job-c',tokens=1),0)
+        after=self.db.execute("SELECT COUNT(*),SUM(COALESCE(actual_tokens,reserved_tokens)) FROM verification_attempts").fetchone()
+        self.assertEqual(after,(7,100000))
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM verification_grant_extensions WHERE request_delta<>0").fetchone()[0],0)
+
+    def test_attempt_extension_remains_zero(self):
+        for number in range(30):
+            self.db.execute("INSERT INTO verification_attempts(id,model,state,reserved_tokens,started_at) VALUES(?,'oss-20b','RESERVED',1,'now')",(f'prior-{number}',))
+            self.db.execute("UPDATE verification_attempts SET state='UNKNOWN' WHERE id=?",(f'prior-{number}',))
+        self.db.commit()
+        self.assertEqual(self.reserve('request-31'),0)
+
+
+class GrantExtensionMigrationTests(unittest.TestCase):
+    def setUp(self):
+        self.db=sqlite3.connect(':memory:')
+        self.db.executescript((ROOT/'apps/control-plane/migrations/0001_verification_grant.sql').read_text())
+        self.db.executescript((ROOT/'apps/control-plane/migrations/0002_verification_guards.sql').read_text())
+        self.db.execute("INSERT INTO verification_grant VALUES ('initial-2026-12-16',30,50000,'owner')")
+        self.db.executescript((ROOT/'apps/control-plane/migrations/0012_authorized_grant_extension.sql').read_text())
+        self.db.execute("INSERT INTO verification_grant_extensions VALUES ('owner-extension-2026-12-16','initial-2026-12-16',0,50000,'Owner-authorized cumulative free-plan verification ceiling raised from 50000 to 100000 tokens; request ceiling remains 30.','now')")
+
+    def test_original_grant_is_unchanged_and_extension_is_auditable(self):
+        self.assertEqual(self.db.execute('SELECT request_cap,token_cap FROM verification_grant').fetchone(),(30,50000))
+        self.assertEqual(self.db.execute('SELECT request_delta,token_delta,authorization_ref FROM verification_grant_extensions').fetchone(),(0,50000,'Owner-authorized cumulative free-plan verification ceiling raised from 50000 to 100000 tokens; request ceiling remains 30.'))
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE verification_grant_extensions SET token_delta=0")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("DELETE FROM verification_grant_extensions")
+
+    def test_no_unapproved_second_extension(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT INTO verification_grant_extensions VALUES ('other','initial-2026-12-16',0,50000,'Owner-authorized cumulative free-plan verification ceiling raised from 50000 to 100000 tokens; request ceiling remains 30.','now')")

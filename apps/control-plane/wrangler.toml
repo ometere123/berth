@@ -6,6 +6,8 @@ workers_dev = true
 BERTH_DATA_MODE = "LIVE"
 [observability]
 enabled = true
+[triggers]
+crons = ["* * * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "berth-control"

@@ -1,3 +1,4 @@
+import csv
 import tempfile
 import unittest
 from pathlib import Path
@@ -6,6 +7,14 @@ from scripts.build_evidence_manifest import build_manifest
 
 
 class EvidenceManifestTests(unittest.TestCase):
+    def test_acceptance_matrix_has_88_unique_well_formed_gates(self):
+        root = Path(__file__).resolve().parents[1]
+        with (root / "ACCEPTANCE_MATRIX.csv").open(newline="", encoding="utf-8") as source:
+            rows = list(csv.DictReader(source))
+        self.assertEqual(len(rows), 88)
+        self.assertEqual(len({row["id"] for row in rows}), 88)
+        self.assertTrue(all(row["status"] in {"PASS", "IN_PROGRESS", "NOT_RUN", "BLOCKED"} for row in rows))
+
     def test_manifest_hashes_are_sorted_and_labeled_by_evidence_mode(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

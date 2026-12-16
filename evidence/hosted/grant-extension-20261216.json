@@ -1,0 +1,39 @@
+{
+  "evidence_type": "production_d1_grant_extension",
+  "evidence_class": "LIVE_PRODUCTION_STATE",
+  "observed_at": "2026-12-16T08:22:00Z",
+  "source": "Authenticated Cloudflare D1 API query",
+  "database_id": "f8db61c6-8eb3-4de9-805b-7a133db358c2",
+  "original_grant": {
+    "id": "initial-2026-12-16",
+    "request_cap": 30,
+    "token_cap": 50000,
+    "preserved": true
+  },
+  "extension": {
+    "id": "owner-extension-2026-12-16",
+    "request_delta": 0,
+    "token_delta": 50000,
+    "created_at": "2026-12-16 08:20:58 UTC",
+    "immutable_guards_verified": [
+      "verification_grant_extension_insert_guard",
+      "verification_grant_extension_no_update",
+      "verification_grant_extension_no_delete"
+    ]
+  },
+  "effective_grant": {
+    "request_cap": 30,
+    "token_cap": 100000
+  },
+  "attempt_ledger_at_observation": {
+    "attempts": 5,
+    "conservatively_accounted_tokens": 42142,
+    "reserved_tokens": 46122,
+    "unknown_attempts": 4,
+    "active_attempts": 0,
+    "prior_attempts_mutated": false,
+    "unknown_reservations_released": false
+  },
+  "provider_entitlement_or_headroom_verified": false,
+  "inference_sent": false
+}

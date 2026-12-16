@@ -23,12 +23,12 @@
     },
     {
       "path": "docs/screenshots/local-worker-fixture-desktop.png",
-      "sha256": "b8b77d318462220d2f32eabf41d7163f1b522979593e53cf437acdce34f36261",
+      "sha256": "b1336f0217180c64d7ac403f38d5c81b71ebe6b6fd1e8ce50d6d32d740425759",
       "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
     },
     {
       "path": "docs/screenshots/local-worker-fixture-mobile.png",
-      "sha256": "ddf1a78f39e76be1d2e5ac1f385529c31d5130eaf9edae3446b6cdf5e628f78d",
+      "sha256": "87d90a94956a65a9f97991520de1006a675e816a3c4b0dbe33077313517f4b03",
       "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
     },
     {
@@ -142,6 +142,11 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/grant-extension-20261216.json",
+      "sha256": "2ac80ad0d16afa240c4a5414ffa4fa0be0db2488d2f73100076c825282627403",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/live/cortensor-smoke-001.json",
       "sha256": "da440a3b99d0c1fae270e70bf3a6c5289af035b6f4977baf8f997a3539bb048e",
       "evidence_class": "CORTENSOR_LIVE"
@@ -163,12 +168,12 @@
     },
     {
       "path": "evidence/local/browser-local-worker-fixture-20261216.json",
-      "sha256": "f4b3e4d491a4cafa32df345fe5c53b8ac8598d140ed8e26b7c7d2a4b140191f2",
+      "sha256": "dc7fbd33407c01dfae0c5de085e477106772b712ca56c354978899ee287fd1d1",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
       "path": "evidence/local/browser-local-worker-fixture-receipt.json",
-      "sha256": "5b6b4419b4df7c5583b94e554c6c378c27253606bf6f6c03272718f955a3d72e",
+      "sha256": "9796e82741b3c83bcd54f531d1978357b5b656d966fc62dc6ebe94b9776aefb9",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {

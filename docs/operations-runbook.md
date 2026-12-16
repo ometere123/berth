@@ -5,7 +5,13 @@
 1. Open the private BERTH console and authenticate.
 2. Refresh usage and provider snapshot age. A stale Portal snapshot must remain visibly stale; it must not be treated as current remaining provider quota.
 3. Open Operations and check the Worker health endpoint and the authenticated runner health check. A cold Render response can be `UNKNOWN_COLD_START_OR_NETWORK`; retry the health check, not an inference request.
-4. Check D1 job states, outstanding reservations, unknown outcomes, queue lag, and the most recent scheduler events. This Cloudflare account currently has no BERTH Cron trigger because its free plan is at the account-wide five-trigger cap; a stored recurrence will not run automatically until that capacity is available.
+4. Check D1 job states, outstanding reservations, unknown outcomes, queue lag, and the most recent scheduler events. BERTH's one-minute Cron tick scans due schedules, recovers expired leases, and re-enqueues bounded pending work. Delayed Queue events remain the normal dispatch path; Cron is the recovery path.
+
+### Cloudflare Cron slot change
+
+On 2026-12-16 the owner authorized freeing one account-wide Cron slot from the least disruptive listed candidate. I removed only the `*/15 * * * *` trigger from `turnspike-gateway-staging`; the Worker, deployments, bindings, secrets, queues, databases and source repository were not changed. Its deployed `scheduled` handler runs ledger reconciliation and retention purging, so staging reconciliation and cleanup are now manual until restored. Production `turnspike-gateway` and `mercery-api` triggers remain intact. The removed schedule is reversible: call `PUT /accounts/{account_id}/workers/scripts/turnspike-gateway-staging/schedules` with `[ { "cron": "*/15 * * * *" } ]`.
+
+The BERTH Worker is configured with `* * * * *`. Verify the live schedule and a new `cron_tick` in `control_events` after deployment. No keep-alive requests are used.
 5. Verify the D1 grant ledger against the cumulative owner authorization before initiating additional tests.
 
 ## When inference is denied

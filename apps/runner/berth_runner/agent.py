@@ -10,6 +10,7 @@ import contextvars
 import hashlib
 import json
 import os
+import random
 import threading
 import time
 import uuid
@@ -125,6 +126,53 @@ _RUN_CONTEXT: contextvars.ContextVar[dict[str, Any]] = contextvars.ContextVar(
     "berth_run_context", default={}
 )
 _GUARD_LOCK = threading.Lock()
+_RETRYABLE_HTTP_STATUSES = {502, 503, 504}
+_MAX_KNOWN_RETRIES_PER_COMPLETION = 1
+
+
+def _install_llmctl_policy(home_root: Path, model: str) -> None:
+    """Configure OpenMinion's pinned LLM transport retries explicitly.
+
+    OpenMinion 0.1.27 stores transport retry policy in its separate
+    ``llmctl.yaml``. ``runtime.provider_retry_max_attempts`` does not disable
+    the LLMCTL completion retry loop by itself. The generated file contains
+    no credential value; the provider resolves CORTENSOR_API_KEY at runtime.
+    """
+    home_root.mkdir(parents=True, exist_ok=True)
+    config = {
+        "version": 1,
+        "llmctl": {
+            "default_provider": "openai",
+            "default_model": model,
+            "generation_defaults": {"temperature": 0.2, "max_output_tokens": 192},
+            "timeouts": {"request_timeout_sec": 45, "connect_timeout_sec": 5},
+            "retries": {"max_retries": 1, "backoff_ms": 300},
+            "logging": {"redaction": "strict", "include_provider_raw": False},
+        },
+        "providers": {
+            "openai": {
+                "api_key_env": "CORTENSOR_API_KEY",
+                "base_url": "https://api.cortensor.app/v1",
+                "model": model,
+                "temperature": 0.2,
+                "max_tokens": 192,
+                "timeout_seconds": 45,
+                "tool_call_strategy": "fallback",
+                "http_connection_reuse_enabled": True,
+                "provider_identity": {
+                    "transport_adapter": "openai_chat",
+                    "wire_protocol_family": "openai_chat_completions",
+                    "service_vendor": "cortensor",
+                    "model_family": "qwen" if model == "qwen" else "oss",
+                },
+            }
+        },
+    }
+    destination = home_root / "llmctl.yaml"
+    temporary = home_root / f".llmctl-{uuid.uuid4().hex}.tmp"
+    temporary.write_text(json.dumps(config, separators=(",", ":")), encoding="utf-8")
+    temporary.chmod(0o600)
+    os.replace(temporary, destination)
 
 
 def _make_reference_tool(forced_source: str | None):
@@ -221,6 +269,9 @@ def install_transport_guard() -> None:
                         "POLICY_DENIED",
                         "Cortensor execution halted after an unresolved provider outcome",
                     )
+                retry_delay = run.pop("provider_retry_delay_seconds", None)
+                if isinstance(retry_delay, (int, float)) and retry_delay > 0:
+                    time.sleep(float(retry_delay))
 
                 # OpenMinion's pinned ProviderHTTPClient follows redirects by
                 # default. A provider redirect would bypass this one-time
@@ -282,13 +333,16 @@ def install_transport_guard() -> None:
                     # Higher-level OpenMinion turns may still generate another
                     # completion after a known 5xx; that request must re-enter
                     # this boundary and obtain a distinct reservation.
-                    run["provider_halted"] = not settlement_acknowledged or (
-                        status is None
-                        or status == 429
-                        or status in (401, 403)
-                        or status is not None and 400 <= status < 500
-                        or getattr(exc, "code", "") == "TIMEOUT"
+                    retry_count = int(run.get("provider_known_retry_count", 0))
+                    safe_known_retry = (
+                        settlement_acknowledged
+                        and status in _RETRYABLE_HTTP_STATUSES
+                        and retry_count < _MAX_KNOWN_RETRIES_PER_COMPLETION
                     )
+                    run["provider_halted"] = not safe_known_retry
+                    if safe_known_retry:
+                        run["provider_known_retry_count"] = retry_count + 1
+                        run["provider_retry_delay_seconds"] = random.uniform(0.25, 0.75)
                     if not settlement_acknowledged and isinstance(exc, Exception):
                         raise LLMCtlError(
                             "BERTH_UNKNOWN_OUTCOME",
@@ -411,9 +465,11 @@ def run_workload(
     config = os.environ.get("BERTH_OPENMINION_CONFIG") or str(
         Path(__file__).resolve().parents[1] / "openminion.json"
     )
+    home_root = Path(os.environ.get("BERTH_OPENMINION_HOME", "/tmp/berth-openminion/home")).resolve()
+    _install_llmctl_policy(home_root, model)
     runtime = APIRuntime.from_config_path(
         config,
-        home_root=os.environ.get("BERTH_OPENMINION_HOME", "/tmp/berth-openminion/home"),
+        home_root=home_root,
         data_root=os.environ.get("BERTH_OPENMINION_DATA", "/tmp/berth-openminion/data"),
         logging_mode="default",
     )

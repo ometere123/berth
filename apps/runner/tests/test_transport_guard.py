@@ -40,7 +40,10 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual(config['providers']['openai']['tool_call_strategy'], 'fallback')
         self.assertEqual(config['gateway']['api_turn_timeout_seconds'], 110)
         self.assertEqual(config['runtime']['chat_turn_timeout_seconds'], 110.0)
-        self.assertEqual(config['runtime']['provider_retry_max_attempts'], 2)
+        self.assertEqual(config['runtime']['provider_retry_max_attempts'], 1)
+        self.assertEqual(config['providers']['openai']['max_tokens'], 192)
+        self.assertEqual(config['runtime']['tool_selection']['max_tools_per_turn'], 1)
+        self.assertEqual(config['runtime']['tool_selection']['tool_prompt_token_budget'], 256)
 
     def setUp(self):
         self.openai_original = openai_adapter._http_json_post
@@ -81,6 +84,20 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual(FakeClient.events[0][1]['job_id'], 'job-fixture')
         self.assertEqual(FakeClient.events[1][1]['state'], 'SUCCEEDED')
         self.assertEqual(FakeClient.events[1][1]['actual_tokens'], 73)
+
+    def test_generated_llmctl_config_bounds_retries_and_keeps_credentials_external(self):
+        import tempfile
+        import yaml
+        with tempfile.TemporaryDirectory() as root:
+            home = Path(root) / 'home'
+            agent._install_llmctl_policy(home, 'oss-20b')
+            config = yaml.safe_load((home / 'llmctl.yaml').read_text())
+        self.assertEqual(config['llmctl']['retries'], {'max_retries': 1, 'backoff_ms': 300})
+        self.assertEqual(config['llmctl']['timeouts']['request_timeout_sec'], 45)
+        self.assertEqual(config['llmctl']['logging'], {'redaction': 'strict', 'include_provider_raw': False})
+        self.assertEqual(config['providers']['openai']['api_key_env'], 'CORTENSOR_API_KEY')
+        self.assertNotIn('api_key', config['providers']['openai'])
+        self.assertNotIn('fallbacks', config['llmctl'])
 
     def test_unknown_timeout_is_not_retried_by_transport_guard(self):
         call, kwargs = self.guarded(original=lambda **kw: (_ for _ in ()).throw(TimeoutError('fixture timeout')))
@@ -295,6 +312,9 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual(len(answers), len(reservations))
         self.assertEqual(len(answers), len(settlements))
         self.assertTrue(all(url == 'https://api.cortensor.app/v1/chat/completions' for url in wire_urls))
+        payload_bytes = [len(json.dumps(payload, ensure_ascii=False, separators=(',', ':')).encode()) for payload in answers]
+        self.assertTrue(all(payload['max_tokens'] == 192 for payload in answers))
+        self.assertLessEqual(max(payload_bytes), 12000)
         self.assertEqual(result['sdk_version'], '0.1.27')
         self.assertEqual(result['actual_model'], 'oss-20b')
         self.assertEqual(result['actual_model_source'], 'PROVIDER_RESPONSE')
