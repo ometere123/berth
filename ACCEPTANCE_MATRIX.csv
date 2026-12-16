@@ -1,6 +1,6 @@
 id,gate,requirement,verification,external_condition,status,evidence_ref
 M0.01,M0,"Dedicated repository, architecture, threat model and baseline","Inspect repo, committed plans, status and decision records",no,IN_PROGRESS,docs/implementation-evidence.md; tests/
-M0.02,M0,"Pinned OpenMinion and compatible Python, native dependency lock",Clean environment SDK import + package lock; exact version,no,IN_PROGRESS,docs/implementation-evidence.md; tests/
+M0.02,M0,"Pinned OpenMinion and compatible Python, native dependency lock",Clean environment SDK import + package lock; exact version,no,PASS,evidence/local/python-runtime-checks.json; docs/dependency-security.md; apps/runner/requirements.lock
 M0.03,M0,Actual SDK agent with typed tools and capabilities; verified API,"Official pinned source spike, integration contract tests",no,IN_PROGRESS,docs/implementation-evidence.md; tests/
 M0.04,M0,Cortensor Portal discovery and base URL/auth mapping,Authorized model discovery and safe request evidence,Portal key/access,IN_PROGRESS,docs/cortensor-observations.md; apps/control-plane/migrations/; evidence/live/cortensor-smoke-001.json
 M0.05,M0,Real authorized model-backed reference pack through SDK,"Live output, SDK trace and validated quality checks; no fake pass",authorized model credentials,NOT_RUN,
@@ -42,7 +42,7 @@ M3.11,M3,Real recurrence from approved grant to live useful output,Hosted schedu
 M3.12,M3,OpenAI fallback policy with hard default zero-cost,"Fixture test default denial, allowlist, max cap, identity and no unsafe retry",no,NOT_RUN,
 M3.13,M3,Actual paid OpenAI comparison/fallback,Explicit cap approval and receipt/cost; no call by default,owner authorizes affordable cap and key,NOT_RUN,
 M4.01,M4,"Capacity contract creation with expiry, consent, revision",Export privacy-safe validated demand without reserving,no,NOT_RUN,
-M4.02,M4,Cross-runtime canonical hashes and Ed25519 signatures,"Verify consistent bytes, trusted-key test, tamper and invalid schema rejection",no,IN_PROGRESS,docs/implementation-evidence.md; tests/
+M4.02,M4,Cross-runtime canonical hashes and Ed25519 signatures,"Verify consistent bytes, trusted-key test, tamper and invalid schema rejection",no,PASS,tests/test_receipts.py; apps/control-plane/tests/receipt_fixture.mjs; evidence/local/worker-d1-vertical-fixture-signed-20261216.json; docs/receipt-verification.md
 M4.03,M4,Evidence manifest links and provenance by mode,"Verify artifacts, missing links and mixed-mode rejection",no,NOT_RUN,
 M4.04,M4,Contract import dedupe and supersession,"Same digest duplicate, changed revision, expired/revoked inputs",no,NOT_RUN,
 M4.05,M4,Opt-in aggregation with minimum workspace count/suppression,Singleton/differencing attack tests; private vs public scopes,no,NOT_RUN,
@@ -50,8 +50,8 @@ M4.06,M4,Operator views observed vs declared vs estimated vs simulated,API and b
 M4.07,M4,Explain minimum change and no actual capacity reservation,Cross-check signed verified plan and rendered explanation,no,NOT_RUN,
 M4.08,M4,User consent withdrawal/data retention/export,Withdraw updates active aggregates; authorized retention tests,no,NOT_RUN,
 M5.01,M5,Secure authentication and workspace RBAC,"Cross-tenant IDOR + role, session refresh/logout tests",no,NOT_RUN,
-M5.02,M5,Professional responsive design system and full nav,Actual screenshots desktop/tablet/mobile plus visual QA,no,NOT_RUN,
-M5.03,M5,Overview and provider connections screens,Real or fixture data clearly labeled; secret controls masked,no,NOT_RUN,
+M5.02,M5,Professional responsive design system and full nav,Actual screenshots desktop/tablet/mobile plus visual QA,no,PASS,evidence/local/browser-e2e-20261216.json; docs/screenshots/private-evidence-fixture-chromium-1440.png; docs/screenshots/private-evidence-fixture-chromium-768.png; docs/screenshots/private-evidence-fixture-chromium-390.png; docs/screenshots/private-evidence-fixture-firefox-1440.png; docs/screenshots/private-evidence-fixture-firefox-768.png; docs/screenshots/private-evidence-fixture-firefox-390.png
+M5.03,M5,Overview and provider connections screens,Real or fixture data clearly labeled; secret controls masked,no,PASS,evidence/local/browser-e2e-20261216.json; docs/screenshots/private-evidence-fixture-chromium-1440.png; docs/screenshots/private-evidence-fixture-chromium-768.png; docs/screenshots/private-evidence-fixture-chromium-390.png; docs/screenshots/private-evidence-fixture-firefox-1440.png; docs/screenshots/private-evidence-fixture-firefox-768.png; docs/screenshots/private-evidence-fixture-firefox-390.png
 M5.04,M5,Workload studio and approval summary,E2E create/edit/validate/approve; grant binding,no,NOT_RUN,
 M5.05,M5,Profiling lab with real observations/coverage,"E2E sample run, missing metric states and quality evidence",no,NOT_RUN,
 M5.06,M5,"Capacity plan, constraints, detailed reasons and alternatives","E2E choose scenario, verify plan, apply approved plan",no,NOT_RUN,
@@ -60,19 +60,19 @@ M5.08,M5,Job/schedule operations and event timeline,"E2E queue state, failed/can
 M5.09,M5,"Evidence ledger, receipt inspection and verify/download",E2E correct downloads and tamper case,no,NOT_RUN,
 M5.10,M5,Capacity contract exchange and operator aggregate,E2E consent/export/import/revoke and privacy floor,no,NOT_RUN,
 M5.11,M5,"Settings, alerts, health and effective budget details","E2E manage policy, paused provider, cap denial",no,NOT_RUN,
-M5.12,M5,Public no-key read-only judge showcase with interactive fixture mode,Anonymous live execution denied; fixtures never reported real,no,NOT_RUN,
-M5.13,M5,"Keyboard, focus, contrast, form/accessibility feedback",axe + manual keyboard and responsive testing,no,NOT_RUN,
+M5.12,M5,Public no-key read-only judge showcase with interactive fixture mode,Anonymous live execution denied; fixtures never reported real,no,PASS,evidence/hosted/browser-showcase-9998dfa.json; evidence/hosted/deployment-9998dfa.json; docs/screenshots/showcase-desktop-9998dfa.png; docs/screenshots/showcase-tablet-9998dfa.png; docs/screenshots/showcase-mobile-9998dfa.png
+M5.13,M5,"Keyboard, focus, contrast, form/accessibility feedback",axe + manual keyboard and responsive testing,no,PASS,evidence/local/browser-e2e-20261216.json; docs/screenshots/private-evidence-fixture-chromium-1440.png; docs/screenshots/private-evidence-fixture-chromium-768.png; docs/screenshots/private-evidence-fixture-chromium-390.png; docs/screenshots/private-evidence-fixture-firefox-1440.png; docs/screenshots/private-evidence-fixture-firefox-768.png; docs/screenshots/private-evidence-fixture-firefox-390.png
 M5.14,M5,"Loading, empty, offline/error, stale, skeleton and unknown states",E2E fault scenarios incl cold-start no false success,no,NOT_RUN,
 M6.01,M6,One frontend and dedicated Cloudflare control plane free-tier config,"Pinned deploy configs, quota safe, project-only scope",no,NOT_RUN,
-M6.02,M6,Hosted Worker/D1/Queue/Cron deployment and migration,"Actual health, D1 query, Cron and dispatch evidence",authorized Cloudflare account,IN_PROGRESS,docs/cortensor-observations.md; apps/control-plane/migrations/; evidence/live/cortensor-smoke-001.json
+M6.02,M6,Hosted Worker/D1/Queue/Cron deployment and migration,"Actual health, D1 query, Cron and dispatch evidence",Cloudflare free account has no Cron trigger slot (five account-wide triggers already used),BLOCKED,evidence/hosted/deployment-9998dfa.json; BLOCKERS.md
 M6.03,M6,Native Python FastAPI Render deployment with SDK and OR-Tools,Health and real endpoint verification on owned service,authorized Render account,NOT_RUN,
-M6.04,M6,Public frontend URL connects to production API,Inspect actual public deployment browser + API calls,authorized frontend deployment,NOT_RUN,
+M6.04,M6,Public frontend URL connects to production API,Inspect actual public deployment browser + API calls,authorized frontend deployment,PASS,evidence/hosted/browser-showcase-9998dfa.json; evidence/hosted/deployment-9998dfa.json
 M6.05,M6,"No owner Docker, no paid resources, no artificial wake-ups","Audit deployment config, schedule purpose and provider plan",no,NOT_RUN,
 M6.06,M6,"Secrets separated by runtime/deployment, HMAC and nonce","Malicious replay/body/signature/cross-origin tests, no key leaks",no,NOT_RUN,
 M6.07,M6,Resource bounds and operational runbooks,"Timeouts, rate limits, indexes, data retention and restore procedures",no,NOT_RUN,
 M6.08,M6,Migration/rollback and backups verified,Restore fixture/test data and backward compatibility; safe authorization,no,NOT_RUN,
-M7.01,M7,Unit/property/contract/integration and static-analysis suites,"Actual output, CI exact SHA, no ignored failing tests",no,IN_PROGRESS,docs/implementation-evidence.md; tests/
-M7.02,M7,Browser E2E Chromium and Firefox desktop/mobile,CI traces and screenshots; actual browser pass/fails,no,NOT_RUN,
+M7.01,M7,Unit/property/contract/integration and static-analysis suites,"Actual output, CI exact SHA, no ignored failing tests",no,IN_PROGRESS,evidence/local/python-runtime-checks.json; evidence/local/browser-e2e-20261216.json; evidence/local/browser-local-worker-fixture-20261216.json; scripts/run_local_vertical_e2e.py; docs/implementation-evidence.md; exact-SHA GitHub CI pending
+M7.02,M7,Browser E2E Chromium and Firefox desktop/mobile,CI traces and screenshots; actual browser pass/fails,no,IN_PROGRESS,evidence/local/browser-e2e-20261216.json; evidence/local/browser-local-worker-fixture-20261216.json; docs/screenshots/private-evidence-fixture-*.png; docs/screenshots/local-worker-fixture-*.png; exact-SHA GitHub CI pending
 M7.03,M7,Negative security tests and dependency/license review,"Secret scan, SSRF, injection, CSRF, IDOR, XSS, payload boundaries",no,NOT_RUN,
 M7.04,M7,Actual Cortensor provider profile and evidence,Live authorized Cortensor Portal run with safe identifiers and useful output,Portal access,IN_PROGRESS,docs/cortensor-observations.md; apps/control-plane/migrations/; evidence/live/cortensor-smoke-001.json
 M7.05,M7,Second eligible model comparison,"Comparable workload and settings, sample size, outcomes; no rankings from inadequate n",second model authorized/available,NOT_RUN,

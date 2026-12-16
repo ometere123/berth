@@ -1,6 +1,6 @@
 # BERTH
 
-**Evidence-backed capacity planning and safe execution for Cortensor builders.** BERTH connects real OpenMinion agent workloads to Cortensor inference, reserves each outbound request against a durable D1 ledger, and uses verified plans, schedules, and signed receipts to make demand visible and reviewable.
+**Evidence-backed capacity planning for Cortensor builders.** BERTH is being built around OpenMinion workloads, conservative Cortensor request accounting, independently checked plans, durable execution, and portable evidence. The release remains incomplete; see the acceptance matrix and status for what is verified, blocked, and not yet integrated.
 
 ## Product paths
 
@@ -38,17 +38,50 @@ All packs use OpenMinion typed outputs and read-only, local reference tools. Arb
 
 Requirements: Python 3.12, Node.js 22, and npm. No Docker is needed for local tests.
 
+The runner installs the pinned OpenMinion 0.1.27 wheel from PyPI and applies a
+reproducible wheel metadata-only compatibility patch for Pillow 13. The upstream
+wheel caps Pillow below 13, while Pillow 13 is required to clear the current
+Pillow advisories. SDK source code is unchanged; the installer verifies the
+published PyPI hash, records both wheel hashes, and checks the resolved
+environment. CI runs focused Pillow 13 compatibility tests against the SDK's
+image normalizer.
+
 ```bash
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install -r apps/runner/requirements.lock
+bash apps/runner/install_runtime.sh
 python -m unittest discover -s tests -v
 python -m unittest discover -s apps/runner/tests -v
 npm ci --prefix apps/control-plane
 npm run check --prefix apps/control-plane
 npm ci --prefix apps/web
 npm run build --prefix apps/web
+npx playwright install chromium firefox
+npm run e2e --prefix apps/web
 ```
+
+The browser suite uses deterministic API fixtures, verifies all private navigation
+routes, synthetic workflow, planning and schedule interactions, receipt download,
+anonymous gating, controlled API outage, keyboard dismissal, and axe checks. It
+does not send Cortensor traffic. Set `BERTH_E2E_SCREENSHOT_DIR` to save the
+desktop, tablet, and mobile fixture screenshots.
+
+To exercise the browser against a real local Next.js BFF, Cloudflare Worker,
+fresh D1 migrations, and authenticated Python runner boundary, run:
+
+```bash
+python scripts/run_local_vertical_e2e.py
+```
+
+This harness creates a temporary Ed25519 key and local-only credentials, strips
+provider credentials from its child processes, and uses a fixture runner with no
+inference client. It verifies saved workload revisions, independently checked
+CP-SAT planning, seeded simulation, approved schedule persistence, job state,
+receipt export, and the receipt CLI. The isolated D1 database records zero
+provider attempts. It saves synthetic evidence and screenshots under
+`evidence/local/` and `docs/screenshots/`; the test key is not a production trust
+anchor. The script restores a pre-existing `apps/control-plane/.dev.vars` file
+and removes its generated values on exit.
 
 Keyless offline examples:
 
@@ -65,11 +98,13 @@ Production is split across a Vercel Next.js project (`apps/web`), the `berth-con
 
 The browser talks to the Worker through the same-origin Next.js BFF. The Worker requires an authenticated owner session and CSRF protection for mutation routes. The Python runner accepts only Worker-authenticated internal calls. Provider credentials remain in Render secret environment variables; signing and session keys remain Cloudflare Worker secrets. No secret belongs in `NEXT_PUBLIC_*`, repository files, logs, receipts, screenshots, or public showcase data.
 
-Required deployment values are documented without values in [`apps/web/.env.example`](apps/web/.env.example) and `apps/runner/render.yaml`. Existing authenticated platform connections and Cortensor environment credentials are used; do not copy secrets into this repository. OpenAI fallback is default-deny and no paid OpenAI call is required for BERTH.
+Required deployment values are documented without values in [`apps/web/.env.example`](apps/web/.env.example) and `apps/runner/render.yaml`. Platform and Cortensor credentials remain in their service secret stores; do not copy secrets into this repository. OpenAI fallback is default-deny and paid OpenAI inference is not enabled.
 
 ## CLI
 
-`python -m berth scenario <file>` validates the explicitly simulated one-dimensional example. `python -m berth validate-manifest <file>` applies semantic checks to a manifest; the contract JSON Schema must also be applied for full schema validation. This CLI does not dispatch jobs or infer.
+`python -m berth scenario <file>` validates the explicitly simulated one-dimensional example. `python -m berth validate-manifest <file>` applies semantic checks to a manifest; the contract JSON Schema must also be applied for full schema validation. `python -m berth verify-receipt <file> --trust-store <file>` validates the shared receipt schemas, canonical hash, semantic checks, and Ed25519 signature against an out-of-band trust store. Without a trusted key, receipt integrity can be checked but authenticity is not asserted. This CLI does not dispatch jobs or infer.
+
+See [receipt verification](docs/receipt-verification.md) for the trust-store format and key-pinning rules.
 
 ## Evidence and limits
 

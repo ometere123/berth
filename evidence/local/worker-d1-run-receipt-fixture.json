@@ -1,0 +1,51 @@
+{
+  "envelope": {
+    "schema_version": "1.0",
+    "body": {
+      "schema_version": "1.0",
+      "mode": "FIXTURE",
+      "run_id": "521cc6ae-bf79-4ed4-82e3-22ad0c61df74",
+      "workload_id": "949aaac5-0dc1-40d8-8cd5-c8d75874f0e6",
+      "workload_revision": 1,
+      "sdk_version": "0.1.27",
+      "provider_adapter_version": "openminion@0.1.27:cortensor-openai-compat",
+      "input_fingerprint": "7794dd9e5ce71fb5ea0292982925da11a55f6bbaa6e3646847c77e0ad1746738",
+      "started_at": "2026-12-16T06:19:13.414Z",
+      "ended_at": "2026-12-16T06:19:13.418Z",
+      "outcome": "SUCCEEDED",
+      "attempts": [],
+      "quality_checks": [
+        {
+          "check_id": "typed_output",
+          "outcome": "PASS",
+          "evidence_ref": "job:521cc6ae-bf79-4ed4-82e3-22ad0c61df74"
+        },
+        {
+          "check_id": "bundled_source_citation",
+          "outcome": "PASS",
+          "evidence_ref": "job:521cc6ae-bf79-4ed4-82e3-22ad0c61df74"
+        },
+        {
+          "check_id": "citation_is_in_reviewed_corpus",
+          "outcome": "PASS",
+          "evidence_ref": "job:521cc6ae-bf79-4ed4-82e3-22ad0c61df74"
+        }
+      ],
+      "accounting_coverage": "FIXTURE",
+      "diagnostic_notes": [
+        "Actual token usage is incomplete; 0 reserved tokens remain conservatively accounted."
+      ],
+      "artifact_refs": [
+        "job:521cc6ae-bf79-4ed4-82e3-22ad0c61df74",
+        "workload-revision:sha256:f1cf66a69ff70670d04b32db3b999d4379c0527a670df537e3d698eed53d2427"
+      ]
+    },
+    "canonicalization": "RFC8785",
+    "content_sha256": "edd387e78a78fa7b408ec926d7f837d03eb523705adba4c84bea6cff0a9a3b9d",
+    "signature_algorithm": "NONE",
+    "signature_base64": null,
+    "issuer_id": "berth-owner-workspace",
+    "key_id": null
+  },
+  "trust": null
+}

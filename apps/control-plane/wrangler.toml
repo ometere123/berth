@@ -2,6 +2,8 @@ name = "berth-control"
 main = "src/index.ts"
 compatibility_date = "2026-12-16"
 workers_dev = true
+[vars]
+BERTH_DATA_MODE = "LIVE"
 [observability]
 enabled = true
 [[d1_databases]]

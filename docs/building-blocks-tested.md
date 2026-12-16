@@ -1,21 +1,27 @@
 # Building Blocks Tested
 
-## OpenMinion
+## OpenMinion 0.1.27
 
-The pinned SDK version is OpenMinion 0.1.27. Offline contract tests instantiate the actual SDK `Agent`, use typed Pydantic output schemas, invoke a registered read-only `@tool`, and mock the adapter's transport. The tests exercise documentation, release briefing, and incident intake, including a tool turn and multiple SDK-generated inference requests. The adapter transport is patched at the shared `_http_json_post` boundary for both OpenMinion's OpenAI and Cortensor adapters; every attempt is tested against D1 reservation/settlement fixtures.
+The pinned Python suite instantiates the SDK's typed `Agent`, Pydantic output models, a registered read-only `@tool`, and the provider adapter. Fixture tests exercise multiple model requests for one tool turn and guard the shared transport boundary for both OpenMinion's OpenAI and Cortensor adapters. Every provider request fixture must reserve before dispatch and settle after a known response; unknown, quota, authentication, cancellation, and settlement-loss cases fail closed. The SDK's output validation, local session identifier, and tool invocation are exercised without sending provider traffic.
 
-Fixture evidence is not a model-backed result. The separate [`evidence/live/cortensor-smoke-001.json`](../evidence/live/cortensor-smoke-001.json) is a direct HTTP smoke request, not an OpenMinion workflow. Two production OpenMinion docs-assistance actions were attempted; each generated two provider requests and neither yielded a verified output or receipt. All four requests remain unknown in the latest D1 accounting. See [`evidence/live/openminion-timeout-001.json`](../evidence/live/openminion-timeout-001.json) and [`evidence/live/openminion-sdk-002.json`](../evidence/live/openminion-sdk-002.json). The current grant remainder is below the conservative reservation bound for another meaningful workflow, so live inference is paused.
+The adapter's compatibility profile is configured for Cortensor Portal's documented text endpoint with SDK text-based tool fallback. Native provider function calling and multimodal support are not assumed. The runner does not yet exercise every OpenMinion subsystem: durable cross-run memory, native skills, task scheduling, approval flows, and delegation are not all integrated in the production path and are not claimed as tested building blocks.
 
-## Planner, schemas, and receipts
+One direct `oss-20b` HTTP smoke request returned 116 provider-reported tokens; this is not an OpenMinion workflow. Two real OpenMinion docs-assistance actions each generated two transport attempts and returned no verified typed result or signed receipt. All four SDK attempts remain `UNKNOWN`. They are documented in [`evidence/live/openminion-timeout-001.json`](../evidence/live/openminion-timeout-001.json) and [`evidence/live/openminion-sdk-002.json`](../evidence/live/openminion-sdk-002.json). The remaining authorized grant cannot conservatively cover another meaningful workflow; live inference is paused.
 
-- OR-Tools CP-SAT finite-horizon planning is exercised with explicit windows, eligibility, priorities, concurrency, and deadlines; the result is checked by an independent deterministic verifier.
-- SimPy scenarios test seeded repeatability, queue/deadline behavior, failure retries, and outage windows without network/provider traffic.
-- Python contract tests apply all local D1 migrations and validate generated workload-manifest shape.
-- Ed25519 receipt primitives are tested for valid signatures, tampering, and unsigned authenticity. Live deployment signatures remain dependent on configured Cloudflare secrets.
+## Planning, simulation, schemas, and receipts
 
-## Control plane, frontend, and runtime
+- OR-Tools CP-SAT finite-horizon planning uses explicit integer resource windows, eligibility, priorities, concurrency, and deadlines. A separate deterministic verifier recomputes hard constraints.
+- Seeded SimPy fixtures exercise repeatability, deadlines, failures, retries, and outage windows without provider traffic.
+- Python tests apply all D1 migrations to a local SQLite database and check budget and workload-manifest behavior.
+- Ed25519 receipt primitives are tested for valid signatures, tampering, and unsigned integrity. This does not prove that the current deployed Worker receipt body conforms to the full shared receipt contract; cross-runtime receipt verification remains open.
 
-- FastAPI tests verify bearer protection, required reservation context, health response redaction, and authenticated simulation.
-- Transport-guard fixtures exercise concurrency, retry, timeout, cancellation, unknown outcome, settlement failure, unsupported endpoints/models, and typed SDK multi-call behavior.
-- TypeScript checking, Next.js production builds, and Worker dry-run bundling are part of repository verification.
-- Production D1, Worker health, Queue binding, Vercel BFF connectivity, Render health, and desktop/mobile showcase rendering have prior hosted evidence. The current worktree adds queue outbox/dead-letter behavior, but migrations 0009/0010 and the updated Worker bundle are not deployed yet. Cloudflare Cron has no configured trigger because the free account is at its five-trigger limit. Queue delivery and recurring schedule recovery, authenticated browser workflows, and successful live SDK results remain unverified.
+## Control plane, frontend, and runner
+
+- FastAPI runner tests verify bearer authentication, strict request schemas, safe error responses, authenticated CP-SAT planning, seeded simulation, and redacted health output.
+- The transport-guard suite covers concurrency, known retryable upstream errors, timeout, cancellation, auth/quota denial, settlement loss, unsupported model/endpoint, redirect policy, and SDK multi-call behavior using controlled fixtures.
+- Current local browser verification runs Chromium and Firefox against deterministic API fixtures. It checks all eleven owner routes, public and sign-in pages, fixture workload/planning/simulation/schedule/evidence interactions, anonymous state, controlled API outage, accessibility, responsive viewports, and export. It makes zero Cortensor requests.
+- The deployed Worker/D1/Queue and Render service health have prior hosted evidence. Production migrations 0009 and 0010 are applied and the configured dead-letter consumer exists. Hosted recurrence and dead-letter replay have not been exercised.
+
+## Explicitly unverified
+
+No successful model-backed OpenMinion workload, typed real output, workload profile, or signed production receipt exists. The current local Playwright suite is not a substitute for production authenticated E2E. Hosted plan/schedule execution, queue lease recovery, cross-tenant RBAC, contract aggregation/withdrawal attacks, and exact-current-commit CI are still open. See the acceptance matrix and [`STATUS.md`](../STATUS.md).

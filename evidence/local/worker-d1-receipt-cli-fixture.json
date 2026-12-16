@@ -1,0 +1,9 @@
+{
+  "exit_code": 1,
+  "result": {
+    "integrity": true,
+    "authenticity": false,
+    "reason": "receipt is unsigned"
+  },
+  "fixture": "unsigned local fixture; integrity only; not provider evidence"
+}

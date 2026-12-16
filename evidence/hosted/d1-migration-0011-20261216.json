@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "HOSTED_SCHEMA_MIGRATION",
+  "verified_at": "2026-12-16T07:04:00Z",
+  "resource": {
+    "provider": "Cloudflare D1",
+    "database_name": "berth-control",
+    "database_id": "f8db61c6-8eb3-4de9-805b-7a133db358c2"
+  },
+  "migration": {
+    "file": "apps/control-plane/migrations/0011_portable_receipt_keys.sql",
+    "applied_via": "authenticated Cloudflare D1 SQL API",
+    "statements_succeeded": 4,
+    "added_columns": [
+      "run_receipts.key_id",
+      "demand_contracts.key_id",
+      "demand_contract_revisions.key_id"
+    ],
+    "created_table": "receipt_signing_keys",
+    "table_definition_verified": true,
+    "database_size_before_bytes": 221184,
+    "database_size_after_bytes": 233472
+  },
+  "provider_usage_ledger_after_migration": {
+    "attempts": 5,
+    "conservatively_accounted_tokens": 42142,
+    "unknown_attempts": 4,
+    "active_reservations": 0,
+    "provider_calls_made_by_migration": 0
+  },
+  "limitations": [
+    "The migration changed the dedicated BERTH schema only.",
+    "This evidence verifies the additive D1 schema change; Worker source deployment is verified separately.",
+    "Provider token counts for UNKNOWN attempts remain conservatively reserved and are not measured usage."
+  ]
+}

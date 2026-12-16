@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "LOCAL_SYNTHETIC_FIXTURE",
+  "verified_at": "2026-12-16T07:01:34.366Z",
+  "workflow": "browser \u2192 Next.js BFF \u2192 local Cloudflare Worker/D1 \u2192 fixture runner",
+  "provider_requests": 0,
+  "provider_attempts": 0,
+  "accounted_tokens": 0,
+  "workload_id": "6699ba0d-0a13-4bd6-9e65-429f3bddf669",
+  "job_id": "fe26a5b8-dc5e-485f-a9f1-99cde4525fb4",
+  "plan": {
+    "status": "OPTIMAL",
+    "independently_verified": true
+  },
+  "simulation": {
+    "mode": "SIMULATION",
+    "seed": 42
+  },
+  "schedule": {
+    "id": "2c165be0-0453-4e74-9eb8-13afe62f1c8e",
+    "enabled": true,
+    "capacity_reservation": false
+  },
+  "receipt": {
+    "artifact": "evidence/local/browser-local-worker-fixture-receipt.json",
+    "sha256": "e46a6efe07473e28dd841ec5aa6e6b72ad8c9bf5968e2ef34dcbd6558525b76e",
+    "signature_algorithm": "Ed25519",
+    "issuer_id": "berth-owner-workspace",
+    "key_id": "berth-ed25519-208ba2d7dd7d7823",
+    "trust": "ephemeral local test key only; not a production trust anchor",
+    "includes_prompt_or_output": false,
+    "cli_verification": {
+      "integrity": true,
+      "authenticity": true,
+      "key_scope": "ephemeral local fixture trust only"
+    }
+  },
+  "screenshots": [
+    {
+      "viewport": "desktop",
+      "path": "docs/screenshots/local-worker-fixture-desktop.png",
+      "sha256": "c964a3d0664c6eca657a03afbd14b1ab03fadc71e07031698ddfe4191c4406f8"
+    },
+    {
+      "viewport": "mobile",
+      "path": "docs/screenshots/local-worker-fixture-mobile.png",
+      "sha256": "b904fc9ba086325009bb07bcf4911cc6c39bb78057d28d896c4ced19747ced23"
+    }
+  ],
+  "runner_requests": [
+    {
+      "path": "/internal/plan",
+      "job_id": null
+    },
+    {
+      "path": "/internal/simulate",
+      "job_id": null
+    },
+    {
+      "path": "/internal/execute",
+      "job_id": "fe26a5b8-dc5e-485f-a9f1-99cde4525fb4"
+    }
+  ],
+  "d1_persistence": {
+    "attempts": 0,
+    "workloads": 1,
+    "revisions": 1,
+    "successful_jobs": 1,
+    "enabled_schedules": 1,
+    "signed_receipts": 1
+  }
+}

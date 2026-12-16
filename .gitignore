@@ -3,9 +3,12 @@ __pycache__/
 .venv/
 .env
 .env.*
+.dev.vars
 !.env.example
 node_modules/
 .next/
 .wrangler/
 
 .openminion/
+apps/web/test-results/
+apps/web/playwright-report/

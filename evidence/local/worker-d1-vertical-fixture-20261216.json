@@ -1,0 +1,59 @@
+{
+  "auth": {
+    "health_status": 200,
+    "anonymous_workloads_status": 401,
+    "anonymous_workflow_status": 401,
+    "authenticated_session_status": 200
+  },
+  "workload": {
+    "status": 201,
+    "id": "949aaac5-0dc1-40d8-8cd5-c8d75874f0e6",
+    "revision": 1,
+    "history_revisions": 1
+  },
+  "planning": {
+    "status": 200,
+    "solver_status": "OPTIMAL",
+    "independently_verified": true,
+    "schedule": {
+      "local-job-a": 3
+    },
+    "scope": "Finite modeled horizon; envelopes charged at start. No reservation or execution."
+  },
+  "simulation": {
+    "status": 200,
+    "mode": "SIMULATION",
+    "seed": 42,
+    "jobs": 4,
+    "attempts": 5,
+    "note": "Synthetic scenario under stated assumptions; no inference or capacity guarantee."
+  },
+  "demand_contract": {
+    "created": 201,
+    "revision_status": 201,
+    "history_revisions": 2,
+    "operator_cohorts_below_threshold": 0,
+    "withdrawn": true,
+    "capacity_reservation": false
+  },
+  "schedule": {
+    "status": 201,
+    "id": "7979ebdb-2144-4346-b407-8ea990ef843f",
+    "enabled": true,
+    "dispatch": "CLOUDFLARE_QUEUE_DELAY",
+    "capacity_reservation": false
+  },
+  "workflow": {
+    "status": 200,
+    "state": "SUCCEEDED",
+    "mode": "FIXTURE",
+    "receipt_schema": "strict envelope and run_receipt_body",
+    "receipt_signature": "NONE",
+    "receipt_body_has_no_raw_input_or_output": true
+  },
+  "jobs": {
+    "status": 200,
+    "persisted_runs": 1
+  },
+  "mode": "LOCAL_FIXTURE_ONLY_NO_CORTENSOR_REQUESTS"
+}

@@ -1,0 +1,100 @@
+{
+  "schema": "berth.hosted-deployment-verification.v1",
+  "verified_at": "2026-12-16T04:38:00Z",
+  "source_revision": "9998dfabbc477716bd78a915c100ae9fbfb44fc7",
+  "github_actions": {
+    "workflow": "BERTH verification",
+    "run_id": 49719464025,
+    "run_number": 14,
+    "conclusion": "success",
+    "head_sha": "9998dfabbc477716bd78a915c100ae9fbfb44fc7"
+  },
+  "vercel": {
+    "project": "berth-console",
+    "deployment_id": "dpl_HYVGJvpy6hrjk1ihJiCfATH5Tgeb",
+    "deployment_url": "https://berth-console-38az2x7af-delealufejoel-4184s-projects.vercel.app",
+    "production_alias": "https://berth-console-eight.vercel.app",
+    "state": "READY",
+    "source_sha": "9998dfabbc477716bd78a915c100ae9fbfb44fc7"
+  },
+  "cloudflare": {
+    "worker": "berth-control",
+    "source_revision": "f22b66f793aeadc810b356c4b16ea3169a566074",
+    "latest_version": 7,
+    "version_id": "7dad9806-144f-4458-b05e-cbf82b5c2d03",
+    "healthz_http_status": 200,
+    "d1_database": "berth-control",
+    "d1_id": "f8db61c6-8eb3-4de9-805b-7a133db358c2",
+    "applied_migrations": [
+      "0009_queue_schedule_outbox.sql",
+      "0010_queue_dead_letters.sql"
+    ],
+    "verified_tables": [
+      "schedule_queue_events",
+      "queue_dead_letters"
+    ],
+    "primary_queue": "berth-executions",
+    "primary_consumer_id": "93dd0f415c714d0a8942a3e571a67dc3",
+    "primary_consumer": {
+      "batch_size": 1,
+      "max_retries": 20,
+      "max_concurrency": 1,
+      "dead_letter_queue": "berth-executions-dead-letter"
+    },
+    "dead_letter_queue": "berth-executions-dead-letter",
+    "dead_letter_consumer_id": "c4f38cab5caa40e484c3f7c90dd2432c",
+    "dead_letter_consumer": {
+      "batch_size": 10,
+      "max_retries": 20,
+      "max_concurrency": 1
+    },
+    "cron_trigger": "NOT_CONFIGURED",
+    "cron_blocker": "Cloudflare API error 10072: five account-wide free-tier triggers already in use"
+  },
+  "render": {
+    "service": "berth-runner",
+    "service_id": "srv-dcgv95mk1f9s738nm4h0",
+    "plan": "free",
+    "latest_deployment_id": "dep-dch176tg1s2s73avqsgg",
+    "source_sha": "c38ee80ad890bb84164ef5ca8fbeb15fc26af4ec",
+    "deployment_state": "live",
+    "healthz_http_status": 200,
+    "sdk_version": "0.1.27"
+  },
+  "authorization_checks": {
+    "anonymous_workload_create_http_status": 401,
+    "anonymous_job_execution_http_status": 401,
+    "bff_session_probe_http_status": 200,
+    "bff_session_probe_data": null
+  },
+  "cortensor_grant_observation": {
+    "cumulative_attempt_cap": 30,
+    "cumulative_token_cap": 50000,
+    "attempts": 5,
+    "reserved_tokens": 46122,
+    "accounted_tokens": 42142,
+    "unknown_attempts": 4,
+    "active_reservations": 0,
+    "successful_live_openminion_workflows": 0,
+    "next_meaningful_sdk_workflow_fits_remaining_bound": false
+  },
+  "browser_evidence": "browser-showcase-9998dfa.json",
+  "screenshots": [
+    {
+      "path": "../../docs/screenshots/landing-desktop-9998dfa.png",
+      "sha256": "404d99e1e04c2719202903b3166ee182c58795fdb311a665ad6cd669a8d628df"
+    },
+    {
+      "path": "../../docs/screenshots/showcase-desktop-9998dfa.png",
+      "sha256": "e6476c95e9154f78476df6cb91e3bda36f448fb01e3369bc00af73e53ec33747"
+    },
+    {
+      "path": "../../docs/screenshots/showcase-tablet-9998dfa.png",
+      "sha256": "cf733da8e5542a809d794860e59670bf86a9fb65be36d1f053c5c884fcd14464"
+    },
+    {
+      "path": "../../docs/screenshots/showcase-mobile-9998dfa.png",
+      "sha256": "eb5753308577d4117eb3ff7b08f69610cc1784174d35b95c39ff52a7f2c8170c"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "schema": "berth.hosted-browser-showcase.v1",
+  "verified_at": "2026-12-16T04:37:28.162Z",
+  "source_commit": "9998dfabbc477716bd78a915c100ae9fbfb44fc7",
+  "deployment_url": "https://berth-console-eight.vercel.app",
+  "browser": "Chromium 156.0.8078.79",
+  "observations": {
+    "sign_in_http_status": 200,
+    "showcase_http_status": 200,
+    "showcase_title": "BERTH \u2014 Evidence-backed inference operations",
+    "anonymous_session_renders_sign_in": true,
+    "empty_sign_in_submission_blocked": true,
+    "fixture_outcome": "MODELED ADMITTED 0 MODELED DEFERRED 1 DEMAND 1 jobs",
+    "fixture_download_filename": "berth-synthetic-capacity-scenario.json",
+    "fixture_mode": "SYNTHETIC",
+    "fixture_provider_reservation": false,
+    "fixture_reset_jobs": "12",
+    "responsive_widths": [
+      {
+        "path": "docs/screenshots/showcase-desktop-9998dfa.png",
+        "innerWidth": 1440,
+        "scrollWidth": 1440
+      },
+      {
+        "path": "docs/screenshots/showcase-tablet-9998dfa.png",
+        "innerWidth": 768,
+        "scrollWidth": 768
+      },
+      {
+        "path": "docs/screenshots/showcase-mobile-9998dfa.png",
+        "innerWidth": 390,
+        "scrollWidth": 390
+      }
+    ],
+    "page_console_errors": [],
+    "failed_http_responses": [],
+    "provider_requests": [],
+    "screenshots": [
+      {
+        "path": "docs/screenshots/landing-desktop-9998dfa.png",
+        "sha256": "404d99e1e04c2719202903b3166ee182c58795fdb311a665ad6cd669a8d628df"
+      },
+      {
+        "path": "docs/screenshots/showcase-desktop-9998dfa.png",
+        "sha256": "e6476c95e9154f78476df6cb91e3bda36f448fb01e3369bc00af73e53ec33747"
+      },
+      {
+        "path": "docs/screenshots/showcase-tablet-9998dfa.png",
+        "sha256": "cf733da8e5542a809d794860e59670bf86a9fb65be36d1f053c5c884fcd14464"
+      },
+      {
+        "path": "docs/screenshots/showcase-mobile-9998dfa.png",
+        "sha256": "eb5753308577d4117eb3ff7b08f69610cc1784174d35b95c39ff52a7f2c8170c"
+      }
+    ],
+    "anonymous_mutation_responses": {
+      "workload_create_http_status": 401,
+      "job_execution_http_status": 401
+    },
+    "authoritative_ledger_after_anonymous_checks": {
+      "grant_attempts": 30,
+      "grant_tokens": 50000,
+      "attempts": 5,
+      "reserved_tokens": 46122,
+      "accounted_tokens": 42142,
+      "unknown_attempts": 4,
+      "active_reservations": 0
+    },
+    "production_bff_session_check": {
+      "path": "/api/berth/api/v1/session",
+      "http_status": 200,
+      "body_data": null
+    }
+  }
+}

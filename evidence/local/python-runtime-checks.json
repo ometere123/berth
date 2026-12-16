@@ -1,0 +1,56 @@
+{
+  "schema": "berth.python-runtime-verification.v1",
+  "verified_at": "2026-12-16T05:03:58.865685+00:00",
+  "python": "3.12.14",
+  "installer": "apps/runner/install_runtime.sh",
+  "openminion": {
+    "version": "0.1.27",
+    "upstream_wheel_sha256": "801da1b7e78a13567b96212af613e6bae7441a049cee6b501a29601c1dffc1d2",
+    "patched_wheel_sha256": "db78b7652ee74777d6dfd7848d29fd8264b13feeac02324851d1e89f2c35b385",
+    "sdk_source_modified": false
+  },
+  "security_fixed_runtime_versions": {
+    "fastapi": "0.168.1",
+    "starlette": "1.10.0",
+    "cryptography": "51.0.1",
+    "ortools": "9.15.6755",
+    "protobuf": "6.33.6",
+    "pillow": "13.0.0",
+    "pip": "26.3.1"
+  },
+  "checks": {
+    "core_unittests": {
+      "command": "python -m unittest discover -s tests -v",
+      "passed": 26,
+      "failed": 0,
+      "exit_code": 0,
+      "log": "core-tests.log"
+    },
+    "runner_unittests": {
+      "command": "python -m unittest discover -s apps/runner/tests -v",
+      "passed": 22,
+      "failed": 0,
+      "exit_code": 0,
+      "log": "runner-tests.log"
+    },
+    "pip_audit": {
+      "command": "pip-audit --strict",
+      "result": "No known vulnerabilities found",
+      "exit_code": 0,
+      "log": "pip-audit.log"
+    },
+    "pip_check": {
+      "command": "pip check",
+      "result": "No broken requirements found",
+      "exit_code": 0,
+      "log": "pip-check.log"
+    },
+    "illustrative_cli": {
+      "command": "python -m berth scenario BERTH_Builder_Package/fixtures/illustrative_capacity_scenario.json",
+      "mode": "SIMULATION",
+      "exit_code": 0,
+      "log": "illustrative-scenario.log"
+    }
+  },
+  "evidence_directory": "evidence/local/"
+}

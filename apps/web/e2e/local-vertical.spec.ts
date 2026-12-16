@@ -1,0 +1,149 @@
+import { expect, test } from '@playwright/test';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, relative, resolve } from 'node:path';
+
+test('browser → Next BFF → local Worker/D1 → fixture runner → signed receipt', async ({ page }) => {
+  test.skip(process.env.BERTH_LOCAL_INTEGRATION !== '1', 'requires the isolated local Worker and fixture runner');
+  const password = process.env.BERTH_LOCAL_ADMIN_PASSWORD;
+  if (!password) throw new Error('local fixture password was not provided to the test process');
+
+  let providerRequests = 0;
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.hostname === 'api.cortensor.app' || url.hostname === 'api.openai.com') providerRequests += 1;
+  });
+
+  await page.goto('/app/workloads');
+  await expect(page.getByRole('heading', { name: 'Welcome back.' })).toBeVisible();
+  await page.getByLabel('Workspace access key').fill(password);
+  await page.getByRole('button', { name: /Continue securely/ }).click();
+  await expect(page).toHaveURL(/\/app\/overview$/);
+  await expect(page.getByText('SYNTHETIC FIXTURE', { exact: true }).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Workloads', exact: true }).click();
+  const title = `Browser local fixture ${Date.now()}`;
+  await page.getByLabel('Workload name').fill(title);
+  const saveResponse = page.waitForResponse((response) => response.url().endsWith('/api/berth/api/v1/workloads') && response.request().method() === 'POST');
+  await page.getByRole('button', { name: /Save workload/ }).click();
+  const saved = await (await saveResponse).json();
+  expect(saved.data.mode).toBe('FIXTURE');
+  const workloadId = saved.data.workload_id as string;
+  await expect(page.getByRole('heading', { name: `Revision for ${title}` })).toBeVisible();
+  await expect(page.getByText('FIXTURE · no provider request')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Capacity plan', exact: true }).click();
+  const planResponse = page.waitForResponse((response) => response.url().endsWith('/api/berth/api/v1/plans') && response.request().method() === 'POST');
+  await page.getByRole('button', { name: /Solve and independently verify/ }).click();
+  const plan = await (await planResponse).json();
+  expect(plan.solver_status).toMatch(/OPTIMAL|FEASIBLE/);
+  expect(plan.verified).toBe(true);
+  await expect(page.locator('.resultBlock pre')).toContainText('"verified": true');
+
+  await page.getByRole('button', { name: 'Scenario lab', exact: true }).click();
+  const simulationResponse = page.waitForResponse((response) => response.url().endsWith('/api/berth/api/v1/simulate') && response.request().method() === 'POST');
+  await page.getByRole('button', { name: /Run seeded simulation/ }).click();
+  const simulation = await (await simulationResponse).json();
+  expect(simulation.mode).toBe('SIMULATION');
+  expect(simulation.seed).toBe(42);
+  await expect(page.locator('.resultBlock pre')).toContainText('"mode": "SIMULATION"');
+
+  await page.getByRole('button', { name: 'Jobs & runs', exact: true }).click();
+  await page.getByLabel(/I approve recurring execution/).check();
+  const scheduleResponse = page.waitForResponse((response) => response.url().endsWith('/api/berth/api/v1/schedules') && response.request().method() === 'POST');
+  await page.getByRole('button', { name: /Create approved schedule/ }).click();
+  const schedule = await (await scheduleResponse).json();
+  expect(schedule.data.enabled).toBe(true);
+  expect(schedule.data.capacity_reservation).toBe(false);
+  await expect(page.getByText('ENABLED')).toBeVisible();
+
+  const runResponse = page.waitForResponse((response) => response.url().endsWith('/api/berth/api/v1/workflows/docs-assistance') && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Workloads', exact: true }).click();
+  await page.getByLabel('Workload input').fill('Explain the tested local BERTH planner flow in one paragraph.');
+  await page.getByRole('button', { name: /Run fixture workflow/ }).click();
+  const run = await (await runResponse).json();
+  expect(run.data.state).toBe('SUCCEEDED');
+  expect(run.data.result.mode).toBe('FIXTURE');
+  expect(run.data.result.provider).toBe('TEST_FIXTURE');
+  expect(run.data.receipt.signature_algorithm).toBe('Ed25519');
+  const jobId = run.data.job_id as string;
+
+  await page.getByRole('button', { name: 'Evidence', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'FIXTURE · no provider attempt' })).toBeVisible();
+  await expect(page.getByText('ED25519 SIGNED · VERIFY LOCALLY')).toBeVisible();
+  await expect(page.getByText('No inference attempt', { exact: true })).toBeVisible();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download receipt bundle' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^berth-receipt-[0-9a-f-]+\.json$/i);
+  const bundlePath = await download.path();
+  if (!bundlePath) throw new Error('receipt download was not materialized');
+  const bundle = JSON.parse(await readFile(bundlePath, 'utf8'));
+  expect(bundle.envelope.schema_version).toBe('1.0');
+  expect(bundle.envelope.body.mode).toBe('FIXTURE');
+  expect(bundle.envelope.body.outcome).toBe('SUCCEEDED');
+  expect(bundle.envelope.signature_algorithm).toBe('Ed25519');
+  expect(bundle.envelope.signature_base64).toBeTruthy();
+  expect(bundle.trust.algorithm).toBe('Ed25519');
+  expect(bundle.trust.key_id).toBe(bundle.envelope.key_id);
+  expect(bundle.envelope.body).not.toHaveProperty('question');
+  expect(bundle.envelope.body).not.toHaveProperty('output');
+  expect(bundle.envelope.body.attempts).toEqual([]);
+  const repoRoot = resolve(process.cwd(), '../..');
+  const receiptPath = resolve(dirname(process.env.BERTH_LOCAL_EVIDENCE_PATH || 'evidence/local'), 'browser-local-worker-fixture-receipt.json');
+  await mkdir(dirname(receiptPath), { recursive: true });
+  await writeFile(receiptPath, JSON.stringify(bundle, null, 2) + '\n', { mode: 0o600 });
+
+  const usage = await page.evaluate(async () => {
+    const response = await fetch('/api/berth/api/v1/usage', { credentials: 'include', cache: 'no-store' });
+    if (!response.ok) throw new Error(`usage request failed (${response.status})`);
+    return response.json();
+  });
+  expect(usage.data.mode).toBe('SYNTHETIC_FIXTURE');
+  expect(usage.data.usage.attempts).toBe(0);
+  expect(usage.data.usage.accounted_tokens).toBe(0);
+  expect(providerRequests).toBe(0);
+
+  const screenshots: Array<{ viewport: string; path: string; sha256: string }> = [];
+  for (const [viewport, width] of [['desktop', 1440], ['mobile', 390]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    if (viewport === 'mobile') {
+      await expect.poll(() => page.locator('.sidebar').evaluate((element) => element.getBoundingClientRect().right)).toBeLessThanOrEqual(0);
+      await expect(page.getByRole('button', { name: 'Open workspace navigation' })).toBeVisible();
+    }
+    const bytes = await page.screenshot({ fullPage: true });
+    const path = resolve(process.env.BERTH_E2E_SCREENSHOT_DIR || 'docs/screenshots', `local-worker-fixture-${viewport}.png`);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, bytes);
+    screenshots.push({ viewport, path: relative(repoRoot, path), sha256: createHash('sha256').update(bytes).digest('hex') });
+  }
+
+  const evidencePath = process.env.BERTH_LOCAL_EVIDENCE_PATH;
+  if (!evidencePath) throw new Error('local evidence path was not provided');
+  await mkdir(dirname(resolve(evidencePath)), { recursive: true });
+  await writeFile(evidencePath, JSON.stringify({
+    schema_version: '1.0',
+    evidence_class: 'LOCAL_SYNTHETIC_FIXTURE',
+    verified_at: new Date().toISOString(),
+    workflow: 'browser → Next.js BFF → local Cloudflare Worker/D1 → fixture runner',
+    provider_requests: providerRequests,
+    provider_attempts: usage.data.usage.attempts,
+    accounted_tokens: usage.data.usage.accounted_tokens,
+    workload_id: workloadId,
+    job_id: jobId,
+    plan: { status: plan.solver_status, independently_verified: plan.verified },
+    simulation: { mode: simulation.mode, seed: simulation.seed },
+    schedule: { id: schedule.data.id, enabled: schedule.data.enabled, capacity_reservation: schedule.data.capacity_reservation },
+    receipt: {
+      artifact: relative(repoRoot, receiptPath),
+      sha256: bundle.envelope.content_sha256,
+      signature_algorithm: bundle.envelope.signature_algorithm,
+      issuer_id: bundle.envelope.issuer_id,
+      key_id: bundle.envelope.key_id,
+      trust: 'ephemeral local test key only; not a production trust anchor',
+      includes_prompt_or_output: false,
+    },
+    screenshots,
+  }, null, 2) + '\n', { mode: 0o600 });
+});

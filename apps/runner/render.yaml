@@ -3,8 +3,10 @@ services:
     name: berth-runner
     runtime: python
     plan: free
+    region: frankfurt
+    branch: work
     rootDir: .
-    buildCommand: pip install -r apps/runner/requirements.lock
+    buildCommand: bash apps/runner/install_runtime.sh
     startCommand: uvicorn berth_runner.main:app --app-dir apps/runner --host 0.0.0.0 --port $PORT
     healthCheckPath: /healthz
     autoDeploy: true

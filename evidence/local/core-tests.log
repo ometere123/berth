@@ -1,0 +1,31 @@
+test_expiry_and_conflict (test_budget.BudgetTests.test_expiry_and_conflict) ... ok
+test_unknown_holds_and_idempotency (test_budget.BudgetTests.test_unknown_holds_and_idempotency) ... ok
+test_fixture_manifest_and_bad_recurrence (test_core.CoreTests.test_fixture_manifest_and_bad_recurrence) ... ok
+test_illustrative_scenario (test_core.CoreTests.test_illustrative_scenario) ... ok
+test_timestamp_and_integer_edge_cases (test_core.CoreTests.test_timestamp_and_integer_edge_cases) ... ok
+test_unknown_and_observed_evidence (test_core.CoreTests.test_unknown_and_observed_evidence) ... ok
+test_one_active_or_unknown_transport_attempt_per_job (test_d1_grant_sql.ProductionReservationQueryTests.test_one_active_or_unknown_transport_attempt_per_job) ... ok
+test_successful_settlement_allows_next_sequential_sdk_call (test_d1_grant_sql.ProductionReservationQueryTests.test_successful_settlement_allows_next_sequential_sdk_call) ... ok
+test_grant_cannot_reset_by_duplicate (test_d1_grant_sql.VerificationGrantTests.test_grant_cannot_reset_by_duplicate) ... ok
+test_model_and_token_caps (test_d1_grant_sql.VerificationGrantTests.test_model_and_token_caps) ... ok
+test_unknown_stays_reserved_and_success_settles (test_d1_grant_sql.VerificationGrantTests.test_unknown_stays_reserved_and_success_settles) ... ok
+test_all_control_plane_migrations_apply_in_order (test_migrations.MigrationAndContractTests.test_all_control_plane_migrations_apply_in_order) ... ok
+test_generated_workload_contract_shape_is_valid_and_strict (test_migrations.MigrationAndContractTests.test_generated_workload_contract_shape_is_valid_and_strict) ... ok
+test_queue_dead_letter_is_durable_idempotent_and_replayable_only_by_state (test_migrations.MigrationAndContractTests.test_queue_dead_letter_is_durable_idempotent_and_replayable_only_by_state) ... ok
+test_schedule_queue_outbox_claim_is_single_winner (test_migrations.MigrationAndContractTests.test_schedule_queue_outbox_claim_is_single_winner) ... ok
+test_schedule_queue_outbox_deduplicates_wakeups_and_limits_states (test_migrations.MigrationAndContractTests.test_schedule_queue_outbox_deduplicates_wakeups_and_limits_states) ... ok
+test_ineligible_and_overconsumed (test_planner.PlannerTests.test_ineligible_and_overconsumed) ... ok
+test_priority_and_independent_verifier (test_planner.PlannerTests.test_priority_and_independent_verifier) ... ok
+test_rolling_boundary_and_already_used (test_planner.PlannerTests.test_rolling_boundary_and_already_used) ... ok
+test_unknown_limit_fails_closed (test_planner.PlannerTests.test_unknown_limit_fails_closed) ... ok
+test_schema_validator_runs (test_receipts.ReceiptTests.test_schema_validator_runs) ... ok
+test_signature_and_tampering (test_receipts.ReceiptTests.test_signature_and_tampering) ... ok
+test_unsigned_is_not_authentic (test_receipts.ReceiptTests.test_unsigned_is_not_authentic) ... ok
+test_outage (test_simulation.SimulationTests.test_outage) ... ok
+test_queue_and_deadline (test_simulation.SimulationTests.test_queue_and_deadline) ... ok
+test_seed_and_retry (test_simulation.SimulationTests.test_seed_and_retry) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.067s
+
+OK

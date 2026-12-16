@@ -1,0 +1,6 @@
+{
+  "mode": "SIMULATION",
+  "requested_requests": 155,
+  "excess_requests": 55,
+  "scope": "Illustrative calendar-day request count only; not real usage or capacity."
+}

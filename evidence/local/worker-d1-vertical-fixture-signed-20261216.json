@@ -1,0 +1,128 @@
+{
+  "evidence_type": "LOCAL_INTEGRATION_FIXTURE",
+  "generated_at": "2026-12-16T06:34:11Z",
+  "environment": "Cloudflare Workers local runtime + local D1, authenticated local runner stub; isolated from hosted resources",
+  "provider_calls": 0,
+  "provider_ledger_attempt_rows": 0,
+  "secrets_included": false,
+  "workflow": {
+    "auth": {
+      "health_status": 200,
+      "anonymous_workloads_status": 401,
+      "anonymous_workflow_status": 401,
+      "authenticated_session_status": 200
+    },
+    "workload": {
+      "status": 201,
+      "id": "c8d1ce38-ff84-4e31-b813-f5009dd6d390",
+      "revision": 1,
+      "history_revisions": 1
+    },
+    "planning": {
+      "status": 200,
+      "solver_status": "OPTIMAL",
+      "independently_verified": true,
+      "schedule": {
+        "local-job-a": 3
+      },
+      "scope": "Finite modeled horizon; envelopes charged at start. No reservation or execution."
+    },
+    "simulation": {
+      "status": 200,
+      "mode": "SIMULATION",
+      "seed": 42,
+      "jobs": 4,
+      "attempts": 5,
+      "note": "Synthetic scenario under stated assumptions; no inference or capacity guarantee."
+    },
+    "demand_contract": {
+      "created": 201,
+      "revision_status": 201,
+      "history_revisions": 2,
+      "operator_cohorts_below_threshold": 0,
+      "withdrawn": true,
+      "capacity_reservation": false
+    },
+    "schedule": {
+      "status": 201,
+      "id": "47cf1a4c-3d80-46d4-a099-d6b9a0e3408b",
+      "enabled": true,
+      "dispatch": "CLOUDFLARE_QUEUE_DELAY",
+      "capacity_reservation": false
+    },
+    "workflow": {
+      "status": 200,
+      "state": "SUCCEEDED",
+      "mode": "FIXTURE",
+      "receipt_schema": "strict envelope and run_receipt_body",
+      "receipt_signature": "Ed25519",
+      "receipt_trust_key_id": "berth-ed25519-ebb9fe2f7aaba971",
+      "receipt_body_has_no_raw_input_or_output": true
+    },
+    "jobs": {
+      "status": 200,
+      "persisted_runs": 2
+    },
+    "mode": "LOCAL_FIXTURE_ONLY_NO_CORTENSOR_REQUESTS"
+  },
+  "receipt": {
+    "schema_version": "1.0",
+    "body": {
+      "schema_version": "1.0",
+      "mode": "FIXTURE",
+      "run_id": "64e5b3c3-d89f-4f57-b430-3852fb51c5a6",
+      "workload_id": "c8d1ce38-ff84-4e31-b813-f5009dd6d390",
+      "workload_revision": 1,
+      "sdk_version": "0.1.27",
+      "provider_adapter_version": "openminion@0.1.27:cortensor-openai-compat",
+      "input_fingerprint": "7794dd9e5ce71fb5ea0292982925da11a55f6bbaa6e3646847c77e0ad1746738",
+      "started_at": "2026-12-16T06:28:09.336Z",
+      "ended_at": "2026-12-16T06:28:09.339Z",
+      "outcome": "SUCCEEDED",
+      "attempts": [],
+      "quality_checks": [
+        {
+          "check_id": "typed_output",
+          "outcome": "PASS",
+          "evidence_ref": "job:64e5b3c3-d89f-4f57-b430-3852fb51c5a6"
+        },
+        {
+          "check_id": "bundled_source_citation",
+          "outcome": "PASS",
+          "evidence_ref": "job:64e5b3c3-d89f-4f57-b430-3852fb51c5a6"
+        },
+        {
+          "check_id": "citation_is_in_reviewed_corpus",
+          "outcome": "PASS",
+          "evidence_ref": "job:64e5b3c3-d89f-4f57-b430-3852fb51c5a6"
+        }
+      ],
+      "accounting_coverage": "FIXTURE",
+      "diagnostic_notes": [
+        "Actual token usage is incomplete; 0 reserved tokens remain conservatively accounted."
+      ],
+      "artifact_refs": [
+        "job:64e5b3c3-d89f-4f57-b430-3852fb51c5a6",
+        "workload-revision:sha256:89bf9fe86771dd046f8cf6467cd5a3c9d8b818302c6b9e021f73abe8747b17c7"
+      ]
+    },
+    "canonicalization": "RFC8785",
+    "content_sha256": "da4ae8887db00080f03c86c1e09ad38e7a3c3951436b84b5e1a96dec3b8b5987",
+    "signature_algorithm": "Ed25519",
+    "signature_base64": "0aycQG6iTc+Bq0niiypIoP2SFG7983Bsdqhy3iZf3vS86P2TZFX1uopp1mKdKIAflRwbIpwQqvbbNPlVRkdHDg==",
+    "issuer_id": "berth-owner-workspace",
+    "key_id": "berth-ed25519-ebb9fe2f7aaba971"
+  },
+  "receipt_trust_for_fixture_only": {
+    "issuer_id": "berth-owner-workspace",
+    "key_id": "berth-ed25519-ebb9fe2f7aaba971",
+    "algorithm": "Ed25519",
+    "public_key_base64": "MCowBQYDK2VwAyEAuLi4+q6MXtmzN0yHZsZt+JyiC3FcwcH2rakEEQ8VP6o="
+  },
+  "receipt_verification": {
+    "integrity": true,
+    "authenticity": true,
+    "key_trust_scope": "ephemeral local test key; not production trust"
+  },
+  "scope": "Synthetic runner output exercises the actual authenticated Worker workflow, persistence, acceptance checks, receipt schema, Ed25519 signing and Python verification. It is not Cortensor inference or production evidence."
+}

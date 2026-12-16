@@ -1,0 +1,54 @@
+{
+  "evidence_type": "LOCAL_BROWSER_E2E_FIXTURE",
+  "generated_at": "2026-12-16T06:34:11Z",
+  "command": "BERTH_E2E_SCREENSHOT_DIR=docs/screenshots npm run e2e --prefix apps/web",
+  "result": {
+    "passed": 4,
+    "failed": 0,
+    "projects": [
+      "Chromium",
+      "Firefox"
+    ]
+  },
+  "browser_builds": "Playwright 1.66.0 installed Chromium and Firefox; exact browser build IDs are present in Playwright trace/test-run artifacts",
+  "exercises": [
+    "Public landing and sign-in",
+    "Authenticated fixture-only workload creation and execution",
+    "Capacity planning and seeded simulation",
+    "Approved schedule UI",
+    "Evidence receipt bundle export",
+    "Eleven private workspace routes",
+    "Anonymous denial and API outage",
+    "axe accessibility checks",
+    "Keyboard navigation and responsive layouts at 1440px, 768px, 390px"
+  ],
+  "provider_requests": 0,
+  "fixture_only": true,
+  "limitations": "No production authenticated workflow, Cortensor inference, hosted backend, RBAC or tenant isolation is established by this suite.",
+  "screenshots": [
+    {
+      "path": "docs/screenshots/private-evidence-fixture-chromium-1440.png",
+      "sha256": "c36e8a9d53957e629ea038b800d70ce1eae19542513b7e980210e81840b19fff"
+    },
+    {
+      "path": "docs/screenshots/private-evidence-fixture-chromium-390.png",
+      "sha256": "9b96644146f2e01f44630c5dea95ad94bdd16cd70139335bcc486b0de6e06c47"
+    },
+    {
+      "path": "docs/screenshots/private-evidence-fixture-chromium-768.png",
+      "sha256": "47be49471e61056b525a59cc41008ec46b3335621aa0b25d4f6371a53992f032"
+    },
+    {
+      "path": "docs/screenshots/private-evidence-fixture-firefox-1440.png",
+      "sha256": "2a7cab9d54ba1d09b3c0258fd4b39204fe4cda0e4a7c0d86bc5b6293a6bfe391"
+    },
+    {
+      "path": "docs/screenshots/private-evidence-fixture-firefox-390.png",
+      "sha256": "045cc458b48c9e9cddf00be78ae114828e36122846bc89f76b06274bb3f0433c"
+    },
+    {
+      "path": "docs/screenshots/private-evidence-fixture-firefox-768.png",
+      "sha256": "65dd827ba6e259ea6df9990e0bb1e0340206e8aa5c49a21a8aa9c5722c2f08cc"
+    }
+  ]
+}
