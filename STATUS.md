@@ -1,3 +1,5 @@
 # Status
 
-The supplied builder package was extracted intact and its checksums verified. This is an initial foundation, not a deployed product. The keyless validator and illustrative arithmetic are isolated from live usage. See the acceptance matrix for individual requirements. No actual inference, hosting or CI result is claimed.
+BERTH is incomplete. The handover package is preserved and checksums verified. This branch contains offline manifest checks, a limited CP-SAT finite-horizon admission component with an independent constraint verifier, an offline seeded queue simulation, and RFC 8785/Ed25519 envelope primitives. These do not form a functioning service or satisfy the full milestones. See `docs/implementation-evidence.md` and the acceptance matrix.
+
+Authenticated Cortensor model listing succeeded; no inference was sent. Cloudflare, Render, Vercel and GitHub connections were discovered. No BERTH deployment or hosted end-to-end execution has been verified.

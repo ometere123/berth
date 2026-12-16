@@ -1,12 +1,12 @@
 id,gate,requirement,verification,external_condition,status,evidence_ref
-M0.01,M0,"Dedicated repository, architecture, threat model and baseline","Inspect repo, committed plans, status and decision records",no,NOT_RUN,
-M0.02,M0,"Pinned OpenMinion and compatible Python, native dependency lock",Clean environment SDK import + package lock; exact version,no,NOT_RUN,
-M0.03,M0,Actual SDK agent with typed tools and capabilities; verified API,"Official pinned source spike, integration contract tests",no,NOT_RUN,
-M0.04,M0,Cortensor Portal discovery and base URL/auth mapping,Authorized model discovery and safe request evidence,Portal key/access,NOT_RUN,
+M0.01,M0,"Dedicated repository, architecture, threat model and baseline","Inspect repo, committed plans, status and decision records",no,IN_PROGRESS,docs/implementation-evidence.md; tests/
+M0.02,M0,"Pinned OpenMinion and compatible Python, native dependency lock",Clean environment SDK import + package lock; exact version,no,IN_PROGRESS,docs/implementation-evidence.md; tests/
+M0.03,M0,Actual SDK agent with typed tools and capabilities; verified API,"Official pinned source spike, integration contract tests",no,IN_PROGRESS,docs/implementation-evidence.md; tests/
+M0.04,M0,Cortensor Portal discovery and base URL/auth mapping,Authorized model discovery and safe request evidence,Portal key/access,IN_PROGRESS,docs/implementation-evidence.md; tests/
 M0.05,M0,Real authorized model-backed reference pack through SDK,"Live output, SDK trace and validated quality checks; no fake pass",authorized model credentials,NOT_RUN,
-M0.06,M0,Gemma4 model testing,Document coordination and live receipt only after approval; otherwise BLOCKED,Gemma4 team authorization/capacity,NOT_RUN,
-M0.07,M0,Developer workflow runnable keyless from clean clone,Fresh CI install + CLI fixture demo,no,NOT_RUN,
-M1.01,M1,"Versioned manifests, plans, receipts, capacity schemas",Schema format and cross-runtime positive/negative tests,no,NOT_RUN,
+M0.06,M0,Gemma4 model testing,Document coordination and live receipt only after approval; otherwise BLOCKED,Gemma4 team authorization/capacity,BLOCKED,BLOCKERS.md: Gemma4 team authorization not documented
+M0.07,M0,Developer workflow runnable keyless from clean clone,Fresh CI install + CLI fixture demo,no,IN_PROGRESS,docs/implementation-evidence.md; tests/
+M1.01,M1,"Versioned manifests, plans, receipts, capacity schemas",Schema format and cross-runtime positive/negative tests,no,IN_PROGRESS,docs/implementation-evidence.md; tests/
 M1.02,M1,Three real-purpose workload adapters with acceptance predicates,"Curated source fixtures, source checks and negative cases",no,NOT_RUN,
 M1.03,M1,Natural language to validated workload via SDK,Model output validated and human grant required; fixture and live when available,no,NOT_RUN,
 M1.04,M1,SDK tools/skills and genuine task/delegation/session/memory use where supported,"Version-pinned integration tests, document actual tested vs unsupported",no,NOT_RUN,
@@ -20,14 +20,14 @@ M1.11,M1,Privacy redaction for telemetry/exports,Canary secret/protected payload
 M1.12,M1,Real Portal usage/limit discovery where API grants it,Authorized evidence; accurate declared fallback if not available,Portal capability/access,NOT_RUN,
 M2.01,M2,Forecast recurring demand with explicit horizon and source distinctions,Known exact synthetic arithmetic; bounds and provenance,no,NOT_RUN,
 M2.02,M2,"Calendar and rolling windows, UTC timezone/DST handling",Boundary/overnight/DST/property tests,no,NOT_RUN,
-M2.03,M2,"CP-SAT planner for requests, tokens, concurrency and budget","Exact small expected cases, complex competing jobs and multi-window cases",no,NOT_RUN,
-M2.04,M2,"Eligibility/hard-vs-flex deadlines, priority, availability and quality","Known infeasible/feasible fixtures, no silent downgrade",no,NOT_RUN,
-M2.05,M2,Independent deterministic verifier of every hard constraint,Tampered plan and off-by-one schedule failures,no,NOT_RUN,
-M2.06,M2,Unknown capacity and UNKNOWN solver result never treated feasible/infeasible,"No bound, time limit, missing profile fixtures",no,NOT_RUN,
+M2.03,M2,"CP-SAT planner for requests, tokens, concurrency and budget","Exact small expected cases, complex competing jobs and multi-window cases",no,IN_PROGRESS,docs/implementation-evidence.md; tests/
+M2.04,M2,"Eligibility/hard-vs-flex deadlines, priority, availability and quality","Known infeasible/feasible fixtures, no silent downgrade",no,IN_PROGRESS,docs/implementation-evidence.md; tests/
+M2.05,M2,Independent deterministic verifier of every hard constraint,Tampered plan and off-by-one schedule failures,no,IN_PROGRESS,docs/implementation-evidence.md; tests/
+M2.06,M2,Unknown capacity and UNKNOWN solver result never treated feasible/infeasible,"No bound, time limit, missing profile fixtures",no,IN_PROGRESS,docs/implementation-evidence.md; tests/
 M2.07,M2,Counterfactual minimum-change proof/bounds,"Enumerated small cases, objective/status vs claimed proof",no,NOT_RUN,
 M2.08,M2,"Stable plan input hashes, revision invalidation and receipts",Replay identical input; changed constraints invalidate grant,no,NOT_RUN,
-M2.09,M2,"Seeded event simulation for bursts, outage, degradation/retries","Repeatability, metrics consistency, no provider traffic",no,NOT_RUN,
-M2.10,M2,"Baseline vs scenario comparisons, backlog and missed deadlines","Expected deterministic controlled cases, source labels",no,NOT_RUN,
+M2.09,M2,"Seeded event simulation for bursts, outage, degradation/retries","Repeatability, metrics consistency, no provider traffic",no,IN_PROGRESS,docs/implementation-evidence.md; tests/
+M2.10,M2,"Baseline vs scenario comparisons, backlog and missed deadlines","Expected deterministic controlled cases, source labels",no,IN_PROGRESS,docs/implementation-evidence.md; tests/
 M3.01,M3,Durable D1 source of truth and constraints,Hosted migration/schema + local D1 integration where authorized,no,NOT_RUN,
 M3.02,M3,Queue dispatch and bounded Cron recovery for actual due jobs,"Duplicate delivery, missed ticks, deadlines and catch-up tests",no,NOT_RUN,
 M3.03,M3,"Atomic claims, lease expiry, heartbeat and monotonically increasing fence",Concurrent stale callback and claim tests,no,NOT_RUN,
@@ -42,7 +42,7 @@ M3.11,M3,Real recurrence from approved grant to live useful output,Hosted schedu
 M3.12,M3,OpenAI fallback policy with hard default zero-cost,"Fixture test default denial, allowlist, max cap, identity and no unsafe retry",no,NOT_RUN,
 M3.13,M3,Actual paid OpenAI comparison/fallback,Explicit cap approval and receipt/cost; no call by default,owner authorizes affordable cap and key,NOT_RUN,
 M4.01,M4,"Capacity contract creation with expiry, consent, revision",Export privacy-safe validated demand without reserving,no,NOT_RUN,
-M4.02,M4,Cross-runtime canonical hashes and Ed25519 signatures,"Verify consistent bytes, trusted-key test, tamper and invalid schema rejection",no,NOT_RUN,
+M4.02,M4,Cross-runtime canonical hashes and Ed25519 signatures,"Verify consistent bytes, trusted-key test, tamper and invalid schema rejection",no,IN_PROGRESS,docs/implementation-evidence.md; tests/
 M4.03,M4,Evidence manifest links and provenance by mode,"Verify artifacts, missing links and mixed-mode rejection",no,NOT_RUN,
 M4.04,M4,Contract import dedupe and supersession,"Same digest duplicate, changed revision, expired/revoked inputs",no,NOT_RUN,
 M4.05,M4,Opt-in aggregation with minimum workspace count/suppression,Singleton/differencing attack tests; private vs public scopes,no,NOT_RUN,
@@ -71,7 +71,7 @@ M6.05,M6,"No owner Docker, no paid resources, no artificial wake-ups","Audit dep
 M6.06,M6,"Secrets separated by runtime/deployment, HMAC and nonce","Malicious replay/body/signature/cross-origin tests, no key leaks",no,NOT_RUN,
 M6.07,M6,Resource bounds and operational runbooks,"Timeouts, rate limits, indexes, data retention and restore procedures",no,NOT_RUN,
 M6.08,M6,Migration/rollback and backups verified,Restore fixture/test data and backward compatibility; safe authorization,no,NOT_RUN,
-M7.01,M7,Unit/property/contract/integration and static-analysis suites,"Actual output, CI exact SHA, no ignored failing tests",no,NOT_RUN,
+M7.01,M7,Unit/property/contract/integration and static-analysis suites,"Actual output, CI exact SHA, no ignored failing tests",no,IN_PROGRESS,docs/implementation-evidence.md; tests/
 M7.02,M7,Browser E2E Chromium and Firefox desktop/mobile,CI traces and screenshots; actual browser pass/fails,no,NOT_RUN,
 M7.03,M7,Negative security tests and dependency/license review,"Secret scan, SSRF, injection, CSRF, IDOR, XSS, payload boundaries",no,NOT_RUN,
 M7.04,M7,Actual Cortensor provider profile and evidence,Live authorized Cortensor Portal run with safe identifiers and useful output,Portal access,NOT_RUN,
