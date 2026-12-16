@@ -23,12 +23,12 @@
     },
     {
       "path": "docs/screenshots/local-worker-fixture-desktop.png",
-      "sha256": "64723a506b746d57858dbb40f3b4f1652242683f70462b9c570933222ad3d62b",
+      "sha256": "24be3eb4f4f852bc3c36885ef033481e10c18ebce96047a9e150f8166d716119",
       "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
     },
     {
       "path": "docs/screenshots/local-worker-fixture-mobile.png",
-      "sha256": "697d3f34efffcff20275af9a62a3334402c5b652027082c4bd0b18e03ae5c22e",
+      "sha256": "bcd6f4f39032dd9614d6028d9813077fa3c7f123b7bb3ec05ada631ded8e9e89",
       "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
     },
     {
@@ -162,6 +162,11 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/latency-timeout-release-verification-20261216.json",
+      "sha256": "0e96b829ca1d481c6db9dbb544bf299ecb000b677b4e8a9806de6286e9f97a8c",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/portal-attempt-reconciliation-deployment-20261216.json",
       "sha256": "ec8b506798ac7487d457f05928a81419d114209d4b0f21e3c1968f42b6932d89",
       "evidence_class": "HOSTED_OBSERVATION"
@@ -202,18 +207,23 @@
       "evidence_class": "CORTENSOR_LIVE"
     },
     {
+      "path": "evidence/local/acceptance-criteria-verification-20261216.json",
+      "sha256": "03c87c91fa6fd119de051ed4b9376ab0d25783f130d1912e41730238736c170a",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
       "path": "evidence/local/browser-e2e-20261216.json",
       "sha256": "0d3063d956db64eaf3355df0bf0061beb893411940223cf2a47eeee710ac343d",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
       "path": "evidence/local/browser-local-worker-fixture-20261216.json",
-      "sha256": "1c5a508f8782bb8a0052f6982cbf1bafc093b46cf1ce1e11e81ec62f573b8b14",
+      "sha256": "4b30f59e26bed6a3b61efc4df6dac0d36cbc30d541ca2121d31623a44c022e7d",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
       "path": "evidence/local/browser-local-worker-fixture-receipt.json",
-      "sha256": "a926813b6efe05fb582ff7d025afd18f3af59d3a5a9ef5e25886d3e7b853f03c",
+      "sha256": "50444ce40352cda0554a5c92a241af9a0d8498b0a745d77ea93b4cc0c09457f5",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {

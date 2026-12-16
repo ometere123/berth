@@ -1,13 +1,19 @@
 {
   "schema_version": "1.0",
   "evidence_class": "LOCAL_SYNTHETIC_FIXTURE",
-  "verified_at": "2026-12-16T10:32:46.601Z",
+  "verified_at": "2026-12-16T11:12:21.738Z",
   "workflow": "browser \u2192 Next.js BFF \u2192 local Cloudflare Worker/D1 \u2192 fixture runner",
   "provider_requests": 0,
+  "acceptance_criteria_validation": {
+    "unsupported_criterion_status": 422,
+    "unsupported_criterion_rejected_before_inference": true,
+    "valid_deterministic_criteria_saved": true,
+    "fixture_runner_evaluates_each_criterion": true
+  },
   "provider_attempts": 0,
   "accounted_tokens": 0,
-  "workload_id": "baa9f1ba-d0f0-4c95-abac-11982b61944d",
-  "job_id": "633cd616-13d2-475b-8d40-92b008bf8610",
+  "workload_id": "76be30ec-05f0-4da1-8757-2329de2d50ae",
+  "job_id": "d39b75f1-f1f8-4dba-8bcc-68e3cdcff2c2",
   "plan": {
     "status": "OPTIMAL",
     "independently_verified": true
@@ -17,16 +23,16 @@
     "seed": 42
   },
   "schedule": {
-    "id": "a81efbe3-ad6f-49f8-b1dc-3b88ec560742",
+    "id": "07fd5e47-942e-4511-aefa-509f4ff2873e",
     "enabled": true,
     "capacity_reservation": false
   },
   "receipt": {
     "artifact": "evidence/local/browser-local-worker-fixture-receipt.json",
-    "sha256": "e6e3d5fd034bf2b9e3e44e53c27dc1ae42a72f0329f22b57d29b7b7a4bb6665b",
+    "sha256": "b9327f56b600ce67393ad97a2f6ec901aa2bef6efb1c046aea86da5bf6afa82f",
     "signature_algorithm": "Ed25519",
     "issuer_id": "berth-owner-workspace",
-    "key_id": "berth-ed25519-8611a3ea79b31c34",
+    "key_id": "berth-ed25519-950764e7638d0571",
     "trust": "ephemeral local test key only; not a production trust anchor",
     "includes_prompt_or_output": false,
     "cli_verification": {
@@ -39,12 +45,12 @@
     {
       "viewport": "desktop",
       "path": "docs/screenshots/local-worker-fixture-desktop.png",
-      "sha256": "64723a506b746d57858dbb40f3b4f1652242683f70462b9c570933222ad3d62b"
+      "sha256": "24be3eb4f4f852bc3c36885ef033481e10c18ebce96047a9e150f8166d716119"
     },
     {
       "viewport": "mobile",
       "path": "docs/screenshots/local-worker-fixture-mobile.png",
-      "sha256": "697d3f34efffcff20275af9a62a3334402c5b652027082c4bd0b18e03ae5c22e"
+      "sha256": "bcd6f4f39032dd9614d6028d9813077fa3c7f123b7bb3ec05ada631ded8e9e89"
     }
   ],
   "runner_requests": [
@@ -58,7 +64,7 @@
     },
     {
       "path": "/internal/execute",
-      "job_id": "633cd616-13d2-475b-8d40-92b008bf8610"
+      "job_id": "d39b75f1-f1f8-4dba-8bcc-68e3cdcff2c2"
     }
   ],
   "d1_persistence": {

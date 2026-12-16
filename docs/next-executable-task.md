@@ -4,10 +4,10 @@ Continue from the deployed async timeout revision and preserve the live D1 ledge
 
 ## Immediate sequence
 
-1. The timeout mismatch fix, exact-request reconciliation deployment, hosted screenshots, manifest update and status references are recorded. CI run #23 verifies the application source revision `e6066f8588365464294dce293ee41b4bac26b55b`; the evidence/documentation commit still requires its own exact-head CI.
-2. Continue the incomplete matrix rows that do not require private owner authentication: durable schedule execution/recovery, consented demand contracts and aggregation, workload/profile-to-forecast integration, criteria enforcement, tenant authorization tests, public UI accessibility/browser review and submission documentation.
+1. The timeout mismatch fix, exact-ID reconciliation, deterministic workload criteria, and current Vercel/Worker/runner deployments are recorded. Exact CI run #25 verifies source revision `46364a368397cb74c579cf1d4f9a2c07c3ecb7e7`; the current local evidence/docs changes still need a new exact-head CI after they are committed.
+2. Continue the incomplete matrix rows that do not require private owner authentication: durable schedule recovery, consented demand aggregation across distinct workspaces, measured-profile-to-forecast integration, tenant authorization tests, public UI accessibility/browser review, full OpenMinion building-block coverage, and submission documentation.
 3. For actual production inference, use the approved authenticated workspace session to create a useful workload, execute it through the deployed OpenMinion runner and Cortensor, poll the durable job, then verify D1 attempt settlement, typed output, measured workload profile, forecast, deterministic plan and signed receipt. Provider log successes alone do not satisfy this step.
-4. Reconcile each remaining acceptance row against runnable evidence. Keep the current 9 PASS / 32 IN_PROGRESS / 46 NOT_RUN / 1 BLOCKED classification until new evidence demonstrates additional criteria.
+4. Reconcile each remaining acceptance row against runnable evidence. Current matrix count is 9 PASS / 33 IN_PROGRESS / 45 NOT_RUN / 1 BLOCKED; move rows only when their exact tests and artifacts verify the criterion.
 
 The authentication dependency only gates private production actions. Keep advancing all local tests, public UI work, integrations, documentation, and evidence that do not require an owner session.
 

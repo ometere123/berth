@@ -1,0 +1,35 @@
+{
+  "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE",
+  "observed_at_utc": "2026-12-16T11:21:44Z",
+  "source_commit": "46364a368397cb74c579cf1d4f9a2c07c3ecb7e7",
+  "criteria_implementation": "apps/runner/berth_runner/acceptance.py",
+  "focused_tests": {
+    "command": ".venv/bin/python -m unittest discover -s apps/runner/tests -p 'test_acceptance.py' -v",
+    "passed": 5,
+    "failed": 0,
+    "checks": [
+      "each criterion is evaluated separately and has an individual result",
+      "incident pack requires a nonempty investigation and read-only tool boundary",
+      "pack-mismatched output fields fail",
+      "unsupported natural-language criteria fail closed before inference",
+      "user-authored text predicates are evaluated against actual output"
+    ]
+  },
+  "complete_suite_counts": {
+    "core_control": {"passed": 49, "failed": 0},
+    "runner": {"passed": 35, "failed": 0}
+  },
+  "synthetic_browser_workflow": {
+    "artifact": "evidence/local/browser-local-worker-fixture-20261216.json",
+    "unsupported_criterion_http_status": 422,
+    "unsupported_criterion_rejected_before_provider_dispatch": true,
+    "supported_criteria_evaluated_by_fixture_runner": true,
+    "provider_requests": 0,
+    "synthetic_jobs_are_not_production_evidence": true
+  },
+  "limitations": [
+    "No live model output was evaluated under this new criteria path.",
+    "Predicates check bounded structured fields, citations, text, arrays, uncertainty and incident-tool constraints; they do not prove arbitrary semantic truth.",
+    "This is implementation progress evidence only; acceptance row M1.02 remains IN_PROGRESS."
+  ]
+}

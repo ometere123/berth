@@ -27,10 +27,10 @@ OpenMinion durable memory, native skills, task lifecycle, approval flow and dele
 
 ## Current verification
 
-- Exact GitHub Actions run [#23](https://github.com/ometere123/berth/actions/runs/49777373132) passed on source revision `e6066f8588365464294dce293ee41b4bac26b55b`.
-- At the preceding local run, 49 core/control and 30 runner tests passed; TypeScript, Wrangler dry run, Next.js build and local vertical E2E passed. Exact-head CI #23 also passed audits and Playwright browser E2E.
+- Exact GitHub Actions run [#25](https://github.com/ometere123/berth/actions/runs/49783291801) passed on source revision `46364a368397cb74c579cf1d4f9a2c07c3ecb7e7`.
+- Local reruns passed 49 core/control tests and 35 runner tests. Worker TypeScript and Wrangler dry-run passed; exact-head CI also passed dependency audits, Next.js build, local vertical E2E and Playwright browser E2E.
 - The local browser vertical workflow used a fixture runner and produced a signed synthetic receipt with zero inference attempts. Production desktop/mobile sign-in browser screenshots are published but do not include authenticated console pages.
-- Worker, D1 migration 0015, Queue, Cron, Render runner, and Vercel console are live. Worker/Vercel source is `e6066f8`; the Render runner remains on `2cfdf6c` because runner code was unchanged. `/healthz` returned 200 and anonymous workflow/reconciliation requests are denied before inference. See [`../evidence/hosted/portal-attempt-reconciliation-deployment-20261216.json`](../evidence/hosted/portal-attempt-reconciliation-deployment-20261216.json).
+- Worker, D1 migration 0015, Queue, Cron, Render runner, and Vercel console are deployed from `46364a3`. The production BFF session path returned the expected unauthenticated state. Earlier `/healthz` and anonymous workflow/reconciliation checks are in [`../evidence/hosted/portal-attempt-reconciliation-deployment-20261216.json`](../evidence/hosted/portal-attempt-reconciliation-deployment-20261216.json); current deployment IDs and the latest public session check are in [`../evidence/hosted/latency-timeout-release-verification-20261216.json`](../evidence/hosted/latency-timeout-release-verification-20261216.json).
 
 ## Not verified
 

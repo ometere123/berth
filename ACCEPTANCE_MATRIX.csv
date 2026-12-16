@@ -7,7 +7,7 @@ M0.05,M0,Real authorized model-backed reference pack through SDK,"Live output, S
 M0.06,M0,Gemma4 model testing,Document coordination and live receipt only after approval; otherwise BLOCKED,Gemma4 team authorization/capacity,BLOCKED,BLOCKERS.md: Gemma4 team authorization not documented
 M0.07,M0,Developer workflow runnable keyless from clean clone,Fresh CI install + CLI fixture demo,no,IN_PROGRESS,docs/implementation-evidence.md; tests/
 M1.01,M1,"Versioned manifests, plans, receipts, capacity schemas",Schema format and cross-runtime positive/negative tests,no,IN_PROGRESS,docs/implementation-evidence.md; tests/
-M1.02,M1,Three real-purpose workload adapters with acceptance predicates,"Curated source fixtures, source checks and negative cases",no,NOT_RUN,
+M1.02,M1,Three real-purpose workload adapters with acceptance predicates,"Curated source fixtures, source checks and negative cases",no,IN_PROGRESS,apps/runner/berth_runner/acceptance.py; apps/runner/tests/test_acceptance.py; apps/runner/tests/test_transport_guard.py; apps/control-plane/src/index.ts; docs/workload-criteria.md; evidence/local/acceptance-criteria-verification-20261216.json
 M1.03,M1,Natural language to validated workload via SDK,Model output validated and human grant required; fixture and live when available,no,NOT_RUN,
 M1.04,M1,SDK tools/skills and genuine task/delegation/session/memory use where supported,"Version-pinned integration tests, document actual tested vs unsupported",no,IN_PROGRESS,apps/runner/tests/test_transport_guard.py; docs/building-blocks-tested.md; docs/implementation-evidence.md
 M1.05,M1,Typed permissions/grants and revoke path,Deny missing/expired/stale plan approval,no,NOT_RUN,
