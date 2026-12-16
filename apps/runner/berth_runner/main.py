@@ -1,5 +1,13 @@
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
+from pathlib import Path
+import sys
+
+# Render starts the native service from the repository root but Uvicorn's
+# --app-dir can narrow import resolution. Keep the sibling `berth` engine
+# importable in a monorepo without relying on a developer's PYTHONPATH.
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+
 from .agent import run_workload
 from berth.planner import Problem, Job, Window, plan
 from berth.simulation import simulate
