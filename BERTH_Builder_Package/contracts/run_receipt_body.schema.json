@@ -1,0 +1,361 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:berth:schema:run_receipt_body:1",
+  "title": "run_receipt_body",
+  "description": "Unsigned canonical receipt body; only LIVE with observed evidence counts as live. Missing actual usage is not zero.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "mode": {
+      "enum": [
+        "LIVE",
+        "FIXTURE",
+        "SIMULATION",
+        "REPLAY"
+      ]
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "workload_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "workload_revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sdk_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "provider_adapter_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "input_fingerprint": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ended_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outcome": {
+      "enum": [
+        "SUCCEEDED",
+        "FAILED",
+        "BLOCKED",
+        "CANCELED",
+        "UNKNOWN_OUTCOME"
+      ]
+    },
+    "attempts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "attempt_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "call_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "configured_model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "actual_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "state": {
+            "enum": [
+              "SUCCEEDED",
+              "FAILED",
+              "RATE_LIMITED",
+              "TIMEOUT",
+              "CANCELED",
+              "UNKNOWN_OUTCOME",
+              "BLOCKED"
+            ]
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "elapsed_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "dimension": {
+                  "enum": [
+                    "REQUESTS",
+                    "INPUT_TOKENS",
+                    "OUTPUT_TOKENS",
+                    "TOTAL_TOKENS",
+                    "CONCURRENCY",
+                    "COST_MICROUSD",
+                    "RUNS",
+                    "DURATION_MS"
+                  ]
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "source": {
+                  "enum": [
+                    "OBSERVED",
+                    "DECLARED",
+                    "ESTIMATED",
+                    "UNKNOWN",
+                    "SIMULATED",
+                    "FIXTURE",
+                    "REPLAY"
+                  ]
+                },
+                "missing_reason": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "evidence_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "minItems": 0,
+                  "maxItems": 100
+                }
+              },
+              "required": [
+                "dimension",
+                "value",
+                "source",
+                "missing_reason",
+                "evidence_refs"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 30
+          },
+          "safe_request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "attempt_id",
+          "call_id",
+          "provider",
+          "configured_model",
+          "actual_model",
+          "purpose",
+          "state",
+          "start_at",
+          "finished_at",
+          "elapsed_ms",
+          "metrics",
+          "safe_request_id",
+          "error_code"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 100
+    },
+    "quality_checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "check_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "outcome": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "UNKNOWN",
+              "NOT_RUN"
+            ]
+          },
+          "evidence_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "check_id",
+          "outcome",
+          "evidence_ref"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 50
+    },
+    "accounting_coverage": {
+      "enum": [
+        "COMPLETE_OBSERVED",
+        "PARTIAL_OBSERVED",
+        "UNKNOWN",
+        "FIXTURE"
+      ]
+    },
+    "diagnostic_notes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      },
+      "minItems": 0,
+      "maxItems": 100
+    },
+    "artifact_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      },
+      "minItems": 0,
+      "maxItems": 200
+    }
+  },
+  "required": [
+    "schema_version",
+    "mode",
+    "run_id",
+    "workload_id",
+    "workload_revision",
+    "sdk_version",
+    "provider_adapter_version",
+    "input_fingerprint",
+    "started_at",
+    "ended_at",
+    "outcome",
+    "attempts",
+    "quality_checks",
+    "accounting_coverage",
+    "diagnostic_notes",
+    "artifact_refs"
+  ]
+}

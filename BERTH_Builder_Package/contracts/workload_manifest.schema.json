@@ -1,0 +1,306 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:berth:schema:workload_manifest:1",
+  "title": "workload_manifest",
+  "description": "Versioned intended workload. Cross-field recurrence, policy and provenance invariants require separate semantic validation.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "mode": {
+      "enum": [
+        "LIVE",
+        "FIXTURE",
+        "SIMULATION",
+        "REPLAY"
+      ]
+    },
+    "workload_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "adapter_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "adapter_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "input_fingerprint": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "required_capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      },
+      "minItems": 0,
+      "maxItems": 1000
+    },
+    "allowed_providers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      },
+      "minItems": 1,
+      "maxItems": 20
+    },
+    "allowed_model_aliases": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      },
+      "minItems": 0,
+      "maxItems": 20
+    },
+    "priority": {
+      "enum": [
+        "CRITICAL",
+        "HIGH",
+        "NORMAL",
+        "LOW"
+      ]
+    },
+    "deadline_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "hard_deadline": {
+      "type": "boolean"
+    },
+    "recurrence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "ONCE",
+            "INTERVAL",
+            "CRON"
+          ]
+        },
+        "interval_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cron": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "dst_policy": {
+          "enum": [
+            "SKIP",
+            "FIRST",
+            "SECOND",
+            "BOTH"
+          ]
+        },
+        "start_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "interval_ms",
+        "cron",
+        "timezone",
+        "dst_policy",
+        "start_at",
+        "end_at"
+      ]
+    },
+    "acceptance_checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "check_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "check_type": {
+            "enum": [
+              "SCHEMA_VALID",
+              "SOURCE_CITATIONS_VALID",
+              "REQUIRED_FIELDS",
+              "EXACT_FACT_MATCH",
+              "NO_FORBIDDEN_OUTPUT",
+              "RUBRIC_THRESHOLD"
+            ]
+          },
+          "configuration_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "check_id",
+          "check_type",
+          "configuration_ref"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 50
+    },
+    "max_resources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dimension": {
+            "enum": [
+              "REQUESTS",
+              "INPUT_TOKENS",
+              "OUTPUT_TOKENS",
+              "TOTAL_TOKENS",
+              "CONCURRENCY",
+              "COST_MICROUSD",
+              "RUNS",
+              "DURATION_MS"
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "enum": [
+              "OBSERVED",
+              "DECLARED",
+              "ESTIMATED",
+              "UNKNOWN",
+              "SIMULATED",
+              "FIXTURE",
+              "REPLAY"
+            ]
+          },
+          "missing_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "minItems": 0,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "dimension",
+          "value",
+          "source",
+          "missing_reason",
+          "evidence_refs"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 20
+    },
+    "privacy_class": {
+      "enum": [
+        "PUBLIC",
+        "WORKSPACE_PRIVATE",
+        "SENSITIVE"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "mode",
+    "workload_id",
+    "revision",
+    "title",
+    "adapter_id",
+    "adapter_version",
+    "input_fingerprint",
+    "required_capabilities",
+    "allowed_providers",
+    "allowed_model_aliases",
+    "priority",
+    "deadline_ms",
+    "hard_deadline",
+    "recurrence",
+    "acceptance_checks",
+    "max_resources",
+    "privacy_class"
+  ]
+}

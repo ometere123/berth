@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "mode": "FIXTURE",
+  "run_id": "fixture-run-001",
+  "workload_id": "fixture-docs-qa",
+  "workload_revision": 1,
+  "sdk_version": "not-executed-fixture",
+  "provider_adapter_version": "fixture-only",
+  "input_fingerprint": "fixture-only-input",
+  "started_at": "2026-12-16T08:00:00Z",
+  "ended_at": "2026-12-16T08:00:12Z",
+  "outcome": "SUCCEEDED",
+  "attempts": [
+    {
+      "attempt_id": "fixture-attempt-001",
+      "call_id": "fixture-call-001",
+      "provider": "fixture-provider",
+      "configured_model": "fictional-model",
+      "actual_model": null,
+      "purpose": "illustrative only",
+      "state": "SUCCEEDED",
+      "start_at": "2026-12-16T08:00:00Z",
+      "finished_at": "2026-12-16T08:00:12Z",
+      "elapsed_ms": 12000,
+      "metrics": [
+        {
+          "dimension": "REQUESTS",
+          "value": 1,
+          "source": "FIXTURE",
+          "missing_reason": null,
+          "evidence_refs": []
+        },
+        {
+          "dimension": "TOTAL_TOKENS",
+          "value": null,
+          "source": "UNKNOWN",
+          "missing_reason": "Synthetic example of missing provider telemetry",
+          "evidence_refs": []
+        }
+      ],
+      "safe_request_id": null,
+      "error_code": null
+    }
+  ],
+  "quality_checks": [
+    {
+      "check_id": "required-citation",
+      "outcome": "PASS",
+      "evidence_ref": "fixture:expected-check"
+    }
+  ],
+  "accounting_coverage": "FIXTURE",
+  "diagnostic_notes": [
+    "Synthetic example, no SDK or provider execution occurred."
+  ],
+  "artifact_refs": []
+}

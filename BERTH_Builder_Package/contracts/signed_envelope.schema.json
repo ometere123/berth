@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:berth:schema:signed_envelope:1",
+  "title": "signed_envelope",
+  "description": "Canonical body wrapper. Hash and optional detached signature cover RFC8785 body bytes; verifier additionally validates the body schema, trust and evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "body": {
+      "type": "object"
+    },
+    "canonicalization": {
+      "enum": [
+        "RFC8785"
+      ]
+    },
+    "content_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "issuer_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "key_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "signature_algorithm": {
+      "enum": [
+        "Ed25519",
+        "NONE"
+      ]
+    },
+    "signature_base64": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "body",
+    "canonicalization",
+    "content_sha256",
+    "issuer_id",
+    "key_id",
+    "signature_algorithm",
+    "signature_base64"
+  ]
+}

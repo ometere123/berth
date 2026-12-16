@@ -1,0 +1,546 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:berth:schema:plan_body:1",
+  "title": "plan_body",
+  "description": "Canonical deterministic plan body. Valid schema is not proof of feasibility; independent verifier required.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "mode": {
+      "enum": [
+        "LIVE",
+        "FIXTURE",
+        "SIMULATION",
+        "REPLAY"
+      ]
+    },
+    "plan_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "solver_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "input_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "horizon_start": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "horizon_end": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "solver_status": {
+      "enum": [
+        "OPTIMAL",
+        "FEASIBLE",
+        "INFEASIBLE",
+        "UNKNOWN",
+        "MODEL_INVALID"
+      ]
+    },
+    "verification_status": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "NOT_RUN"
+      ]
+    },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "pool_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "dimension": {
+            "enum": [
+              "REQUESTS",
+              "INPUT_TOKENS",
+              "OUTPUT_TOKENS",
+              "TOTAL_TOKENS",
+              "CONCURRENCY",
+              "COST_MICROUSD",
+              "RUNS",
+              "DURATION_MS"
+            ]
+          },
+          "window_type": {
+            "enum": [
+              "ROLLING",
+              "CALENDAR",
+              "CONCURRENT",
+              "TOTAL"
+            ]
+          },
+          "window_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bound": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "enum": [
+              "OBSERVED",
+              "DECLARED",
+              "ESTIMATED",
+              "UNKNOWN",
+              "SIMULATED",
+              "FIXTURE",
+              "REPLAY"
+            ]
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "pool_id",
+          "dimension",
+          "window_type",
+          "window_ms",
+          "bound",
+          "source",
+          "as_of",
+          "expires_at",
+          "missing_reason"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 200
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "job_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "workload_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "decision": {
+            "enum": [
+              "ADMIT",
+              "DEFER",
+              "DENY",
+              "REVIEW"
+            ]
+          },
+          "planned_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "planned_finish": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provider_pool": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resource_envelope": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "dimension": {
+                  "enum": [
+                    "REQUESTS",
+                    "INPUT_TOKENS",
+                    "OUTPUT_TOKENS",
+                    "TOTAL_TOKENS",
+                    "CONCURRENCY",
+                    "COST_MICROUSD",
+                    "RUNS",
+                    "DURATION_MS"
+                  ]
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "source": {
+                  "enum": [
+                    "OBSERVED",
+                    "DECLARED",
+                    "ESTIMATED",
+                    "UNKNOWN",
+                    "SIMULATED",
+                    "FIXTURE",
+                    "REPLAY"
+                  ]
+                },
+                "missing_reason": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "evidence_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "minItems": 0,
+                  "maxItems": 100
+                }
+              },
+              "required": [
+                "dimension",
+                "value",
+                "source",
+                "missing_reason",
+                "evidence_refs"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 30
+          },
+          "reason_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "minItems": 1,
+            "maxItems": 30
+          }
+        },
+        "required": [
+          "job_key",
+          "workload_id",
+          "revision",
+          "decision",
+          "planned_start",
+          "planned_finish",
+          "provider_pool",
+          "model",
+          "resource_envelope",
+          "reason_codes"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 5000
+    },
+    "assumption_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      },
+      "minItems": 0,
+      "maxItems": 1000
+    },
+    "objective_values": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dimension": {
+            "enum": [
+              "REQUESTS",
+              "INPUT_TOKENS",
+              "OUTPUT_TOKENS",
+              "TOTAL_TOKENS",
+              "CONCURRENCY",
+              "COST_MICROUSD",
+              "RUNS",
+              "DURATION_MS"
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "enum": [
+              "OBSERVED",
+              "DECLARED",
+              "ESTIMATED",
+              "UNKNOWN",
+              "SIMULATED",
+              "FIXTURE",
+              "REPLAY"
+            ]
+          },
+          "missing_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "minItems": 0,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "dimension",
+          "value",
+          "source",
+          "missing_reason",
+          "evidence_refs"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 1000
+    },
+    "minimum_change_status": {
+      "enum": [
+        "PROVEN",
+        "BOUNDED",
+        "NOT_COMPUTED",
+        "UNKNOWN",
+        "NOT_APPLICABLE"
+      ]
+    },
+    "minimum_change": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dimension": {
+            "enum": [
+              "REQUESTS",
+              "INPUT_TOKENS",
+              "OUTPUT_TOKENS",
+              "TOTAL_TOKENS",
+              "CONCURRENCY",
+              "COST_MICROUSD",
+              "RUNS",
+              "DURATION_MS"
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "enum": [
+              "OBSERVED",
+              "DECLARED",
+              "ESTIMATED",
+              "UNKNOWN",
+              "SIMULATED",
+              "FIXTURE",
+              "REPLAY"
+            ]
+          },
+          "missing_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "minItems": 0,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "dimension",
+          "value",
+          "source",
+          "missing_reason",
+          "evidence_refs"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 1000
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      },
+      "minItems": 0,
+      "maxItems": 1000
+    }
+  },
+  "required": [
+    "schema_version",
+    "mode",
+    "plan_id",
+    "solver_version",
+    "seed",
+    "input_digest",
+    "horizon_start",
+    "horizon_end",
+    "solver_status",
+    "verification_status",
+    "constraints",
+    "items",
+    "assumption_refs",
+    "objective_values",
+    "minimum_change_status",
+    "minimum_change",
+    "evidence_refs"
+  ]
+}

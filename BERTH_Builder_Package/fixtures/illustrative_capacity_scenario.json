@@ -1,0 +1,34 @@
+{
+  "mode": "SIMULATION",
+  "title": "Illustrative calendar-day demand, not Portal data",
+  "assumptions": {
+    "day_request_cap": 100,
+    "all_workloads_fit_other_constraints": true,
+    "workload_profiles_are_fictional": true,
+    "quota_provenance": "DECLARED_SYNTHETIC",
+    "calculation_scope": "one day, request-count only, not rolling, no time-window or concurrency claim"
+  },
+  "workloads": [
+    {
+      "name": "A",
+      "planned_runs": 20,
+      "request_envelope_per_run": 4
+    },
+    {
+      "name": "B",
+      "planned_runs": 10,
+      "request_envelope_per_run": 6
+    },
+    {
+      "name": "C",
+      "planned_runs": 5,
+      "request_envelope_per_run": 3
+    }
+  ],
+  "expected": {
+    "requested_requests": 155,
+    "excess_requests": 55,
+    "minimum_additional_requests_if_admitting_all": 55,
+    "note": "Valid only within stated one-dimensional synthetic case; not actual need, reserved capacity, forecast, or measured usage."
+  }
+}

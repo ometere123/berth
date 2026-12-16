@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "mode": "FIXTURE",
+  "workload_id": "fixture-docs-qa",
+  "revision": 1,
+  "title": "Synthetic documentation support",
+  "adapter_id": "docs-answer",
+  "adapter_version": "fixture-1",
+  "input_fingerprint": "fixture-only-input",
+  "required_capabilities": [
+    "TEXT"
+  ],
+  "allowed_providers": [
+    "fixture-provider"
+  ],
+  "allowed_model_aliases": [
+    "fictional-model"
+  ],
+  "priority": "NORMAL",
+  "deadline_ms": 120000,
+  "hard_deadline": true,
+  "recurrence": {
+    "kind": "INTERVAL",
+    "interval_ms": 3600000,
+    "cron": null,
+    "timezone": "Africa/Lagos",
+    "dst_policy": "FIRST",
+    "start_at": "2026-12-16T08:00:00Z",
+    "end_at": null
+  },
+  "acceptance_checks": [
+    {
+      "check_id": "required-citation",
+      "check_type": "SOURCE_CITATIONS_VALID",
+      "configuration_ref": "fixture:answer-check"
+    }
+  ],
+  "max_resources": [
+    {
+      "dimension": "REQUESTS",
+      "value": 4,
+      "source": "FIXTURE",
+      "missing_reason": null,
+      "evidence_refs": []
+    },
+    {
+      "dimension": "TOTAL_TOKENS",
+      "value": 1500,
+      "source": "FIXTURE",
+      "missing_reason": null,
+      "evidence_refs": []
+    }
+  ],
+  "privacy_class": "PUBLIC"
+}
