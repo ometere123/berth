@@ -1,0 +1,9 @@
+# Cortensor verification observations
+
+Owner-observed 2026-12-16 snapshot: Free Plan, session tokens 0/200,000, weekly tokens 0/2,000,000, recorded two-hour requests 0/100 and seven-day requests 0/1,000. These request counters were described by the owner as recorded rollout counters, not confirmed enforced provider limits. The snapshot is not continuously refreshed and is not independently fetched account telemetry.
+
+Owner grant: at most 30 cumulative inference attempts and 50,000 total tokens, eligible `oss-20b` and `qwen`, free-plan only. No Gemma4 testing and no paid OpenAI fallback. Dedicated D1 `berth-control` stores `initial-2026-12-16` and attempt `smoke-001`; do not create a new grant or reset the existing one for a new session.
+
+The direct non-streaming `oss-20b` gateway smoke request returned HTTP 200, matched the requested exact output, and reported 74 prompt + 42 completion = 116 total tokens. `evidence/live/cortensor-smoke-001.json` is sanitized metadata, not a signed receipt or an SDK execution. The gateway request ID is retained. One attempt was made with no automatic retries. Model identity and token totals are provider-reported; token accounting across failures has not been independently verified. No rate-limit behavior has been tested.
+
+OpenMinion 0.1.27 source `modules/llm/providers/cortensor/adapter.py` contains an empty-result retry loop and `_post_with_retries`, which may retry timeout/rate-limit and pending-result responses. Therefore a single `Agent.run` cannot be presumed to equal one request. No SDK-backed live inference has been attempted, pending transport-level reservation enforcement and verification. The adapter config reads `CORTENSOR_API_URL`, and its openai-chat URL logic avoids a duplicate `/chat/completions`; configure the base as `https://api.cortensor.app/v1` and verify actual behavior in tests.

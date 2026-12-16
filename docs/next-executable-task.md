@@ -1,0 +1,5 @@
+# Continuation checkpoint
+
+The dedicated Cloudflare D1 database `berth-control` is the durable location of the initial verification grant and its smoke attempt. Before any further inference, inspect `verification_attempts` and preserve all unresolved reservations. The single smoke attempt is `smoke-001`; do not repeat it. An owner-observed snapshot dated 2026-12-16 records Free Plan, 0/200,000 session tokens, 0/2,000,000 weekly tokens, and recorded 0/100 two-hour and 0/1,000 seven-day requests. Request counters are recorded, not confirmed enforced limits. These are not live quota measurements.
+
+Next: implement a single authoritative D1-backed atomic reservation service, enforce it for every SDK transport attempt (including hidden retry/agent calls), bind eligible model, max output and total token ceilings, test concurrency and unknown outcome persistence, then execute the SDK-backed reference workloads under the remaining grant. Do not allow an SDK call until the transport cannot bypass per-attempt reservations; do not treat response usage as complete on error. Follow the full matrix afterwards.

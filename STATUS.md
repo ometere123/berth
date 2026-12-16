@@ -1,5 +1,5 @@
 # Status
 
-BERTH is incomplete. The handover package is preserved and checksums verified. This branch contains offline manifest checks, a limited CP-SAT finite-horizon admission component with an independent constraint verifier, an offline seeded queue simulation, and RFC 8785/Ed25519 envelope primitives. These do not form a functioning service or satisfy the full milestones. See `docs/implementation-evidence.md` and the acceptance matrix.
+BERTH is incomplete. The branch contains offline planning, simulation and signing primitives, and an initial verification-grant ledger in dedicated Cloudflare D1. One authorized direct Cortensor smoke call succeeded; this is not an SDK workflow. The frontend, full planner, runtime integration, job lifecycle, authentication, deployment and most acceptance evidence remain unfinished. The acceptance matrix has no implied passes.
 
-Authenticated Cortensor model listing succeeded; no inference was sent. Cloudflare, Render, Vercel and GitHub connections were discovered. No BERTH deployment or hosted end-to-end execution has been verified.
+Read `docs/cortensor-observations.md`, `docs/next-executable-task.md` and `ACCEPTANCE_MATRIX.csv` before continuing.

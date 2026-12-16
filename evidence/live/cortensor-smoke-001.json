@@ -1,0 +1,1 @@
+{"attempt_id": "smoke-001", "model": "oss-20b", "outcome": "SUCCESS", "usage": {"completion_tokens": 42, "prompt_tokens": 74, "total_tokens": 116}, "status": 200, "request_id": "gw-b523888d-b3fb-4a1c-9a01-0c28746e728e", "actual_model": "oss-20b", "exact_ready": true, "elapsed_ms": 18940}

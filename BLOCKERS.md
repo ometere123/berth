@@ -1,5 +1,5 @@
 # Blockers and dependencies
 
-- The owner authorized up to 30 Cortensor inference requests and 50,000 total tokens, subject to verified free entitlement and quota. Model discovery succeeded, but free entitlement and remaining quota have not been verified. Do not infer either from a model listing or API key. Gemma4 additionally requires documented team authorization.
-- Deployment and exact-source CI have not been verified. Connections to Cloudflare, Render, Vercel and GitHub exist; free-tier eligibility, resource permissions, and complete deployable services remain to be established.
-- Most product implementation and acceptance evidence remain outstanding; the matrix records status. External blockers do not excuse unimplemented offline work.
+The owner confirmed a dated Free Plan snapshot and authorized 30 attempts / 50,000 tokens. A single direct gateway request succeeded and reported 116 tokens; details and limitations are in `docs/cortensor-observations.md`. The D1 grant ledger is durable, but SDK per-transport enforcement is not integrated. SDK live runs must wait until every potential retry and hidden call reserves against the shared grant. Gemma4 requires team authorization; paid OpenAI use requires separate spending authorization.
+
+The application, hosted control plane and runner, frontend, and most acceptance evidence remain unfinished. The dedicated D1 database exists, but it is not a complete deployed product. See `docs/next-executable-task.md`.
