@@ -9,6 +9,8 @@ services:
     healthCheckPath: /healthz
     autoDeploy: false
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.14
       - key: BERTH_RUNNER_TOKEN
         sync: false
       - key: BERTH_CONTROL_URL

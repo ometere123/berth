@@ -21,7 +21,7 @@
 - Worker source/config: `apps/control-plane/src/index.ts`, migrations, and `wrangler.toml`.
 - D1 is authoritative; apply only forward, additive migrations after checking existing schema and recording the migration result. This repository does not yet implement automatic D1 backup/restore verification.
 - Queue consumer batch size is one. Cron scans a bounded number of due schedules each tick. Avoid manual duplicate queue insertion.
-- Render filesystem is ephemeral; do not use it as a system of record. Deploy from the `work` branch using `apps/runner/requirements.lock` and the native Python start command.
+- Render filesystem is ephemeral; do not use it as a system of record. Deploy from the `work` branch using the repository's Python 3.12.14 pin, `apps/runner/requirements.lock`, and the native Python start command.
 - Vercel builds from `apps/web`. The BFF is the only browser route to the Worker.
 - Resource deployment and status evidence should record project/service IDs, deployment IDs, source commit, and exact health response.
 

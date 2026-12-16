@@ -20,6 +20,7 @@ Observed local results for the current source tree:
 - Live D1 query returned the owner-authorized initial grant (30 attempts, 50,000 tokens) and one existing smoke attempt / 116 accounted tokens.
 - Migrations 0006–0008 were applied through D1 SQL API. The dedicated `berth-executions` Queue was created (`18dea62ef4964b149e33d46153c6eacd`).
 - As of this document checkpoint, no Worker script has been deployed, so D1 data paths through the application, Queue consumer, and Cron are not independently verified.
+- Render's first native deployment selected Python 3.14.10 and failed because the locked `ortools==9.14.6206` has no compatible 3.14 wheel. The repo now pins Python 3.12.14, which matches local CI and the tested OR-Tools version; this is an observed platform compatibility issue, not an OpenMinion or Cortensor failure.
 
 ## Provider evidence
 
