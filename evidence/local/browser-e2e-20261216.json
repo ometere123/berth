@@ -1,6 +1,6 @@
 {
   "evidence_type": "LOCAL_BROWSER_E2E_FIXTURE",
-  "generated_at": "2026-12-16T06:34:11Z",
+  "generated_at": "2026-12-16T07:16:45Z",
   "command": "BERTH_E2E_SCREENSHOT_DIR=docs/screenshots npm run e2e --prefix apps/web",
   "result": {
     "passed": 4,

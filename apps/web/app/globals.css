@@ -39,3 +39,4 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .planCard{display:block}.profile{justify-content:flex-start}.profile div:nth-child(2),.more{display:block}
  .mainArea{margin-left:0;width:100%}.mobileMenuButton{display:flex;margin-right:10px}.sidebarScrim{display:block;position:fixed;inset:0;z-index:4;border:0;background:rgba(13,28,23,.28)}
 }
+.evidenceCard p,.evidenceCard small{overflow-wrap:anywhere}

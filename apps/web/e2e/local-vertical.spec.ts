@@ -107,7 +107,19 @@ test('browser → Next BFF → local Worker/D1 → fixture runner → signed rec
   const screenshots: Array<{ viewport: string; path: string; sha256: string }> = [];
   for (const [viewport, width] of [['desktop', 1440], ['mobile', 390]] as const) {
     await page.setViewportSize({ width, height: 900 });
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    try {
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    } catch {
+      const overflow = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        scroll: document.documentElement.scrollWidth,
+        elements: Array.from(document.body.querySelectorAll('*')).map((element) => {
+          const rect = element.getBoundingClientRect();
+          return { tag: element.tagName, className: typeof element.className === 'string' ? element.className : '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: element.scrollWidth, text: element.textContent?.trim().slice(0, 90) || '' };
+        }).filter((element) => element.right > window.innerWidth + 1 && element.left < window.innerWidth).slice(-12),
+      }));
+      throw new Error(`Responsive overflow at ${width}px: ${JSON.stringify(overflow)}`);
+    }
     if (viewport === 'mobile') {
       await expect.poll(() => page.locator('.sidebar').evaluate((element) => element.getBoundingClientRect().right)).toBeLessThanOrEqual(0);
       await expect(page.getByRole('button', { name: 'Open workspace navigation' })).toBeVisible();
