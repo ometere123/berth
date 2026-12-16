@@ -26,6 +26,12 @@ Workloads, revisions, profiles, jobs, schedules, reservation attempts, capacity 
 
 The Portal usage snapshot is dated owner-observed account information. It is not refreshed telemetry. Provider-reported token usage on successful responses is not treated as a complete account quota ledger; failed calls and unknown outcomes remain separate.
 
+### Provider latency and reconciliation
+
+The owner-observed Cortensor log showed four successful `oss-20b` completions at 17.1s, 34.2s, 72.4s, and 81.8s, plus one failed request. The earlier 45-second BERTH cap was shorter than two observed successful completions. The current bounded hierarchy allows 120 seconds for one provider call, 300 seconds for an OpenMinion turn, 420 seconds for Worker-to-runner execution, and eight minutes for the fenced D1 lease. Workflow creation is asynchronous: the browser receives a durable job ID and polls its D1 state while the Queue consumer performs bounded work. Timeouts are not retried as they may follow provider acceptance.
+
+If a D1 attempt captured a provider request ID, an authenticated owner can record a matching Portal detail. A D1 trigger requires exact attempt ID, request ID, and model. The signed BERTH receipt labels the source as owner attestation, appends immutable detail, leaves the attempt and workflow outcome unchanged, and only substitutes a numeric token total for that attempt's conservative token hold. Missing usage keeps the full hold. Attempts with no request ID cannot be reconciled; aggregate Portal usage never settles individual D1 rows.
+
 ## Free-tier operating model
 
 The frontend is static/serverless on Vercel, the control plane uses Workers/D1/Queues and an active `* * * * *` Cron trigger, and the runner uses Render's native Python free tier. A production Cron tick was recorded in D1 at 2026-12-16 09:49:05 UTC. The runner has no persistent disk or keep-alive traffic. Render cold starts are expected; request timeouts create unknown outcomes and do not silently repeat a user action.

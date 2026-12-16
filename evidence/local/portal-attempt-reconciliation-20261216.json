@@ -1,0 +1,72 @@
+{
+  "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE",
+  "verified_at_utc": "2026-12-16T10:33:04Z",
+  "source_base_commit": "b9702b4823421a88ab5379bae538cdb2400c69b0",
+  "scope": "bounded provider timeout regression and exact-request-ID Portal reconciliation boundary",
+  "results": {
+    "core_control_unittests": {
+      "command": ".venv/bin/python -m unittest discover -s tests -v",
+      "passed": 49
+    },
+    "runner_unittests": {
+      "command": ".venv/bin/python -m unittest discover -s apps/runner/tests -v",
+      "passed": 30
+    },
+    "worker_typescript": {
+      "command": "npm run check --prefix apps/control-plane",
+      "result": "PASS"
+    },
+    "web_production_build": {
+      "command": "npm run build --prefix apps/web",
+      "result": "PASS"
+    },
+    "local_migration_and_reconciliation_tests": {
+      "coverage": [
+        "exact provider request ID and model matching",
+        "immutable unique attempt reconciliation",
+        "numeric usage replaces only the exact attempt token hold",
+        "failed request without numeric usage retains the full hold",
+        "attempt count and UNKNOWN workflow state remain unchanged",
+        "no captured provider ID is ineligible",
+        "authenticated owner attestation and strict timezone-bearing timestamp"
+      ],
+      "result": "PASS"
+    },
+    "local_vertical_browser_e2e": {
+      "command": "BERTH_SKIP_BUILD=1 .venv/bin/python scripts/run_local_vertical_e2e.py",
+      "result": "PASS",
+      "browser_tests_passed": 1,
+      "runner_paths": [
+        "/internal/plan",
+        "/internal/simulate",
+        "/internal/execute"
+      ],
+      "d1_fixture_counts": {
+        "attempts": 0,
+        "workloads": 1,
+        "revisions": 1,
+        "successful_jobs": 1,
+        "enabled_schedules": 1,
+        "signed_receipts": 1
+      },
+      "receipt_integrity_and_authenticity": "PASS"
+    },
+    "wrangler_deploy_dry_run": {
+      "command": "npx wrangler deploy --dry-run",
+      "result": "PASS",
+      "bundle_bytes": 84720,
+      "gzip_bytes": 18330
+    }
+  },
+  "inference_requests_sent": 0,
+  "historical_attempts_reconciled": 0,
+  "production_migration_deployed": false,
+  "exact_head_ci": "pending for reconciliation source changes",
+  "limitations": [
+    "Controlled local tests do not prove production D1 deployment or authenticated UI behavior.",
+    "The owner Portal aggregate of 7,360 tokens cannot be safely apportioned to the four unknown D1 rows.",
+    "The historical unknown attempts did not capture provider request IDs and remain fully reserved.",
+    "BERTH's signed reconciliation envelope records an owner attestation, not a provider-signed statement.",
+    "A successful individual provider request does not establish that an OpenMinion workflow completed with valid typed output."
+  ]
+}

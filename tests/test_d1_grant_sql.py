@@ -60,6 +60,26 @@ class ProductionReservationQueryTests(unittest.TestCase):
         self.db.commit()
         self.assertEqual(self.reserve('attempt-2'),1)
 
+    def test_exact_portal_reconciliation_updates_effective_token_guard(self):
+        for number in range(6):
+            ident=f'unknown-{number}'
+            self.assertEqual(self.reserve(ident,job=ident,tokens=16000),1)
+            self.db.execute(
+                "UPDATE verification_attempts SET state='UNKNOWN',provider_request_id=? WHERE id=?",
+                ('gw-exact-123' if number==0 else None,ident),
+            )
+        self.db.commit()
+        self.db.execute(
+            """INSERT INTO verification_attempt_reconciliations
+               (id,attempt_id,provider_request_id,configured_model,provider_outcome,actual_tokens,actual_model,
+                provider_latency_ms,evidence_sha256,source,observed_at,recorded_at,actor_workspace_id,envelope_json)
+               VALUES('recon-1','unknown-0','gw-exact-123','oss-20b','COMPLETED',2000,'oss-20b',81800,?,
+                'OWNER_PORTAL_DETAIL_ATTESTATION','2026-12-16T10:00:00Z','now','owner','{}')""",
+            ('a'*64,),
+        )
+        self.db.commit()
+        self.assertEqual(self.reserve('after-reconcile',job='after-reconcile',tokens=16000),1)
+
     def test_authorized_extension_preserves_history_and_caps_at_100000(self):
         history=[('smoke-001',4096,'SUCCEEDED',116,200),('unknown-a',8423,'UNKNOWN',None,None),('unknown-b',12342,'UNKNOWN',None,None),('unknown-c',8671,'UNKNOWN',None,None),('unknown-d',12590,'UNKNOWN',None,None)]
         for ident,reserved,state,actual,http in history:

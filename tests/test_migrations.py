@@ -19,7 +19,7 @@ class MigrationAndContractTests(unittest.TestCase):
 
     def test_all_control_plane_migrations_apply_in_order(self):
         tables = {row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        self.assertTrue({'workloads', 'workload_revisions', 'workload_profiles', 'schedules', 'schedule_queue_events', 'queue_dead_letters', 'demand_contracts', 'demand_contract_revisions', 'run_receipts', 'verification_attempts'} <= tables)
+        self.assertTrue({'workloads', 'workload_revisions', 'workload_profiles', 'schedules', 'schedule_queue_events', 'queue_dead_letters', 'demand_contracts', 'demand_contract_revisions', 'run_receipts', 'verification_attempts', 'verification_attempt_reconciliations'} <= tables)
         columns = {row[1] for row in self.db.execute('PRAGMA table_info(workloads)')}
         self.assertTrue({'revision', 'manifest_json', 'intent', 'acceptance_criteria_json'} <= columns)
         indexes = {row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='index'")}
