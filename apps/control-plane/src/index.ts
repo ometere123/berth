@@ -185,6 +185,7 @@ const app = {
   }
   const reconciliationPath=path.match(/^\/api\/v1\/attempts\/([0-9a-f-]{36})\/reconcile$/i);
   if(reconciliationPath&&req.method==='POST'){
+   if(dataMode(env)!=='LIVE')return json({error:'Portal reconciliation is unavailable in synthetic fixture mode'},409);
    try{
     const attemptId=reconciliationPath[1].toLowerCase(),b=await readJson(req);
     if(b.owner_attestation!==true||!['COMPLETED','FAILED'].includes(b.provider_outcome)||typeof b.provider_request_id!=='string'||b.provider_request_id.length<1||b.provider_request_id.length>160||!/^[A-Za-z0-9._:-]+$/.test(b.provider_request_id)||!['oss-20b','qwen'].includes(b.actual_model)||!Number.isSafeInteger(b.provider_latency_ms)||b.provider_latency_ms<0||b.provider_latency_ms>420000||typeof b.observed_at!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(b.observed_at)||!Number.isFinite(Date.parse(b.observed_at)))return json({error:'invalid Portal detail attestation'},422);

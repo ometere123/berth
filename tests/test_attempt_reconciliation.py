@@ -85,6 +85,7 @@ class PortalAttemptReconciliationTests(unittest.TestCase):
         source = (ROOT / "apps/control-plane/src/index.ts").read_text(encoding="utf-8")
         self.assertIn("if(!await validSession(req,env))return json({error:'authentication required'},401)", source)
         self.assertIn("if(b.owner_attestation!==true", source)
+        self.assertIn("dataMode(env)!=='LIVE'", source)
         self.assertIn("b.provider_request_id!==attempt.provider_request_id", source)
         self.assertIn("(?:Z|[+-]\\d{2}:\\d{2})$/.test(b.observed_at)", source)
         self.assertIn("workflow_outcome:'UNKNOWN_OUTCOME'", source)
