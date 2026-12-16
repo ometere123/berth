@@ -110,6 +110,50 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual(len(reservations), 1)
         self.assertEqual([s['state'] for s in settlements], ['UNKNOWN'])
 
+    def test_openminion_does_not_repeat_when_provider_usage_is_missing(self):
+        import tempfile
+        calls = []
+        def provider(**kwargs):
+            calls.append(kwargs['payload'])
+            return {'choices': [{'message': {'role': 'assistant', 'content': '{}'}}]}
+        openai_adapter._http_json_post = provider
+        with tempfile.TemporaryDirectory() as root:
+            os.environ['BERTH_OPENMINION_HOME'] = root + '/home'
+            os.environ['BERTH_OPENMINION_DATA'] = root + '/data'
+            with self.assertRaises(Exception):
+                agent.run_docs('Explain why usage telemetry is required', 'oss-20b', 'missing-usage-job', 'missing-usage-workload')
+        reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
+        settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(reservations), 1)
+        self.assertEqual([s['state'] for s in settlements], ['UNKNOWN'])
+
+    def test_openminion_stops_when_failed_attempt_settlement_is_unacknowledged(self):
+        import tempfile
+        calls = []
+        def provider(**kwargs):
+            calls.append(kwargs['payload'])
+            raise LLMCtlError('PROVIDER_ERROR', 'fixture upstream failure', {'status_code': 503})
+        class LostFailureSettlementClient(FakeClient):
+            def post(self, url, **kwargs):
+                super().post(url, **kwargs)
+                if url.endswith('/internal/settle'):
+                    return SimpleNamespace(status_code=503)
+                return SimpleNamespace(status_code=200)
+        openai_adapter._http_json_post = provider
+        with tempfile.TemporaryDirectory() as root:
+            os.environ['BERTH_OPENMINION_HOME'] = root + '/home'
+            os.environ['BERTH_OPENMINION_DATA'] = root + '/data'
+            with patch.object(agent.httpx, 'Client', LostFailureSettlementClient):
+                with self.assertRaises(Exception):
+                    agent.run_docs('Explain safe reservation settlement', 'oss-20b', 'lost-settlement-job', 'lost-settlement-workload')
+        reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
+        settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(reservations), 1)
+        self.assertEqual(len(settlements), 1)
+        self.assertEqual(settlements[0]['state'], 'FAILED')
+
     def test_guard_disables_sdk_http_redirect_following(self):
         underlying = SimpleNamespace(follow_redirects=True)
         provider_client = SimpleNamespace(_get_client=lambda: underlying)
@@ -126,14 +170,49 @@ class TransportGuardTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'credential unavailable'): call(**kwargs)
         self.assertEqual(FakeClient.events, [])
 
-    def test_known_upstream_failure_is_settled_and_remains_retryable(self):
+    def test_known_upstream_failure_is_settled_before_explicit_retry(self):
         error = LLMCtlError('PROVIDER_ERROR', 'fixture upstream failure', {'status_code': 503})
-        call, kwargs = self.guarded(original=lambda **kw: (_ for _ in ()).throw(error))
+        calls = []
+        def provider(**kwargs):
+            calls.append(kwargs['payload'])
+            if len(calls) == 1:
+                raise error
+            return {'usage': {'total_tokens': 17}}
+        call, kwargs = self.guarded(original=provider)
         with self.assertRaises(LLMCtlError) as caught: call(**kwargs)
         self.assertIs(caught.exception, error)
         self.assertEqual(caught.exception.code, 'PROVIDER_ERROR')
-        settlement = [body for url, body in FakeClient.events if url.endswith('/internal/settle')][0]
-        self.assertEqual((settlement['state'], settlement['http_status']), ('FAILED', 503))
+        result = call(**kwargs)  # an explicit caller retry re-enters the shared boundary
+        self.assertEqual(result['usage']['total_tokens'], 17)
+        reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
+        settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(len({x['id'] for x in reservations}), 2)
+        self.assertEqual([x['state'] for x in settlements], ['FAILED', 'SUCCEEDED'])
+        self.assertEqual(settlements[0]['http_status'], 503)
+
+    def test_pinned_agent_followup_after_known_5xx_reserves_every_request(self):
+        import tempfile
+        calls = []
+        def provider(**kwargs):
+            calls.append(kwargs['payload'])
+            raise LLMCtlError('PROVIDER_ERROR', 'fixture upstream failure', {'status_code': 503})
+        openai_adapter._http_json_post = provider
+        with tempfile.TemporaryDirectory() as root:
+            os.environ['BERTH_OPENMINION_HOME'] = root + '/home'
+            os.environ['BERTH_OPENMINION_DATA'] = root + '/data'
+            with self.assertRaises(Exception):
+                agent.run_docs('Explain the safe retry policy', 'oss-20b', 'known-5xx-job', 'known-5xx-workload')
+        reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
+        settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
+        # OpenMinion's Portal adapter disables its HTTP retry loop, but this
+        # pinned Agent run issues a follow-up completion after its first 503.
+        # Each generated outbound request must obtain a new durable reservation.
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(reservations), 2)
+        self.assertEqual(len({x['id'] for x in reservations}), 2)
+        self.assertEqual([x['state'] for x in settlements], ['FAILED', 'FAILED'])
+        self.assertEqual([x['http_status'] for x in settlements], [503, 503])
 
     def test_quota_and_auth_failures_are_not_retried(self):
         for status, code in ((429, 'BERTH_QUOTA_LIMITED'), (401, 'BERTH_PROVIDER_REJECTED')):
@@ -174,11 +253,23 @@ class TransportGuardTests(unittest.TestCase):
                 return SimpleNamespace(status_code=200)
         call, kwargs = self.guarded(original=provider)
         with patch.object(agent.httpx, 'Client', LostSettlementClient):
-            result = call(**kwargs)
-        self.assertEqual(result['usage']['total_tokens'], 19)
+            with self.assertRaises(LLMCtlError) as caught:
+                call(**kwargs)
+        self.assertEqual(caught.exception.code, 'BERTH_UNKNOWN_OUTCOME')
         self.assertEqual(len(wire_calls), 1)
         settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
         self.assertEqual([s['state'] for s in settlements], ['SUCCEEDED', 'UNKNOWN'])
+
+    def test_missing_provider_usage_is_unknown_and_aborts_the_agent_turn(self):
+        call, kwargs = self.guarded(original=lambda **kw: {'choices': []})
+        with self.assertRaises(LLMCtlError) as caught:
+            call(**kwargs)
+        self.assertEqual(caught.exception.code, 'BERTH_UNKNOWN_OUTCOME')
+        reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
+        settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
+        self.assertEqual(len(reservations), 1)
+        self.assertEqual([x['state'] for x in settlements], ['UNKNOWN'])
+        self.assertIsNone(settlements[0]['actual_tokens'])
 
     def test_openminion_sdk_typed_tool_turn_reserves_every_adapter_request(self):
         import tempfile

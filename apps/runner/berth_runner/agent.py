@@ -261,9 +261,10 @@ def install_transport_guard() -> None:
                     status = details.get("status_code") if isinstance(details, dict) else None
                     if type(status) is not int:
                         status = None
+                    settlement_acknowledged = False
                     try:
                         with httpx.Client(timeout=5) as client:
-                            client.post(
+                            settled = client.post(
                                 control + "/internal/settle",
                                 headers={"authorization": f"Bearer {secret}"},
                                 json={
@@ -273,40 +274,47 @@ def install_transport_guard() -> None:
                                     "http_status": status,
                                 },
                             )
-                    finally:
-                        # The timeout means Cortensor may have accepted the
-                        # request. OpenMinion's generic timeout retry would
-                        # duplicate an inference with unknown outcome. Preserve
-                        # retries for known upstream 5xx responses, but make
-                        # unknown, quota-limited, auth, and other 4xx outcomes
-                        # non-retryable at the SDK's documented error boundary.
-                        run["provider_halted"] = (
-                            status is None
-                            or status == 429
-                            or status in (401, 403)
-                            or status is not None and 400 <= status < 500
-                            or getattr(exc, "code", "") == "TIMEOUT"
-                        )
-                        if isinstance(exc, Exception):
-                            if status is None or getattr(exc, "code", "") == "TIMEOUT":
-                                raise LLMCtlError(
-                                    "BERTH_UNKNOWN_OUTCOME",
-                                    "Cortensor request outcome is unknown",
-                                    {"berth_outcome": "UNKNOWN"},
-                                ) from exc
-                            if status == 429:
-                                raise LLMCtlError(
-                                    "BERTH_QUOTA_LIMITED",
-                                    "Cortensor quota limit reached",
-                                    {"status_code": status, "berth_outcome": "FAILED"},
-                                ) from exc
-                            if status in (401, 403) or 400 <= status < 500:
-                                raise LLMCtlError(
-                                    "BERTH_PROVIDER_REJECTED",
-                                    "Cortensor rejected the request",
-                                    {"status_code": status, "berth_outcome": "FAILED"},
-                                ) from exc
-                        raise
+                            settlement_acknowledged = settled.status_code == 200
+                    except Exception:
+                        settlement_acknowledged = False
+                    # The Portal adapter intentionally disables transport-level
+                    # retries because a repeated POST may duplicate inference.
+                    # Higher-level OpenMinion turns may still generate another
+                    # completion after a known 5xx; that request must re-enter
+                    # this boundary and obtain a distinct reservation.
+                    run["provider_halted"] = not settlement_acknowledged or (
+                        status is None
+                        or status == 429
+                        or status in (401, 403)
+                        or status is not None and 400 <= status < 500
+                        or getattr(exc, "code", "") == "TIMEOUT"
+                    )
+                    if not settlement_acknowledged and isinstance(exc, Exception):
+                        raise LLMCtlError(
+                            "BERTH_UNKNOWN_OUTCOME",
+                            "Cortensor failure could not be durably accounted",
+                            {"berth_outcome": "UNKNOWN"},
+                        ) from exc
+                    if isinstance(exc, Exception):
+                        if status is None or getattr(exc, "code", "") == "TIMEOUT":
+                            raise LLMCtlError(
+                                "BERTH_UNKNOWN_OUTCOME",
+                                "Cortensor request outcome is unknown",
+                                {"berth_outcome": "UNKNOWN"},
+                            ) from exc
+                        if status == 429:
+                            raise LLMCtlError(
+                                "BERTH_QUOTA_LIMITED",
+                                "Cortensor quota limit reached",
+                                {"status_code": status, "berth_outcome": "FAILED"},
+                            ) from exc
+                        if status in (401, 403) or 400 <= status < 500:
+                            raise LLMCtlError(
+                                "BERTH_PROVIDER_REJECTED",
+                                "Cortensor rejected the request",
+                                {"status_code": status, "berth_outcome": "FAILED"},
+                            ) from exc
+                    raise
 
                 usage = response.get("usage") if isinstance(response, dict) else None
                 actual = usage.get("total_tokens") if isinstance(usage, dict) else None
@@ -321,6 +329,7 @@ def install_transport_guard() -> None:
                 state = "SUCCEEDED" if complete else "UNKNOWN"
                 if not complete:
                     run["provider_halted"] = True
+                settlement_error: Exception | None = None
                 try:
                     with httpx.Client(timeout=5) as client:
                         settled = client.post(
@@ -336,7 +345,9 @@ def install_transport_guard() -> None:
                         if settled.status_code != 200:
                             run["provider_halted"] = True
                             raise RuntimeError("authoritative settlement was not acknowledged")
-                except Exception:
+                except Exception as exc:
+                    settlement_error = exc
+                    run["provider_halted"] = True
                     # The upstream request already happened. Do not call it
                     # again when settlement is uncertain; leave the durable
                     # reservation in place if neither settlement was observed.
@@ -354,6 +365,18 @@ def install_transport_guard() -> None:
                             )
                     except Exception:
                         pass
+                if settlement_error is not None:
+                    raise LLMCtlError(
+                        "BERTH_UNKNOWN_OUTCOME",
+                        "Cortensor result could not be durably accounted",
+                        {"berth_outcome": "UNKNOWN"},
+                    ) from settlement_error
+                if not complete:
+                    raise LLMCtlError(
+                        "BERTH_UNKNOWN_OUTCOME",
+                        "Cortensor response did not include a usable total-token count",
+                        {"berth_outcome": "UNKNOWN"},
+                    )
                 return response
 
             guarded._berth_guard = True
