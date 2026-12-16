@@ -1,0 +1,85 @@
+{
+  "evidence_class": "HOSTED_DEPLOYMENT_AND_LEDGER_OBSERVATION",
+  "observed_at_utc": "2026-12-16T10:43:18Z",
+  "source_commit": "e6066f8588365464294dce293ee41b4bac26b55b",
+  "repository": "https://github.com/ometere123/berth",
+  "ci": {
+    "workflow": "BERTH CI",
+    "run_number": 23,
+    "run_id": "49777373132",
+    "source_commit": "e6066f8588365464294dce293ee41b4bac26b55b",
+    "conclusion": "success"
+  },
+  "cloudflare_worker": {
+    "name": "berth-control",
+    "url": "https://berth-control.delealufejoel.workers.dev",
+    "deployment_id": "90a44eb7-6199-4010-a33c-eee098612310",
+    "version_id": "be740714-beb7-4091-83e4-6378a0d10270",
+    "source_commit": "e6066f8588365464294dce293ee41b4bac26b55b",
+    "health_status": 200,
+    "anonymous_portal_reconciliation_status": 401,
+    "anonymous_response": "authentication required",
+    "cron": "* * * * *"
+  },
+  "d1": {
+    "database": "berth-control",
+    "database_id": "f8db61c6-8eb3-4de9-805b-7a133db358c2",
+    "migration": "apps/control-plane/migrations/0015_portal_attempt_reconciliation.sql",
+    "migration_sha256": "3dc97779747d5094d77922c5dd48be991c49f99a8802002cdd7341595d1439f4",
+    "applied_via": "Authenticated Cloudflare D1 query API after preflight; the database had no Wrangler migration-history table",
+    "before": {
+      "attempts": 5,
+      "conservatively_accounted_tokens": 42142,
+      "unknown_attempts": 4,
+      "active_reservations": 0,
+      "reconciliation_table_present": false
+    },
+    "after": {
+      "attempts": 5,
+      "conservatively_accounted_tokens": 42142,
+      "unknown_attempts": 4,
+      "active_reservations": 0,
+      "reconciliations": 0,
+      "grant_extensions": 1,
+      "expected_triggers_present": 4
+    },
+    "historical_attempts_changed": false,
+    "unknown_holds_released": false
+  },
+  "vercel": {
+    "project": "berth-console",
+    "deployment_id": "dpl_BUHWdY3rfkHDk86MFtWcmBs5znts",
+    "source_commit": "e6066f8588365464294dce293ee41b4bac26b55b",
+    "state": "READY",
+    "url": "https://berth-console-eight.vercel.app"
+  },
+  "render_runner": {
+    "name": "berth-runner",
+    "service_id": "srv-dcgv95mk1f9s738nm4h0",
+    "deployment_id": "dep-dch5m8cs728c73c0ch70",
+    "source_commit": "2cfdf6c232185eaf58af2d282cb56e284ec2a852",
+    "deployment_state": "live",
+    "plan": "free",
+    "url": "https://berth-runner.onrender.com",
+    "health_status": 200,
+    "sdk_version": "0.1.27",
+    "verified_by": "Read-only Render service and latest-deploy API"
+  },
+  "portal_reconciliation_behavior": {
+    "authentication_required": true,
+    "data_mode": "LIVE only; disabled in fixture mode",
+    "exact_attempt_request_id_and_model_match": true,
+    "immutable_receipt": true,
+    "signed_provenance": "BERTH-signed owner attestation; not provider-signed evidence",
+    "changes_workflow_outcome": false,
+    "releases_attempt_count": false,
+    "aggregate_portal_usage_used_to_settle_individual_attempts": false
+  },
+  "inference_requests_sent_during_verification": 0,
+  "limitations": [
+    "The latest Render deployment remains at the previously verified runner source commit; later changes were confined to the Worker and frontend, not runner code.",
+    "The Portal aggregate cannot identify the four historical D1 request IDs; all four unknown reservations remain held.",
+    "Production owner authentication was unavailable, so no authenticated reconciliation or OpenMinion workload was performed.",
+    "Provider successes do not establish a complete OpenMinion workflow or typed result."
+  ]
+}

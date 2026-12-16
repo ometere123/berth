@@ -1,0 +1,16 @@
+{
+  "evidence_class": "HOSTED_OBSERVATION",
+  "observed_at_utc": "2026-12-16T10:42:54Z",
+  "source_commit": "e6066f8588365464294dce293ee41b4bac26b55b",
+  "vercel_deployment_id": "dpl_BUHWdY3rfkHDk86MFtWcmBs5znts",
+  "vercel_deployment_state": "READY",
+  "url": "https://berth-console-6ymnyrmee-delealufejoel-4184s-projects.vercel.app/sign-in",
+  "browser_checks": [
+    {"viewport": "desktop 1440x1000", "http_status": 200, "page_title": "BERTH · Inference operations", "heading": "Welcome back.", "horizontal_overflow": false, "screenshot": "production-signin-desktop-20261216.png"},
+    {"viewport": "mobile 390x844", "http_status": 200, "page_title": "BERTH · Inference operations", "heading": "Welcome back.", "horizontal_overflow": false, "screenshot": "production-signin-mobile-20261216.png"}
+  ],
+  "limitations": [
+    "This verifies the public sign-in view only; no owner credentials were entered and no private workspace data was accessed.",
+    "It does not verify an authenticated production workload or live OpenMinion inference."
+  ]
+}

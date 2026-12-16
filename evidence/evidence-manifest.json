@@ -162,8 +162,28 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/portal-attempt-reconciliation-deployment-20261216.json",
+      "sha256": "ec8b506798ac7487d457f05928a81419d114209d4b0f21e3c1968f42b6932d89",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/portal-snapshot-and-cron-20261216.json",
       "sha256": "aa991e3d03ceb283d262499fd56c49b9cd6272083417858b7d26261c744a9f56",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
+      "path": "evidence/hosted/production-signin-desktop-20261216.png",
+      "sha256": "b1e3ddf01070b32a803dd9c03ebf0dcba29f8bc849c277e926d9ef3d460d33f1",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
+      "path": "evidence/hosted/production-signin-mobile-20261216.png",
+      "sha256": "d69d0a28bfaf44fae3e5b641437e218fe76d7f37eed3519f604ad0bf43ac04a8",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
+      "path": "evidence/hosted/production-signin-verification-20261216.json",
+      "sha256": "3db9b117f2b4079432d97f35e159d2a48037d98ddfaf230ff3a4ba925e1c5115",
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
@@ -218,7 +238,7 @@
     },
     {
       "path": "evidence/local/portal-attempt-reconciliation-20261216.json",
-      "sha256": "23b69b26cf7b52b258469059aeaf9ccdc0cd5d9190b8c167e0bd931ffc066272",
+      "sha256": "9091239d161434e8f4d5bdde65130cc9c126d419dabee219b596e358356b3f83",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {

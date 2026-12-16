@@ -60,8 +60,25 @@
   },
   "inference_requests_sent": 0,
   "historical_attempts_reconciled": 0,
-  "production_migration_deployed": false,
-  "exact_head_ci": "pending for reconciliation source changes",
+  "status_at_local_test_run": {
+    "production_migration_deployed": false,
+    "exact_head_ci": "pending at time this local result was recorded"
+  },
+  "subsequent_hosted_verification": {
+    "evidence_file": "../hosted/portal-attempt-reconciliation-deployment-20261216.json",
+    "migration_deployed": true,
+    "exact_head_ci_run": 23,
+    "exact_head_ci_result": "PASS"
+  },
+  "targeted_regression_rerun": {
+    "observed_at_utc": "2026-12-16T10:51:04Z",
+    "runner_command": ".venv/bin/python -m unittest discover -s apps/runner/tests -p test_transport_guard.py -v",
+    "runner_transport_guard_tests_passed": 23,
+    "control_plane_command": ".venv/bin/python -m unittest discover -s tests -p test_attempt_reconciliation.py -v",
+    "portal_reconciliation_tests_passed": 5,
+    "result": "PASS",
+    "inference_requests_sent": 0
+  },
   "limitations": [
     "Controlled local tests do not prove production D1 deployment or authenticated UI behavior.",
     "The owner Portal aggregate of 7,360 tokens cannot be safely apportioned to the four unknown D1 rows.",
