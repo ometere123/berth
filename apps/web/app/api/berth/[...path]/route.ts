@@ -30,6 +30,12 @@ async function forward(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'Control plane is temporarily unreachable' }, { status: 502 });
   }
+  // An unauthenticated session check is the expected public sign-in state.
+  // Keep the browser console and client state clean without weakening any
+  // protected API route's 401 response.
+  if (request.method === 'GET' && rest === '/api/v1/session' && upstream.status === 401) {
+    return NextResponse.json({ data: null }, { status: 200, headers: { 'cache-control': 'no-store' } });
+  }
   const response = new NextResponse(upstream.body, { status: upstream.status });
   for (const name of ['content-type', 'cache-control', 'retry-after']) {
     const value = upstream.headers.get(name);
