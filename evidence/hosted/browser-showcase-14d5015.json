@@ -1,0 +1,36 @@
+{
+  "schema": "berth.hosted-browser-verification.v1",
+  "verified_at": "2026-12-16T07:21:40Z",
+  "source_revision": "14d5015ff63415bbd0bfea09884ce219e01db6a2",
+  "deployment": {
+    "provider": "Vercel",
+    "project": "berth-console",
+    "deployment_id": "dpl_FFocfhHY7yLE48SsjhqbFtpgub9B",
+    "deployment_url": "https://berth-console-oopjeedt9-delealufejoel-4184s-projects.vercel.app",
+    "production_alias": "https://berth-console-eight.vercel.app",
+    "state": "READY",
+    "source_sha": "14d5015ff63415bbd0bfea09884ce219e01db6a2"
+  },
+  "browser": {
+    "engine": "Chromium 160.0.8195.19",
+    "route": "/showcase",
+    "title": "BERTH — Evidence-backed inference operations",
+    "page_errors": [],
+    "fixture_interaction": "Evaluate fixture button completed; visible result explicitly labeled simulated and synthetic; no inference request was issued.",
+    "horizontal_overflow": {
+      "desktop_1440": {"viewport": 1440, "scroll_width": 1440},
+      "tablet_768": {"viewport": 768, "scroll_width": 768},
+      "mobile_390": {"viewport": 390, "scroll_width": 390}
+    },
+    "screenshots": [
+      {"path": "../../docs/screenshots/production-showcase-14d5015-desktop.png", "sha256": "2416739d5607fe1c8f39df350231af399d5001154cb1970426a1ce7198c41e30"},
+      {"path": "../../docs/screenshots/production-showcase-14d5015-mobile.png", "sha256": "563ef4b3d6c845307366589900ce578015b9b0d85b5abef619dac3954171ab83"}
+    ]
+  },
+  "anonymous_api_checks": {
+    "bff_session": {"method": "GET", "path": "/api/berth/api/v1/session", "status": 200, "body": {"data": null}},
+    "protected_workflow": {"method": "POST", "path": "/api/berth/api/v1/workflows/docs-assistance", "status": 401, "body": {"error": "authentication required"}},
+    "credentials_or_provider_requests": 0
+  },
+  "scope": "Hosted public-browser and anonymous BFF verification only. Does not verify authenticated private workspace, production agent execution, runner-to-Worker reservation, or recurring schedule execution."
+}

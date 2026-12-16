@@ -62,7 +62,9 @@ npm run e2e --prefix apps/web
 
 The browser suite uses deterministic API fixtures, verifies all private navigation
 routes, synthetic workflow, planning and schedule interactions, receipt download,
-anonymous gating, controlled API outage, keyboard dismissal, and axe checks. It
+anonymous gating, controlled API outage, keyboard dismissal, and axe checks. The
+committed SHA-256 and provenance manifest covers `evidence/` and `docs/screenshots/`;
+verify it with `python scripts/build_evidence_manifest.py --check`. It
 does not send Cortensor traffic. Set `BERTH_E2E_SCREENSHOT_DIR` to save the
 desktop, tablet, and mobile fixture screenshots.
 

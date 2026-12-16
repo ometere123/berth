@@ -1,0 +1,240 @@
+{
+  "schema": "berth.evidence-manifest.v1",
+  "hash": "SHA-256",
+  "scope": [
+    "evidence/**/*",
+    "docs/screenshots/**/*"
+  ],
+  "files": [
+    {
+      "path": "docs/screenshots/landing-desktop-2026-12-16.png",
+      "sha256": "018dd7f578ac05ce15e0eb04fe9e28a155085cb3841331ab59b55ac988c8c0eb",
+      "evidence_class": "HOSTED_PUBLIC_PAGE"
+    },
+    {
+      "path": "docs/screenshots/landing-desktop-9998dfa.png",
+      "sha256": "404d99e1e04c2719202903b3166ee182c58795fdb311a665ad6cd669a8d628df",
+      "evidence_class": "HOSTED_PUBLIC_PAGE"
+    },
+    {
+      "path": "docs/screenshots/landing-desktop-c38ee80.png",
+      "sha256": "e21bf03556f573ed4fb59145e9c8142ae4135280af7fb8fb4e217dbe6bbaf330",
+      "evidence_class": "HOSTED_PUBLIC_PAGE"
+    },
+    {
+      "path": "docs/screenshots/local-worker-fixture-desktop.png",
+      "sha256": "b8b77d318462220d2f32eabf41d7163f1b522979593e53cf437acdce34f36261",
+      "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
+    },
+    {
+      "path": "docs/screenshots/local-worker-fixture-mobile.png",
+      "sha256": "ddf1a78f39e76be1d2e5ac1f385529c31d5130eaf9edae3446b6cdf5e628f78d",
+      "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
+    },
+    {
+      "path": "docs/screenshots/private-evidence-fixture-chromium-1440.png",
+      "sha256": "c36e8a9d53957e629ea038b800d70ce1eae19542513b7e980210e81840b19fff",
+      "evidence_class": "LOCAL_SYNTHETIC_UI"
+    },
+    {
+      "path": "docs/screenshots/private-evidence-fixture-chromium-390.png",
+      "sha256": "9b96644146f2e01f44630c5dea95ad94bdd16cd70139335bcc486b0de6e06c47",
+      "evidence_class": "LOCAL_SYNTHETIC_UI"
+    },
+    {
+      "path": "docs/screenshots/private-evidence-fixture-chromium-768.png",
+      "sha256": "47be49471e61056b525a59cc41008ec46b3335621aa0b25d4f6371a53992f032",
+      "evidence_class": "LOCAL_SYNTHETIC_UI"
+    },
+    {
+      "path": "docs/screenshots/private-evidence-fixture-firefox-1440.png",
+      "sha256": "2a7cab9d54ba1d09b3c0258fd4b39204fe4cda0e4a7c0d86bc5b6293a6bfe391",
+      "evidence_class": "LOCAL_SYNTHETIC_UI"
+    },
+    {
+      "path": "docs/screenshots/private-evidence-fixture-firefox-390.png",
+      "sha256": "045cc458b48c9e9cddf00be78ae114828e36122846bc89f76b06274bb3f0433c",
+      "evidence_class": "LOCAL_SYNTHETIC_UI"
+    },
+    {
+      "path": "docs/screenshots/private-evidence-fixture-firefox-768.png",
+      "sha256": "65dd827ba6e259ea6df9990e0bb1e0340206e8aa5c49a21a8aa9c5722c2f08cc",
+      "evidence_class": "LOCAL_SYNTHETIC_UI"
+    },
+    {
+      "path": "docs/screenshots/production-showcase-14d5015-desktop.png",
+      "sha256": "2416739d5607fe1c8f39df350231af399d5001154cb1970426a1ce7198c41e30",
+      "evidence_class": "HOSTED_PUBLIC_SHOWCASE_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "docs/screenshots/production-showcase-14d5015-mobile.png",
+      "sha256": "563ef4b3d6c845307366589900ce578015b9b0d85b5abef619dac3954171ab83",
+      "evidence_class": "HOSTED_PUBLIC_SHOWCASE_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "docs/screenshots/showcase-desktop-2026-12-16.png",
+      "sha256": "e6476c95e9154f78476df6cb91e3bda36f448fb01e3369bc00af73e53ec33747",
+      "evidence_class": "HOSTED_PUBLIC_SHOWCASE_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "docs/screenshots/showcase-desktop-9998dfa.png",
+      "sha256": "e6476c95e9154f78476df6cb91e3bda36f448fb01e3369bc00af73e53ec33747",
+      "evidence_class": "HOSTED_PUBLIC_SHOWCASE_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "docs/screenshots/showcase-desktop-c38ee80.png",
+      "sha256": "e6476c95e9154f78476df6cb91e3bda36f448fb01e3369bc00af73e53ec33747",
+      "evidence_class": "HOSTED_PUBLIC_SHOWCASE_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "docs/screenshots/showcase-mobile-2026-12-16.png",
+      "sha256": "eb5753308577d4117eb3ff7b08f69610cc1784174d35b95c39ff52a7f2c8170c",
+      "evidence_class": "HOSTED_PUBLIC_SHOWCASE_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "docs/screenshots/showcase-mobile-9998dfa.png",
+      "sha256": "eb5753308577d4117eb3ff7b08f69610cc1784174d35b95c39ff52a7f2c8170c",
+      "evidence_class": "HOSTED_PUBLIC_SHOWCASE_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "docs/screenshots/showcase-mobile-c38ee80.png",
+      "sha256": "eb5753308577d4117eb3ff7b08f69610cc1784174d35b95c39ff52a7f2c8170c",
+      "evidence_class": "HOSTED_PUBLIC_SHOWCASE_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "docs/screenshots/showcase-tablet-2026-12-16.png",
+      "sha256": "cf733da8e5542a809d794860e59670bf86a9fb65be36d1f053c5c884fcd14464",
+      "evidence_class": "HOSTED_PUBLIC_SHOWCASE_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "docs/screenshots/showcase-tablet-9998dfa.png",
+      "sha256": "cf733da8e5542a809d794860e59670bf86a9fb65be36d1f053c5c884fcd14464",
+      "evidence_class": "HOSTED_PUBLIC_SHOWCASE_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "docs/screenshots/showcase-tablet-c38ee80.png",
+      "sha256": "cf733da8e5542a809d794860e59670bf86a9fb65be36d1f053c5c884fcd14464",
+      "evidence_class": "HOSTED_PUBLIC_SHOWCASE_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/hosted/browser-showcase-14d5015.json",
+      "sha256": "3dac909010ef3c59796c7420aabf11efc4dfe805b43ab0aa77b43eee55cc2924",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
+      "path": "evidence/hosted/browser-showcase-9998dfa.json",
+      "sha256": "2123dd71a717280cb9dbbcfb93f93c1b52a9f7a84720678b6a27dc372b69978a",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
+      "path": "evidence/hosted/d1-migration-0011-20261216.json",
+      "sha256": "30ee496d68ae8d3e176fd2e84baab8d397384498b61d3d1aebb25282237b59cf",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
+      "path": "evidence/hosted/deployment-14d5015.json",
+      "sha256": "e8c6fa29eadf3a6a887e7584d759d2b2d14967c62a38c4e6a0ad88e3dcf0391d",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
+      "path": "evidence/hosted/deployment-9998dfa.json",
+      "sha256": "9f13a95d7013bf5a902b9b9228ef7c7f4aeb1dfdcdc1fcb2d40530ff67148335",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
+      "path": "evidence/live/cortensor-smoke-001.json",
+      "sha256": "da440a3b99d0c1fae270e70bf3a6c5289af035b6f4977baf8f997a3539bb048e",
+      "evidence_class": "CORTENSOR_LIVE"
+    },
+    {
+      "path": "evidence/live/openminion-sdk-002.json",
+      "sha256": "971d95da1a7648a147a5acd64962dc1261a749dae69eb58e60e3fc3d6ac4ad4f",
+      "evidence_class": "CORTENSOR_LIVE"
+    },
+    {
+      "path": "evidence/live/openminion-timeout-001.json",
+      "sha256": "4e42dca5888de70edb86e7825081995111d9b1e7612984fa7acdcd2ad1ffb4e5",
+      "evidence_class": "CORTENSOR_LIVE"
+    },
+    {
+      "path": "evidence/local/browser-e2e-20261216.json",
+      "sha256": "0d3063d956db64eaf3355df0bf0061beb893411940223cf2a47eeee710ac343d",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/browser-local-worker-fixture-20261216.json",
+      "sha256": "f4b3e4d491a4cafa32df345fe5c53b8ac8598d140ed8e26b7c7d2a4b140191f2",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/browser-local-worker-fixture-receipt.json",
+      "sha256": "5b6b4419b4df7c5583b94e554c6c378c27253606bf6f6c03272718f955a3d72e",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/core-tests.log",
+      "sha256": "d52297ce9a339fb187441ed88ff9bf2b256ed4e368c96f8fde11ec0b5db56ffe",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/illustrative-scenario.log",
+      "sha256": "31aee0680a8d43c54a5b5547baf2162d01badf63e585482cf5c3f92ba636d9ce",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/pip-audit.log",
+      "sha256": "15950a68a7ed99c59779717acefdceb3f69cfd31bde67d2c954f2a3cea4d7955",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/pip-check.log",
+      "sha256": "9261363b733079a641c2e4cc9bc46ffa1d8336945a87f807b6cf68847dbc9b09",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/python-runtime-checks.json",
+      "sha256": "85a4bd48dac2a035f12ff2d32eaf0ca9e0ed7c26015acb5a66ca4549008e0ef6",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/runner-tests.log",
+      "sha256": "8491ef55b885a6859a96c3dd4470fb090c76d496b2134d7728358dc7c900c3b2",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/runtime-install.log",
+      "sha256": "2774d4dda0c450e5b9b7559643e0af907ecc54a6aeb60acf7844b8390e749a85",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/worker-d1-receipt-cli-fixture.json",
+      "sha256": "b14f1f5e3de217415cc8bbf65407d7964068a6d0498336c811528588abd975e8",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/worker-d1-run-receipt-fixture-signed.json",
+      "sha256": "42dd24f26b7057e5421848ea4a43e38f4de774f2837899eefbd8b3df879cd2d3",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/worker-d1-run-receipt-fixture.json",
+      "sha256": "0161d3838ea21ac90875488af3506d0a29c2d22d25d1d436396e81afcf286fca",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/worker-d1-trust-fixture.json",
+      "sha256": "3e56f8299ba9a5987f151b2ddd430a5a40895f4762da68eae640d0a48f6db263",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/worker-d1-vertical-fixture-20261216.json",
+      "sha256": "4765297d79631f89675154d561cb87364823a538d60e5e2b6054079b0bad6027",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/worker-d1-vertical-fixture-signed-20261216.json",
+      "sha256": "cee4e549f0997f0880c9631264c1bf79bffca02e4ca9c808a59ce4b5eacdfb96",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    }
+  ]
+}

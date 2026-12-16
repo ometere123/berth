@@ -1,0 +1,89 @@
+{
+  "schema": "berth.hosted-deployment-verification.v1",
+  "verified_at": "2026-12-16T07:25:20Z",
+  "repository_revision": "14d5015ff63415bbd0bfea09884ce219e01db6a2",
+  "github_actions": {
+    "workflow": "BERTH verification",
+    "run_id": 49742760982,
+    "run_number": 16,
+    "job_id": 153235113421,
+    "conclusion": "success",
+    "head_sha": "14d5015ff63415bbd0bfea09884ce219e01db6a2",
+    "checks": {
+      "core_tests": 28,
+      "runner_tests": 22,
+      "local_browser_worker_d1_runner_vertical": "passed",
+      "playwright": {"passed": 4, "skipped": 2, "failed": 0, "engines": ["Chromium", "Firefox"]},
+      "python_dependency_audit": "passed",
+      "web_and_control_plane_npm_audits": "passed",
+      "control_plane_typecheck": "passed",
+      "wrangler_dry_run": "passed",
+      "next_production_build": "passed"
+    },
+    "workflow_url": "https://github.com/ometere123/berth/actions/runs/49742760982"
+  },
+  "vercel": {
+    "project": "berth-console",
+    "deployment_id": "dpl_FFocfhHY7yLE48SsjhqbFtpgub9B",
+    "deployment_url": "https://berth-console-oopjeedt9-delealufejoel-4184s-projects.vercel.app",
+    "production_alias": "https://berth-console-eight.vercel.app",
+    "state": "READY",
+    "source_sha": "14d5015ff63415bbd0bfea09884ce219e01db6a2",
+    "bff_session_http_status": 200,
+    "anonymous_session_data": null,
+    "anonymous_protected_workflow_http_status": 401
+  },
+  "cloudflare": {
+    "worker": "berth-control",
+    "endpoint": "https://berth-control.delealufejoel.workers.dev",
+    "healthz_http_status": 200,
+    "deployment_id": "753e2157-966f-4e78-b9ac-2d9389ada4f9",
+    "version_id": "cebcbda8-2cef-446b-a9a7-696e27dff055",
+    "traffic_percent": 100,
+    "worker_source_sha": "146c73e8012513e88c98e5c9276153d5f524ce43",
+    "source_note": "The later 14d5015 commit only changes the web stylesheet, browser diagnostics, browser evidence and screenshots; it does not change Worker source.",
+    "d1": {
+      "name": "berth-control",
+      "id": "f8db61c6-8eb3-4de9-805b-7a133db358c2",
+      "latest_migration": "0011_portable_receipt_keys.sql",
+      "receipt_signing_keys_table": "verified"
+    },
+    "queues": {
+      "primary": "berth-executions",
+      "dead_letter": "berth-executions-dead-letter",
+      "primary_consumer_batch_size": 1,
+      "primary_consumer_max_retries": 20,
+      "primary_consumer_max_concurrency": 1
+    },
+    "cron": "NOT_CONFIGURED: Cloudflare rejected the dedicated trigger because all five free account-wide trigger slots are occupied."
+  },
+  "render": {
+    "service": "berth-runner",
+    "service_id": "srv-dcgv95mk1f9s738nm4h0",
+    "plan": "free",
+    "deployment_id": "dep-dch3iuqvcj2c739pi360",
+    "deployment_state": "live",
+    "source_sha": "146c73e8012513e88c98e5c9276153d5f524ce43",
+    "healthz_http_status": 200,
+    "healthz_sdk_version": "0.1.27",
+    "unauthenticated_internal_plan_http_status": 401,
+    "source_note": "The later 14d5015 commit does not change runner source. The authenticated planning and execution endpoints were not exercised on hosted production."
+  },
+  "cortensor_grant_ledger": {
+    "cumulative_attempt_limit": 30,
+    "cumulative_token_limit": 50000,
+    "attempts": 5,
+    "reserved_tokens": 46122,
+    "conservatively_accounted_tokens": 42142,
+    "unknown_attempts": 4,
+    "active_reservations": 0,
+    "live_model_workflows_completed": 0
+  },
+  "limitations": [
+    "No further live inference was attempted because four OpenMinion attempts remain unknown and the conservative remaining bound cannot safely fit another meaningful workflow.",
+    "The public browser verifies the no-key showcase, not authenticated private production workflows.",
+    "Hosted recurring execution and Cron recovery remain unverified.",
+    "Cloudflare Worker and Render source revisions are 146c73e; their source files are unchanged by 14d5015."
+  ],
+  "browser_evidence": "browser-showcase-14d5015.json"
+}
