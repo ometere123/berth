@@ -1,0 +1,19 @@
+{
+  "evidence_class": "LOCAL_CONTROLLED_FIXTURE",
+  "observed_at_utc": "2026-12-16T10:07:00Z",
+  "runtime_source_commit": "2cfdf6c232185eaf58af2d282cb56e284ec2a852",
+  "test_source": "apps/runner/tests/test_transport_guard.py::test_owner_observed_81_8_second_completion_fits_provider_timeout",
+  "result": "PASS",
+  "assertions": {
+    "simulated_provider_completion_latency_ms": 81800,
+    "provider_timeout_seconds_forwarded": 120,
+    "settlement_state": "SUCCEEDED",
+    "fixture_total_tokens": 2839
+  },
+  "interpretation": "Controlled monotonic-clock and provider-response fixture verifies that the longest owner-observed successful provider latency is below the deployed transport cap and that request telemetry is settled on the success path.",
+  "limitations": [
+    "No Cortensor request was sent; latency and token count are fixture values.",
+    "The test does not map the owner-observed Portal requests to historical D1 attempts.",
+    "A provider success still does not prove completion of an OpenMinion workflow."
+  ]
+}

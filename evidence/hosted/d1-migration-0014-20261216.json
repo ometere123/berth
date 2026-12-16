@@ -1,0 +1,35 @@
+{
+  "evidence_class": "HOSTED_DEPLOYMENT_OBSERVATION",
+  "observed_at": "2026-12-16T09:26:23Z",
+  "system": "Cloudflare D1",
+  "database": "berth-control",
+  "migration": "apps/control-plane/migrations/0014_attempt_transport_telemetry.sql",
+  "migration_sha256": "04773c2ac0d5f040216e4b1cb831838c2d3481c47fcf9e9906280362df090755",
+  "operation": "Additive SQL migration applied through authenticated Cloudflare D1 query API",
+  "worker_deployment": {
+    "source_commit": "2cfdf6c232185eaf58af2d282cb56e284ec2a852",
+    "deployment_id": "3a68c5bd-6d32-473d-bd68-d28d3fff736b",
+    "version_id": "7c9c901b-c022-402d-b1ee-85d9d0c801ba",
+    "deployed_at": "2026-12-16T09:28:58.856Z",
+    "health_check": "GET /healthz returned 200"
+  },
+  "verification": {
+    "columns": [
+      "provider_request_id",
+      "actual_model",
+      "provider_latency_ms",
+      "settlement_source"
+    ],
+    "provider_request_id_index": "verification_attempts_provider_request_id",
+    "attempt_count_after_migration": 5,
+    "unknown_attempt_count_after_migration": 4,
+    "conservatively_accounted_tokens_after_migration": 42142,
+    "historical_attempt_rows_changed": false,
+    "settlement_holds_released": false,
+    "latest_verified_cron_tick": "2026-12-16 09:49:05 UTC"
+  },
+  "limitations": [
+    "The Worker release is deployed and its health endpoint is reachable, but this does not establish successful authenticated workflow execution.",
+    "D1 schema metadata does not establish a successful model-backed OpenMinion workflow."
+  ]
+}

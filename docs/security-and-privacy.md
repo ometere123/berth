@@ -6,7 +6,7 @@ The current deployment is an owner-only workspace, not a multi-tenant or multi-u
 
 ## Inference and spending
 
-The Worker D1 ledger is the authoritative hard limit for the cumulative owner-authorized 30-attempt/50,000-token grant. A conservative UTF-8 serialized request-size upper bound plus output limit is reserved before every SDK inference. Each attempt is uniquely identified; retries reserve separately. Unknown outcomes hold their ceiling. The user-visible model allowlist is `oss-20b` and `qwen`. OpenAI fallback and all paid inference are disabled; Gemma4 remains unavailable pending coordination approval.
+The Worker D1 ledger is the authoritative hard limit for the cumulative owner-authorized 30-attempt/100,000-token grant. A conservative UTF-8 serialized request-size upper bound plus output limit is reserved before every SDK inference. Each attempt is uniquely identified; retries reserve separately. Unknown outcomes hold their ceiling. The user-visible model allowlist is `oss-20b` and `qwen`. OpenAI fallback and all paid inference are disabled; Gemma4 remains unavailable pending coordination approval.
 
 The initial grant is an owner authorization ceiling, not a provider quota. Provider request thresholds shown in Portal were recorded rollout counters and are not represented as provider-enforced limits. Only use live inference when the current D1 ledger and provider account state leave adequate headroom.
 

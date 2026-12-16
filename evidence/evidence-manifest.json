@@ -117,6 +117,11 @@
       "evidence_class": "HOSTED_PUBLIC_SHOWCASE_SYNTHETIC_FIXTURE"
     },
     {
+      "path": "evidence/hosted/async-timeout-deployment-20261216.json",
+      "sha256": "ea86521f0019eeb72cc05155bd9b33a53d4fb8af6e4fe43f30b4e12d6db1db6f",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/browser-showcase-14d5015.json",
       "sha256": "3dac909010ef3c59796c7420aabf11efc4dfe805b43ab0aa77b43eee55cc2924",
       "evidence_class": "HOSTED_OBSERVATION"
@@ -134,6 +139,11 @@
     {
       "path": "evidence/hosted/d1-migration-0011-20261216.json",
       "sha256": "30ee496d68ae8d3e176fd2e84baab8d397384498b61d3d1aebb25282237b59cf",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
+      "path": "evidence/hosted/d1-migration-0014-20261216.json",
+      "sha256": "e7c1cdcbfd86918b54a1d1b28fd0766ce0ea2120b291866b84c795da80949f82",
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
@@ -219,6 +229,11 @@
     {
       "path": "evidence/local/runtime-install.log",
       "sha256": "2774d4dda0c450e5b9b7559643e0af907ecc54a6aeb60acf7844b8390e749a85",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/timeout-latency-fixture-20261216.json",
+      "sha256": "b8a972cf6051fd8da9d402c59738f260e87025c84421dbe6c662b0fd4487ae85",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {

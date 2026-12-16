@@ -1,0 +1,63 @@
+{
+  "evidence_class": "HOSTED_DEPLOYMENT_OBSERVATION",
+  "observed_at": "2026-12-16T09:51:11Z",
+  "source_commit": "2cfdf6c232185eaf58af2d282cb56e284ec2a852",
+  "repository": "https://github.com/ometere123/berth",
+  "deployments": {
+    "cloudflare_worker": {
+      "name": "berth-control",
+      "url": "https://berth-control.delealufejoel.workers.dev",
+      "deployment_id": "3a68c5bd-6d32-473d-bd68-d28d3fff736b",
+      "version_id": "7c9c901b-c022-402d-b1ee-85d9d0c801ba",
+      "deployed_at": "2026-12-16T09:28:58.856Z",
+      "health_status": 200,
+      "queue_binding": "berth-executions",
+      "d1": "berth-control",
+      "cron": "* * * * *",
+      "latest_verified_cron_tick_utc": "2026-12-16 09:49:05"
+    },
+    "render_runner": {
+      "name": "berth-runner",
+      "url": "https://berth-runner.onrender.com",
+      "deploy_id": "dep-dch5m8cs728c73c0ch70",
+      "commit": "2cfdf6c232185eaf58af2d282cb56e284ec2a852",
+      "status": "live",
+      "health_status": 200,
+      "sdk_version": "0.1.27",
+      "plan": "free"
+    },
+    "vercel_frontend": {
+      "project": "berth-console",
+      "url": "https://berth-console-eight.vercel.app",
+      "deployment_id": "dpl_CSpksGRmvohrDEmDoygT7pe6Zm5C",
+      "commit": "2cfdf6c232185eaf58af2d282cb56e284ec2a852",
+      "status": "READY",
+      "public_get_status": 200
+    }
+  },
+  "anonymous_access_check": {
+    "request": "POST /api/v1/workflows/docs-assistance without a session",
+    "status": 401,
+    "response": "authentication required",
+    "inference_dispatched": false
+  },
+  "timeout_policy_seconds": {
+    "provider_request": 120,
+    "openminion_turn": 300,
+    "worker_to_runner": 420,
+    "fenced_job_lease": 480
+  },
+  "inference_evidence": {
+    "live_openminion_workflow_verified": false,
+    "reason": "No authenticated BERTH owner session was available in the execution environment.",
+    "historical_unknown_attempts_released": false,
+    "historical_unknown_attempt_count": 4,
+    "historical_unknown_reserved_tokens": 42026,
+    "portal_successes_prove_workflow_completion": false
+  },
+  "limitations": [
+    "Health endpoints establish availability only, not authenticated job execution.",
+    "Portal request logs are owner-observed and do not map the historical successful requests to D1 attempt identifiers.",
+    "The 202 response and typed OpenMinion workflow have been verified in the local fixture E2E, not in production."
+  ]
+}

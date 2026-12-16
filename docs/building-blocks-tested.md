@@ -2,34 +2,34 @@
 
 ## OpenMinion 0.1.27
 
-The fixture suite instantiates the pinned SDK's typed `Agent`, Pydantic output models, registered read-only `@tool`, per-job session ID, and provider adapters. It exercises text-based tool fallback, multiple model requests per tool turn, request reservations, response parsing, and typed output under controlled responses. These tests make no provider request.
+The controlled suite instantiates the pinned SDK's typed `Agent`, Pydantic outputs, registered read-only `@tool`, per-job session ID, and OpenAI-compatible text adapter targeting Cortensor's documented endpoint. It exercises text-based tool fallback, multi-request tool turns, actual SDK response parsing, per-attempt D1 reservations and settlement, and typed output. These tests use controlled provider fixtures and send no live model requests.
 
-The Portal compatibility profile does not use native function calling. The typed tool workflow may therefore need a tool-selection completion followed by a final-answer completion. BERTH checks provider usage and actual model identity from the response. Missing or malformed usage, unknown timeout, unacknowledged settlement, 429, authentication failure, and unsupported model/endpoint halt the run. Redirect following is disabled before dispatch.
+The Portal compatibility profile does not establish native function calling. BERTH uses OpenMinion's text tool envelope and validates returned citations against its reviewed local corpus. Missing or malformed provider usage, unknown timeout, unacknowledged settlement, 429, authentication failure, unsupported model/endpoint, and redirects fail closed. Each provider-generated completion passes through the reservation boundary.
 
-OpenMinion's pinned runtime retry setting does not configure the separate LLMCTL completion loop. BERTH now installs an explicit `llmctl.yaml` in the ephemeral runtime home with a single bounded retry and no raw-provider logging. A controlled `Agent.run` fixture returning HTTP 503 generated two completion requests; both were separately reserved and settled. Only a known, acknowledged 502/503/504 can receive one jittered retry. This source/fixture finding is not a reported upstream defect. OpenMinion issue [#888](https://github.com/OpenMinion/openminion/issues/888) already tracks optional retries.
+Retry behavior has two explicit layers. The generated private `llmctl.yaml` sets LLMCTL HTTP retries to zero. The guard may allow a follow-up after a known, acknowledged 502/503/504 only when the pinned Agent emits it; that call requires its own reservation and is bounded by the run and grant caps. Controlled tests cover known-5xx follow-up, timeout/cancellation, quota/auth rejection, missing usage, lost settlement, concurrency, and provider request limits. The text adapter's lack of provider-side idempotency means an unknown outcome is never automatically retried. OpenMinion issue [#888](https://github.com/OpenMinion/openminion/issues/888) already tracks optional Portal retry support; BERTH did not file it as a new defect.
 
-Two earlier production workflows produced four `UNKNOWN` transport rows and no typed output. The provider read timed out without a response; BERTH preserves the 42,026 tokens reserved for those outcomes. The D1 grant extension is additive and immutable: original grant 30 / 50,000 plus an owner-authorized zero-request / 50,000-token extension, for 30 / 100,000 effective. Production D1 evidence is at [`evidence/hosted/grant-extension-20261216.json`](../evidence/hosted/grant-extension-20261216.json). No unknown settlement was fabricated, and no inference was sent during this change set.
+The owner-observed Portal request log records four successful `oss-20b` requests totaling 7,360 provider tokens at 17.1s, 34.2s, 72.4s and 81.8s, plus one failed request. Two successful latencies exceed the previous 45-second BERTH timeout. BERTH now uses a 120-second provider cap, 300-second OpenMinion turn, 420-second Worker-to-runner request, and eight-minute D1 lease. These observations support a timeout-mismatch finding, but do not map the Portal records to D1 attempt IDs or prove a completed OpenMinion workflow.
 
-The SDK's durable memory, skills, tasks, approval flow, and delegation are not all integrated with the production execution path and are not claimed as exercised.
+A new deterministic fixture simulates an 81.8-second successful provider completion, asserts that the pinned adapter receives the 120-second timeout, and verifies the attempt's successful settlement path. It does not send a live request or prove end-to-end SDK completion; details are in [`../evidence/local/timeout-latency-fixture-20261216.json`](../evidence/local/timeout-latency-fixture-20261216.json).
+
+Two earlier production OpenMinion jobs produced four D1 `UNKNOWN` attempts and no typed output. The D1 ledger conservatively holds 42,026 tokens for those four rows; the provider-reported 7,360-token aggregate does not reconcile or release them. The additive grant extension preserves the original 30 / 50,000 grant and adds 50,000 tokens, for 30 attempts / 100,000 cumulative tokens. See [`../evidence/hosted/grant-extension-20261216.json`](../evidence/hosted/grant-extension-20261216.json) and [`../evidence/hosted/d1-migration-0014-20261216.json`](../evidence/hosted/d1-migration-0014-20261216.json).
+
+OpenMinion durable memory, native skills, task lifecycle, approval flow and delegation are not all connected to production execution and are not claimed as exercised.
 
 ## Planning, simulation, schemas, and receipts
 
-- The OR-Tools CP-SAT planner handles finite-horizon integer resource windows, eligibility, priorities, concurrency, and deadlines. An independent deterministic verifier recomputes hard constraints in local tests.
-- Seeded SimPy fixtures cover repeatability, deadlines, failures, retries, and outage windows without provider traffic.
-- Python migration tests apply the D1 schema in local SQLite and check immutable grants, reservations, idempotency, receipt schemas, and workload manifests.
-- Python/TypeScript receipt fixtures verify shared canonical bytes, hashes, signatures, and tampering. This does not establish a production live receipt.
+- OR-Tools CP-SAT fixtures cover finite-horizon integer resource windows, eligibility, priorities, concurrency and deadlines; a separate deterministic verifier recomputes modeled hard constraints.
+- Seeded SimPy fixtures cover repeatability, deadlines, failures, retries and outage windows without provider traffic.
+- Migration tests apply D1 schemas in isolated SQLite and check grants, reservations, idempotency, receipts and workload manifests.
+- Python/TypeScript receipt fixtures verify shared canonical bytes, hashes, signatures and tampering. This does not establish a production live receipt.
 
-## Current local verification
+## Current verification
 
-- Core suite: 34 passed.
-- Runner suite: 27 passed.
-- Control-plane TypeScript check and Wrangler deployment dry run passed.
-- `pip-audit --strict` reported no known vulnerabilities; control-plane and web `npm audit --audit-level=high` found zero vulnerabilities.
-- Next.js production build passed.
-- Local browser vertical workflow passed through Next.js, local Worker/D1, fixture runner, and signed receipt; its D1 provider ledger had zero attempts.
-- Playwright: 4 passed, 2 isolated local-Worker cases skipped, across Chromium and Firefox. These browser flows use synthetic fixtures and assert no Cortensor request.
-- Exact-commit CI run #18 passed on `f7c99e84913b98e0c1ff39ec13aaba5703234d2a`. The current worktree changes have not yet been committed or run in exact-SHA CI.
+- Exact GitHub Actions run [#20](https://github.com/ometere123/berth/actions/runs/49763472499) passed on source revision `2cfdf6c232185eaf58af2d282cb56e284ec2a852`.
+- The suite ran 43 core/control tests and 29 runner tests; audits, TypeScript checks, Wrangler dry run, Next.js build, and browser E2E passed.
+- Playwright results: 4 passed and 2 skipped by configuration across Chromium and Firefox. The local browser vertical workflow used a fixture runner and produced a signed synthetic receipt with zero inference attempts.
+- Worker, D1, Queue, Cron, Render runner, and Vercel console are deployed at revision `2cfdf6c`. Their availability checks return 200. Anonymous workflow submission returns 401 before it can enqueue work. See [`../evidence/hosted/async-timeout-deployment-20261216.json`](../evidence/hosted/async-timeout-deployment-20261216.json).
 
-## Explicitly unverified
+## Not verified
 
-No successful model-backed OpenMinion result, production measured profile, recurring production execution, or signed live receipt exists. Hosted authenticated planning and schedule recovery, multi-workspace authentication/RBAC, cross-tenant isolation, privacy-preserving demand aggregation, arbitrary acceptance-criteria evaluation, complete property-based security/recovery tests, and the current BERTH Cron trigger remain unverified. See [`ACCEPTANCE_MATRIX.csv`](../ACCEPTANCE_MATRIX.csv), [`STATUS.md`](../STATUS.md), and [`docs/implementation-evidence.md`](implementation-evidence.md).
+No successful authenticated model-backed OpenMinion result, production measured profile, recurring production execution, or signed live receipt exists. Hosted authentication, tenant RBAC, cross-tenant isolation, demand aggregation across distinct workspaces, arbitrary acceptance-criteria evaluation, comprehensive property-based security and recovery tests, and official submission remain incomplete. See [`../ACCEPTANCE_MATRIX.csv`](../ACCEPTANCE_MATRIX.csv), [`../STATUS.md`](../STATUS.md), and [`implementation-evidence.md`](implementation-evidence.md).

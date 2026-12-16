@@ -115,6 +115,22 @@ class TransportGuardTests(unittest.TestCase):
         attempts = agent._RUN_CONTEXT.get()['provider_attempts']
         self.assertEqual(attempts[0]['provider_request_id'], 'gw-fixture-123')
 
+    def test_owner_observed_81_8_second_completion_fits_provider_timeout(self):
+        """The longest owner-observed successful call is below the deployed cap."""
+        timeout_values = []
+        def provider(**kw):
+            timeout_values.append(kw['timeout_seconds'])
+            return {'usage': {'total_tokens': 2839}, 'model': 'oss-20b'}
+        call, kwargs = self.guarded(original=provider)
+        with patch.object(agent.time, 'monotonic', side_effect=[10.0, 91.8]):
+            response = call(**kwargs)
+        self.assertEqual(response['usage']['total_tokens'], 2839)
+        self.assertEqual(timeout_values, [120])
+        settlement = [body for url, body in FakeClient.events if url.endswith('/internal/settle')][0]
+        self.assertEqual(settlement['state'], 'SUCCEEDED')
+        self.assertEqual(settlement['actual_tokens'], 2839)
+        self.assertEqual(settlement['provider_latency_ms'], 81800)
+
     def test_provider_request_limit_stops_before_an_unreserved_send(self):
         sent = []
         call, kwargs = self.guarded(original=lambda **kw: sent.append(True))
@@ -318,9 +334,11 @@ class TransportGuardTests(unittest.TestCase):
         import openminion.modules.llm.providers.openai.adapter as sdk_adapter
         answers = []
         wire_urls = []
+        transport_timeouts = []
         def provider(**kwargs):
             answers.append(kwargs['payload'])
             wire_urls.append(kwargs['url'])
+            transport_timeouts.append(kwargs.get('timeout_seconds'))
             payload = kwargs['payload']
             message = {'role': 'assistant', 'content': json.dumps({'tool_calls': [{'name': 'lookup_berth_reference', 'arguments': {'question': 'capacity planning evidence'}}]})} if len(answers) == 1 else {'role': 'assistant', 'content': '{"answer":"A BERTH plan is conditional on measured or declared inputs and does not reserve provider capacity.","citations":["berth:planning:v1"],"caveats":[]}'}
             return {'model': 'oss-20b', 'choices': [{'message': message}], 'usage': {'total_tokens': 73}}
@@ -337,6 +355,7 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual(len(answers), len(reservations))
         self.assertEqual(len(answers), len(settlements))
         self.assertTrue(all(url == 'https://api.cortensor.app/v1/chat/completions' for url in wire_urls))
+        self.assertEqual(transport_timeouts, [120, 120])
         payload_bytes = [len(json.dumps(payload, ensure_ascii=False, separators=(',', ':')).encode()) for payload in answers]
         self.assertTrue(all(payload['max_tokens'] == 192 for payload in answers))
         self.assertLessEqual(max(payload_bytes), 12000)
