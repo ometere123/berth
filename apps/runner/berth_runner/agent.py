@@ -23,6 +23,7 @@ from urllib.parse import urlparse
 import httpx
 from pydantic import BaseModel, Field
 from openminion import APIRuntime, Agent, tool
+from .acceptance import evaluate_acceptance_criteria, validate_acceptance_criteria
 
 
 REFERENCES = {
@@ -528,9 +529,22 @@ def run_workload(
     if adapter_id not in WORKLOADS:
         raise ValueError("Workload adapter is not executable")
     output_type, pack_instruction, source_key = WORKLOADS[adapter_id]
-    criteria = acceptance_criteria or ["Return the typed workload schema", "Cite a valid reviewed source ID"]
+    default_criteria = {
+        "docs-assistance": ["citation:valid", "field:answer:present"],
+        "release-brief": [
+            "citation:berth:release:v1",
+            "field:compatibility_verdict:one_of:SUPPORTED|CONDITIONAL|INCOMPATIBLE|UNKNOWN",
+        ],
+        "incident-intake": [
+            "citation:berth:incident:v1",
+            "array:recommended_investigation:nonempty",
+            "no-side-effects",
+        ],
+    }
+    criteria = acceptance_criteria or default_criteria[adapter_id]
     if len(criteria) > 10 or any(not isinstance(x, str) or not x.strip() or len(x) > 240 for x in criteria):
         raise ValueError("Invalid acceptance criteria")
+    validate_acceptance_criteria(adapter_id, criteria)
     if len(question) > 1600 or len(workload_intent) > 3000:
         raise ValueError("Workload input is too long")
 
@@ -604,6 +618,16 @@ def run_workload(
             {"check": "bundled_source_citation", "outcome": "PASS"},
             {"check": "citation_is_in_reviewed_corpus", "outcome": "PASS"},
         ]
+        criteria_checks = evaluate_acceptance_criteria(
+            adapter_id,
+            criteria,
+            output.model_dump(),
+            registered_tools=("lookup_berth_reference",),
+        )
+        checks.extend(
+            {"check": item["check_id"], "criterion": item["criterion"], "outcome": item["outcome"]}
+            for item in criteria_checks
+        )
         reported_models = run_context["reported_models"]
         actual_model = reported_models[0] if reported_models and all(isinstance(x, str) and x for x in reported_models) and len(set(reported_models)) == 1 else None
         return {
@@ -623,6 +647,7 @@ def run_workload(
             "metadata": result.metadata,
             "provider_attempts": run_context["provider_attempts"],
             "quality_checks": checks,
+            "acceptance_criteria_checks": criteria_checks,
         }
     finally:
         _RUN_CONTEXT.reset(context)

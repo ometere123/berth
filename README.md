@@ -4,6 +4,7 @@
 
 ## Product paths
 
+- **Live console:** [`https://berth-console-eight.vercel.app`](https://berth-console-eight.vercel.app). Private actions require the owner workspace session.
 - **Private console:** workload studio, bounded execution, observed profiles, CP-SAT planning, seeded simulation, durable schedules, provider limits, capacity contracts, evidence, and operations.
 - **Public showcase:** [`/showcase`](/showcase) uses explicitly synthetic fixtures. It has no provider credentials and cannot run private inference.
 - **Runner:** FastAPI, OpenMinion 0.1.27, OR-Tools, and SimPy on Render. A guarded OpenMinion HTTP adapter reserves every model request through the Worker before sending it to the Cortensor OpenAI-compatible text endpoint.
@@ -32,7 +33,7 @@ Three versioned workload adapters are included:
 2. **Release compatibility briefing** returns typed compatibility verdicts, blockers, unknowns, and citations.
 3. **Incident intake** structures reported facts and missing evidence. It cannot execute remediation.
 
-All packs use OpenMinion typed outputs and read-only, local reference tools. Arbitrary URLs and user-controlled tools are not fetched or executed. Quality checks verify the output schema and source IDs. Provider model identity is reported as unknown unless the response states it.
+All packs use OpenMinion typed outputs and read-only, local reference tools. Arbitrary URLs and user-controlled tools are not fetched or executed. Each workload criterion is a supported deterministic check over the typed result, such as a required phrase, exact citation, field value, or nonempty investigation list. Unsupported criteria are rejected before inference, and every submitted criterion must pass for a job to be marked successful. These checks do not establish semantic truth; see [workload acceptance criteria](docs/workload-criteria.md). Provider model identity is reported as unknown unless the response states it.
 
 ## Run checks locally
 
@@ -110,7 +111,7 @@ See [receipt verification](docs/receipt-verification.md) for the trust-store for
 
 ## Evidence and limits
 
-The live usage ledger accounts for each reserved Cortensor SDK transport request and holds unknown outcomes conservatively. The owner authorized one cumulative test grant of 30 attempts and 50,000 tokens. The latest verified D1 read showed 5 attempts and 42,142 conservatively accounted tokens: one successful 116-token direct HTTP smoke and four SDK attempts with unknown outcomes. The unknown reservations are not a measurement of provider consumption. The nominal test-grant remainder was at most 25 attempts and 7,858 tokens at that read, before unseen reservations or provider usage; no further live request should be made unless its full conservative bound fits the current durable grant and provider entitlement. The provider dashboard’s recorded request counters are not confirmed provider-enforced limits, and its dated Free Plan snapshot is not continuously refreshed telemetry.
+The live usage ledger accounts for each reserved Cortensor SDK transport request and holds unknown outcomes conservatively. The owner authorized one cumulative free-plan test grant of 30 attempts and 100,000 conservative tokens. The latest verified D1 read showed 5 attempts and 42,142 conservatively accounted tokens: one successful 116-token direct HTTP smoke and four SDK attempts with unknown outcomes. Those four reservations total 42,026 tokens and are not provider-reported usage. The nominal grant remainder at that D1 read was at most 25 attempts and 57,858 tokens; provider headroom must also be checked against fresh owner-observed Portal evidence before inference. The owner-reported Portal records four successful `oss-20b` requests totaling 7,360 tokens and one failed request; none is individually matched to those D1 rows. Recorded request counters are not confirmed provider-enforced limits, and the dated Free Plan snapshot is not continuously refreshed telemetry.
 
 See [the acceptance matrix](ACCEPTANCE_MATRIX.csv), [implementation evidence](docs/implementation-evidence.md), [Cortensor observations](docs/cortensor-observations.md), [Building Blocks Tested](docs/building-blocks-tested.md), and [What We Learned](docs/what-we-learned.md) for mode-separated, reproducible results.
 

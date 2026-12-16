@@ -10,9 +10,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "apps" / "runner"))
 
 from berth.planner import Job, Problem, Window, plan
 from berth.simulation import simulate
+from berth_runner.acceptance import evaluate_acceptance_criteria
 
 
 TOKEN = os.environ["BERTH_RUNNER_TOKEN"]
@@ -45,23 +47,32 @@ class Handler(BaseHTTPRequestHandler):
         with EVENTS.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps({"path": self.path, "job_id": body.get("job_id")}) + "\n")
         if self.path == "/internal/execute":
+            output = {
+                "answer": "Fixture result; no provider request or inference occurred.",
+                "citations": ["berth:planning:v1"],
+                "caveats": ["Synthetic integration evidence only."],
+                "unknowns": [],
+            }
+            criteria_checks = evaluate_acceptance_criteria(
+                body.get("adapter_id", "docs-assistance"),
+                body.get("acceptance_criteria", []),
+                output,
+                registered_tools=("lookup_berth_reference",),
+            )
             return self.send_json({
                 "mode": "FIXTURE",
                 "provider": "TEST_FIXTURE",
                 "configured_model": body.get("model", "FIXTURE"),
                 "actual_model": None,
                 "sdk_version": "0.1.27",
-                "output": {
-                    "answer": "Fixture result; no provider request or inference occurred.",
-                    "citations": ["berth:planning:v1"],
-                    "caveats": ["Synthetic integration evidence only."],
-                    "unknowns": [],
-                },
+                "output": output,
                 "quality_checks": [
                     {"check": "typed_output", "outcome": "PASS"},
                     {"check": "bundled_source_citation", "outcome": "PASS"},
                     {"check": "citation_is_in_reviewed_corpus", "outcome": "PASS"},
+                    *[{"check": item["check_id"], "criterion": item["criterion"], "outcome": item["outcome"]} for item in criteria_checks],
                 ],
+                "acceptance_criteria_checks": criteria_checks,
             })
         if self.path == "/internal/plan":
             problem = Problem(

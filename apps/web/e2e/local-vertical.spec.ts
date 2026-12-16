@@ -24,6 +24,15 @@ test('browser → Next BFF → local Worker/D1 → fixture runner → signed rec
   await page.getByRole('button', { name: 'Workloads', exact: true }).click();
   const title = `Browser local fixture ${Date.now()}`;
   await page.getByLabel('Workload name').fill(title);
+  const acceptanceField = page.getByLabel('Acceptance criteria · one per line');
+  const validCriteria = await acceptanceField.inputValue();
+  await acceptanceField.fill('make the answer excellent');
+  const rejectedCriteriaResponse = page.waitForResponse((response) => response.url().endsWith('/api/berth/api/v1/workloads') && response.request().method() === 'POST');
+  await page.getByRole('button', { name: /Save workload/ }).click();
+  const rejectedCriteria = await rejectedCriteriaResponse;
+  expect(rejectedCriteria.status()).toBe(422);
+  expect((await rejectedCriteria.json()).error).toContain('unsupported acceptance criterion');
+  await acceptanceField.fill(validCriteria);
   const saveResponse = page.waitForResponse((response) => response.url().endsWith('/api/berth/api/v1/workloads') && response.request().method() === 'POST');
   await page.getByRole('button', { name: /Save workload/ }).click();
   const saved = await (await saveResponse).json();
@@ -150,6 +159,12 @@ test('browser → Next BFF → local Worker/D1 → fixture runner → signed rec
     verified_at: new Date().toISOString(),
     workflow: 'browser → Next.js BFF → local Cloudflare Worker/D1 → fixture runner',
     provider_requests: providerRequests,
+    acceptance_criteria_validation: {
+      unsupported_criterion_status: rejectedCriteria.status(),
+      unsupported_criterion_rejected_before_inference: providerRequests === 0,
+      valid_deterministic_criteria_saved: true,
+      fixture_runner_evaluates_each_criterion: true,
+    },
     provider_attempts: usage.data.usage.attempts,
     accounted_tokens: usage.data.usage.accounted_tokens,
     workload_id: workloadId,
