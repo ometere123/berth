@@ -1,0 +1,73 @@
+from fastapi import FastAPI, Header, HTTPException
+from pydantic import BaseModel, Field, ConfigDict
+from .agent import run_workload
+from berth.planner import Problem, Job, Window, plan
+from berth.simulation import simulate
+import os
+
+app=FastAPI(title='BERTH bounded runner',version='0.1.0',docs_url=None,redoc_url=None)
+class WorkloadRequest(BaseModel):
+ model_config=ConfigDict(extra='forbid',strict=True)
+ job_id:str=Field(min_length=1,max_length=120)
+ workload_id:str=Field(min_length=1,max_length=120)
+ adapter_id:str=Field(default='docs-assistance',pattern='^(docs-assistance|release-brief|incident-intake)$')
+ question:str=Field(min_length=8,max_length=1600)
+ model:str=Field(pattern='^(oss-20b|qwen)$')
+ workload_intent:str=Field(min_length=10,max_length=3000)
+ acceptance_criteria:list[str]=Field(min_length=1,max_length=10)
+class JobInput(BaseModel):
+ model_config=ConfigDict(extra='forbid',strict=True)
+ id:str
+ release:int
+ deadline:int
+ duration:int
+ resources:dict[str,int]
+ priority:int=1
+ eligible:bool=True
+class WindowInput(BaseModel):
+ model_config=ConfigDict(extra='forbid',strict=True)
+ dimension:str
+ start:int
+ end:int
+ cap:int
+ used:int=0
+class PlanInput(BaseModel):
+ model_config=ConfigDict(extra='forbid',strict=True)
+ horizon:int
+ concurrency:int
+ jobs:list[JobInput]=Field(max_length=100)
+ windows:list[WindowInput]=Field(max_length=1000)
+class SimInput(BaseModel):
+ model_config=ConfigDict(extra='forbid',strict=True)
+ arrivals:list[int]=Field(max_length=10000)
+ servers:int=Field(ge=1,le=100)
+ duration:int=Field(ge=1,le=100000)
+ deadline:int=Field(ge=1,le=100000)
+ seed:int=Field(ge=0,le=2147483647)
+ failure_probability:float=Field(ge=0,le=1)
+ retry_limit:int=Field(ge=0,le=10)
+ backoff:int=Field(default=1,ge=0,le=100000)
+ outage:list[list[int]]=Field(default_factory=list,max_length=100)
+@app.get('/healthz')
+def health():return {'ok':True,'service':'berth-runner','sdk':'0.1.27'}
+def require(token):
+ if not os.environ.get('BERTH_RUNNER_TOKEN') or token!=f"Bearer {os.environ['BERTH_RUNNER_TOKEN']}":raise HTTPException(401,'unauthorized')
+@app.post('/internal/execute')
+def execute(body:WorkloadRequest,authorization:str|None=Header(default=None)):
+ require(authorization)
+ try:return run_workload(body.adapter_id,body.question,body.model,body.job_id,body.workload_id,body.workload_intent,body.acceptance_criteria)
+ except Exception as e:raise HTTPException(502,'OpenMinion execution failed: '+type(e).__name__)
+@app.post('/internal/plan')
+def make_plan(body:PlanInput,authorization:str|None=Header(default=None)):
+ require(authorization)
+ p=Problem(body.horizon,body.concurrency,tuple(Job(**j.model_dump()) for j in body.jobs),tuple(Window(**w.model_dump()) for w in body.windows))
+ return plan(p)
+@app.post('/internal/simulate')
+def run_simulation(body:SimInput,authorization:str|None=Header(default=None)):
+ require(authorization)
+ try:
+  values=body.model_dump()
+  if any(len(x)!=2 for x in values['outage']):raise ValueError('outage intervals must be start/end pairs')
+  values['outage']=[tuple(x) for x in values['outage']]
+  return simulate(**values)
+ except ValueError as e:raise HTTPException(422,str(e))

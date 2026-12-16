@@ -1,0 +1,12 @@
+{
+  "name": "berth-control-plane",
+  "private": true,
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261214.1",
+    "typescript": "5.8.3",
+    "wrangler": "^4.173.1"
+  }
+}
