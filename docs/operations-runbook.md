@@ -5,7 +5,7 @@
 1. Open the private BERTH console and authenticate.
 2. Refresh usage and provider snapshot age. A stale Portal snapshot must remain visibly stale; it must not be treated as current remaining provider quota.
 3. Open Operations and check the Worker health endpoint and the authenticated runner health check. A cold Render response can be `UNKNOWN_COLD_START_OR_NETWORK`; retry the health check, not an inference request.
-4. Check D1 job states, outstanding reservations, unknown outcomes, queue lag, and the latest Cron events. Do not rerun an unknown job until its provider outcome is reconciled.
+4. Check D1 job states, outstanding reservations, unknown outcomes, queue lag, and the most recent scheduler events. This Cloudflare account currently has no BERTH Cron trigger because its free plan is at the account-wide five-trigger cap; a stored recurrence will not run automatically until that capacity is available.
 5. Verify the D1 grant ledger against the cumulative owner authorization before initiating additional tests.
 
 ## When inference is denied
@@ -20,7 +20,7 @@
 
 - Worker source/config: `apps/control-plane/src/index.ts`, migrations, and `wrangler.toml`.
 - D1 is authoritative; apply only forward, additive migrations after checking existing schema and recording the migration result. This repository does not yet implement automatic D1 backup/restore verification.
-- Queue consumer batch size is one. Cron scans a bounded number of due schedules each tick. Avoid manual duplicate queue insertion.
+- Queue consumer batch size is one. The Worker scheduled handler scans a bounded number of due schedules per tick, but no hosted Cron trigger is configured. Do not claim or rely on automatic recurrence. The free-tier limit is documented in `BLOCKERS.md`; avoid paid Cron workarounds and manual duplicate queue insertion.
 - Render filesystem is ephemeral; do not use it as a system of record. Deploy from the `work` branch using the repository's Python 3.12.14 pin, `apps/runner/requirements.lock`, and the native Python start command.
 - Vercel builds from `apps/web`. The BFF is the only browser route to the Worker.
 - Resource deployment and status evidence should record project/service IDs, deployment IDs, source commit, and exact health response.

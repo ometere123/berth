@@ -14,6 +14,8 @@ The typed OpenMinion docs workload reached a registered tool turn and issued fou
 
 The adapter helper is a shared interception point used by both configured OpenMinion adapters. This has been tested against the pinned SDK, but internal SDK behavior may change after dependency upgrades; re-run the transport contract tests before changing the pinned version.
 
-## Live findings
+## Live SDK finding
 
-Add only findings observed from a real OpenMinion workload and its verified D1 receipt. Report model alias separately from provider-reported model identity, describe incomplete token telemetry as unknown, and include attempt count and latency sample size. Never infer a benchmark or provider bug from a single smoke request.
+The first production `docs-assistance` run used OpenMinion 0.1.27 with configured alias `oss-20b`. It generated two separately reserved requests, both timed out at the configured 20-second read limit, and ended `UNKNOWN_OUTCOME` without a typed answer or signed receipt. D1 retained reservations of 8,423 and 12,342 tokens, so the BERTH ledger moved from 1 attempt / 116 accounted tokens to 3 attempts / 20,881 accounted tokens. These figures are conservative BERTH reservations, not Cortensor-reported consumption. Per-request response usage and provider request IDs were unavailable; the SDK run and gateway request identifiers are preserved in [`evidence/live/openminion-timeout-001.json`](../evidence/live/openminion-timeout-001.json).
+
+The independent smoke took 18.94 seconds, leaving too little margin under the 20-second SDK timeout. Source settings now allow 45 seconds per provider request and 110 seconds for the agent turn, still within the 120-second Worker and 130-second web proxy bounds. A fresh Render deploy and successful model-backed workflow are still required to verify this adjustment. One failed workflow is not a reliability estimate or provider bug report.

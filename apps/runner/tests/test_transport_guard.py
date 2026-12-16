@@ -28,6 +28,17 @@ class FakeClient:
 
 
 class TransportGuardTests(unittest.TestCase):
+    def test_openminion_timeouts_fit_bounded_hosted_execution_chain(self):
+        from pathlib import Path
+
+        config = json.loads((Path(__file__).parents[1] / 'openminion.json').read_text())
+        connection = config['agents']['berth_docs']['model_connections']['cortensor-portal']
+        self.assertEqual(connection['provider_config_overrides']['timeout_seconds'], 45)
+        self.assertEqual(config['providers']['openai']['timeout_seconds'], 45)
+        self.assertEqual(config['gateway']['api_turn_timeout_seconds'], 110)
+        self.assertEqual(config['runtime']['chat_turn_timeout_seconds'], 110.0)
+        self.assertEqual(config['runtime']['provider_retry_max_attempts'], 2)
+
     def setUp(self):
         self.openai_original = openai_adapter._http_json_post
         self.cortensor_original = cortensor_adapter._http_json_post
@@ -147,6 +158,33 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual(result['output']['citations'], ['berth:planning:v1'])
         self.assertTrue(all(x['state'] == 'SUCCEEDED' for x in settlements))
         self.assertLessEqual(sum(x['reserve_tokens'] for x in reservations), 32000)
+
+    def test_docs_pack_accepts_the_reviewed_source_selected_for_the_question(self):
+        import tempfile
+
+        question = 'What happens when a request times out after the provider may have accepted it?'
+        wire_calls = []
+
+        def provider(**kwargs):
+            wire_calls.append(kwargs['payload'])
+            if len(wire_calls) == 1:
+                message = {'role': 'assistant', 'content': None, 'tool_calls': [{'id': 'exec-source', 'type': 'function', 'function': {'name': 'lookup_berth_reference', 'arguments': json.dumps({'question': question})}}]}
+            else:
+                message = {'role': 'assistant', 'content': json.dumps({'answer': 'A timeout leaves provider acceptance unknown, so BERTH retains the reservation and does not blindly retry.', 'citations': ['berth:execution:v1'], 'caveats': [], 'unknowns': ['Whether the provider accepted the original request.']})}
+            return {'choices': [{'message': message}], 'usage': {'total_tokens': 84}}
+
+        openai_adapter._http_json_post = provider
+        with tempfile.TemporaryDirectory() as root:
+            os.environ['CORTENSOR_API_KEY'] = 'fixture-only'
+            os.environ['BERTH_OPENMINION_HOME'] = root + '/home'
+            os.environ['BERTH_OPENMINION_DATA'] = root + '/data'
+            result = agent.run_docs(question, 'oss-20b', 'docs-execution-fixture', 'docs-workload-fixture')
+        self.assertEqual(result['output']['citations'], ['berth:execution:v1'])
+        self.assertGreaterEqual(len(wire_calls), 2)
+        reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
+        settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
+        self.assertEqual(len(wire_calls), len(reservations))
+        self.assertEqual(len(wire_calls), len(settlements))
 
     def test_release_and_incident_packs_use_typed_sdk_outputs(self):
         import tempfile

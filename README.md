@@ -17,7 +17,7 @@ Browser ── same-origin BFF ── Cloudflare Worker ── D1 (authoritative
                                       │              ├─ inference reservations
                                       │              ├─ workloads, profiles, jobs, receipts
                                       │              └─ schedules and demand contracts
-                                      ├─ Cloudflare Queue + 15-minute Cron recovery
+                                      ├─ Cloudflare Queue + scheduled recovery handler
                                       └─ authenticated internal HTTP ── Render FastAPI
                                                                        └─ OpenMinion ── Cortensor Portal
 ```
@@ -73,7 +73,7 @@ Required deployment values are documented without values in [`apps/web/.env.exam
 
 ## Evidence and limits
 
-The live usage ledger accounts for every reserved Cortensor SDK transport request and holds unknown outcomes conservatively. The owner authorized one cumulative test grant of 30 attempts and 50,000 tokens. The pre-existing direct HTTP smoke request consumed 1 attempt and 116 tokens. Current balance is read from D1 and may have changed; consult the authenticated console before initiating another run. The provider dashboard’s recorded request counters are recorded telemetry, not confirmed provider-enforced request limits. The dated Free Plan dashboard observation is not continuously refreshed telemetry.
+The live usage ledger accounts for each reserved Cortensor SDK transport request and holds unknown outcomes conservatively. The owner authorized one cumulative test grant of 30 attempts and 50,000 tokens. The D1 ledger last showed 3 attempts and 20,881 conservatively accounted tokens: one successful 116-token direct smoke and two unknown SDK attempts holding 20,765 tokens. Read the authenticated D1 ledger again before any further inference; the unknown reservations are not a measurement of provider consumption. The provider dashboard’s recorded request counters are not confirmed provider-enforced limits, and its dated Free Plan snapshot is not continuously refreshed telemetry.
 
 See [the acceptance matrix](ACCEPTANCE_MATRIX.csv), [implementation evidence](docs/implementation-evidence.md), [Cortensor observations](docs/cortensor-observations.md), [Building Blocks Tested](docs/building-blocks-tested.md), and [What We Learned](docs/what-we-learned.md) for mode-separated, reproducible results.
 

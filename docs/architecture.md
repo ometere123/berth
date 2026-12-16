@@ -28,4 +28,4 @@ The Portal usage snapshot is dated owner-observed account information. It is not
 
 ## Free-tier operating model
 
-The frontend is static/serverless on Vercel, the control plane uses Workers/D1/Queues/Cron, and the runner uses Render's native Python free tier. The runner has no persistent disk or keep-alive traffic. Render cold starts are expected; request timeouts create unknown outcomes and do not silently trigger a second inference request.
+The frontend is static/serverless on Vercel, the control plane uses Workers/D1/Queues and a scheduled handler, and the runner uses Render's native Python free tier. The Cloudflare account has reached its five-trigger free Cron limit, so BERTH's handler is deployed without an active Cron trigger; schedules are persistent but not automatically recurring until this account constraint changes. Do not use paid Cron or change unrelated account triggers as a workaround. The runner has no persistent disk or keep-alive traffic. Render cold starts are expected; request timeouts create unknown outcomes and do not silently repeat a user action.

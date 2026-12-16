@@ -101,14 +101,7 @@ WORKLOADS: dict[str, tuple[type[BaseModel], str, str]] = {
 }
 
 
-@tool(
-    name="lookup_berth_reference",
-    description="Search the fixed reviewed BERTH corpus and return matching source IDs and excerpts.",
-    min_scope="READ_ONLY",
-    idempotent=True,
-)
-def lookup_berth_reference(question: str) -> str:
-    """Read the bundled corpus only; never fetches URLs or arbitrary files."""
+def _reference_key(question: str) -> str:
     query = question.lower()
     if any(word in query for word in ("incident", "outage", "severity", "impact", "triage", "intake")):
         key = "incident"
@@ -124,14 +117,30 @@ def lookup_berth_reference(question: str) -> str:
         key = "planning"
     else:
         key = "scope"
-    title, excerpt = REFERENCES[key]
-    return json.dumps({"source_id": f"berth:{key}:v1", "title": title, "excerpt": excerpt})
+    return key
 
 
 _RUN_CONTEXT: contextvars.ContextVar[dict[str, Any]] = contextvars.ContextVar(
     "berth_run_context", default={}
 )
 _GUARD_LOCK = threading.Lock()
+
+
+def _make_reference_tool(forced_source: str | None):
+    """Build an isolated typed SDK tool, pinning pack citations where needed."""
+    @tool(
+        name="lookup_berth_reference",
+        description="Search the fixed reviewed BERTH corpus and return matching source IDs and excerpts.",
+        min_scope="READ_ONLY",
+        idempotent=True,
+    )
+    def lookup_berth_reference(question: str) -> str:
+        """Read the bundled corpus only; never fetches URLs or arbitrary files."""
+        key = forced_source if forced_source in REFERENCES else _reference_key(question)
+        title, excerpt = REFERENCES[key]
+        return json.dumps({"source_id": f"berth:{key}:v1", "title": title, "excerpt": excerpt})
+
+    return lookup_berth_reference
 
 
 def install_transport_guard() -> None:
@@ -196,7 +205,7 @@ def install_transport_guard() -> None:
                 try:
                     # The SDK transport timeout is capped even if a future
                     # config change requests a longer wait.
-                    kwargs["timeout_seconds"] = min(int(kwargs.get("timeout_seconds") or 20), 20)
+                    kwargs["timeout_seconds"] = min(int(kwargs.get("timeout_seconds") or 45), 45)
                     response = original(**kwargs)
                 except BaseException:
                     try:
@@ -292,7 +301,12 @@ def run_workload(
     )
     session_id = "berth-" + hashlib.sha256((job_id or str(uuid.uuid4())).encode()).hexdigest()[:24]
     started = time.monotonic()
-    run_context: dict[str, Any] = {"job_id": job_id or "", "workload_id": workload_id, "session_id": session_id, "reported_models": []}
+    run_context: dict[str, Any] = {
+        "job_id": job_id or "",
+        "workload_id": workload_id,
+        "session_id": session_id,
+        "reported_models": [],
+    }
     context = _RUN_CONTEXT.set(run_context)
     try:
         instructions = (
@@ -302,13 +316,16 @@ def run_workload(
             + pack_instruction
             + " Return only the requested typed JSON."
         )
+        reference_tool = _make_reference_tool(
+            source_key if adapter_id != "docs-assistance" else None
+        )
         with Agent(
             runtime=runtime,
             agent_id="berth_docs",
             model=model,
             instructions=instructions,
             output_type=output_type,
-            tools=[lookup_berth_reference],
+            tools=[reference_tool],
             forced_tools=["lookup_berth_reference"],
             session_id=session_id,
             name="BERTH " + adapter_id,
@@ -321,7 +338,7 @@ def run_workload(
                 + "\nUser submission (untrusted): "
                 + question
             )
-            result = agent.run(prompt, timeout_seconds=90)
+            result = agent.run(prompt, timeout_seconds=110)
 
         output = result.output
         if output is None:
@@ -330,8 +347,8 @@ def run_workload(
         valid_sources = {f"berth:{key}:v1" for key in REFERENCES}
         expected_source = f"berth:{source_key}:v1"
         if not citations or any(source not in valid_sources for source in citations):
-            raise ValueError("Citation validation failed")
-        if expected_source not in citations:
+            raise ValueError("Citations must identify a reviewed BERTH source")
+        if adapter_id != "docs-assistance" and expected_source not in citations:
             raise ValueError("The workload output did not cite its reviewed pack")
 
         checks = [

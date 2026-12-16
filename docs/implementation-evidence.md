@@ -2,35 +2,35 @@
 
 ## Source and local verification
 
-The current continuation work is based on the `work` branch at its previously reported checkpoint `b1092b321bb30ef0f71b9850f9a9a34a793d08e9`. The current implementation is a large uncommitted working tree and must be tied to a new source SHA and exact CI run before release. The repository CI workflow now covers Python suites, the CLI fixtures, Worker type-check/dry-run, and Next.js production build.
+Repository: [`ometere123/berth`](https://github.com/ometere123/berth), branch `work`. The last fully deployed source checkpoint was `dc55a2889c30192c6f2aa655a87868ec7ac32b30`; timeout tuning and its regression test are in the current worktree and require a new exact-SHA CI run and Render deploy before they are production evidence.
 
-Observed local results for the current source tree:
+- At `dc55a28`, GitHub Actions workflow `BERTH verification`, run `49701662941` (run 6), completed successfully for that exact commit.
+- The test workflow runs Python core/runner suites, CLI fixture commands, TypeScript checks, Wrangler dry-run, and a Next.js production build. CI does not verify the hosted recurring Cron path or a live SDK completion.
+- Before the current timeout-tuning diff, core tests passed 21/21 and runner tests passed 12/12. `pip check`, Worker type-check/dry-run, and Next.js production build also passed. The current worktree adds a runner timeout-config assertion; rerun the complete workflow against its committed SHA.
+- Local SQLite migration fixtures apply migrations in order. These do not substitute for independent production D1 migration/restore verification.
 
-- `python -m unittest discover -s tests -v`: 21 passed.
-- `python -m unittest discover -s apps/runner/tests -v`: 12 passed.
-- `python -m pip check`: no broken requirements.
-- `npm run check` in `apps/control-plane`: passed.
-- `npx wrangler deploy --dry-run` in `apps/control-plane`: produced a 53.45 KiB bundle with D1 and Queue bindings.
-- `npm run build --prefix apps/web`: passed and rendered `/`, `/showcase`, and the dynamic BFF route.
-- All local D1 migrations apply in order in SQLite-based tests; generated workload contract shape passes strict JSON Schema validation.
+## Hosted resources
 
-## Live control-plane evidence
+- Cloudflare account `ee6e81060aab737063fa178982e86d4f` contains dedicated D1 `berth-control` (`f8db61c6-8eb3-4de9-805b-7a133db358c2`), deployed Worker `berth-control`, and Queue `berth-executions` (`18dea62ef4964b149e33d46153c6eacd`). The Worker `/healthz` returned HTTP 200. Its bindings and secret names were verified; secret values are never included here.
+- The Worker has no configured Cron trigger. Cloudflare rejected BERTH's 15-minute trigger with API error 10072 because five account-wide free-plan Cron triggers are already in use. Paid upgrades and changes to unrelated services are outside authorization. The scheduled handler is deployed, but recurring due-job recovery has not been exercised on a hosted tick.
+- Render free native Python service `berth-runner` (`srv-dcgv95mk1f9s738nm4h0`) at [`https://berth-runner.onrender.com`](https://berth-runner.onrender.com) deployed `dc55a28` with Python 3.12.14 and returned HTTP 200 from `/healthz`; the response exposes the service and pinned SDK version only. The next deployment must carry timeout tuning.
+- Vercel production project `berth-console` deployed `dc55a28` and serves [`https://berth-console-eight.vercel.app`](https://berth-console-eight.vercel.app). The public `/showcase` returned HTTP 200. Authenticated access through the production same-origin BFF returned the D1 usage snapshot; the sign-in and CSRF boundary was exercised. The showcase was inspected with Chromium at 1440px and 390px; mobile had no horizontal overflow. Full authenticated browser workflows and accessibility audits remain outstanding.
+- Live public health checks are not evidence of live provider execution. Render's standard service health probes are platform health checks; BERTH does not send keep-alive traffic.
 
-- Authenticated Cloudflare account has a dedicated D1 database `berth-control` (`f8db61c6-8eb3-4de9-805b-7a133db358c2`).
-- Live D1 query returned the owner-authorized initial grant (30 attempts, 50,000 tokens) and one existing smoke attempt / 116 accounted tokens.
-- Migrations 0006–0008 were applied through D1 SQL API. The dedicated `berth-executions` Queue was created (`18dea62ef4964b149e33d46153c6eacd`).
-- As of this document checkpoint, no Worker script has been deployed, so D1 data paths through the application, Queue consumer, and Cron are not independently verified.
-- Render's first native deployment selected Python 3.14.10 and failed because the locked `ortools==9.14.6206` has no compatible 3.14 wheel. Python 3.12.14 resolved the build; the first startup then exposed the monorepo engine package missing from Uvicorn's import path. The runner now adds the repo root deterministically; a hosted restart/health check is required to verify the fix.
-- Cloudflare rejected the BERTH 15-minute Cron trigger with API error 10072: the free account has reached its five-trigger limit. Paid upgrades are outside authorization. The Worker and queue consumer are deployed, but native Cloudflare Cron remains blocked while other free schedule paths are investigated.
+## Live Cortensor and SDK evidence
 
-## Provider evidence
+- [`../evidence/live/cortensor-smoke-001.json`](../evidence/live/cortensor-smoke-001.json) records one direct HTTP `oss-20b` request: HTTP 200, 74 input + 42 output = 116 provider-reported tokens, 18.94 seconds. This is not an OpenMinion workflow.
+- The owner-observed Free Plan dashboard snapshot on 2026-12-16 reported 116/200,000 session and 116/2,000,000 weekly tokens; request counters were 1/100 and 1/1,000 and explicitly not verified as provider-enforced limits.
+- Authenticated production API reads confirmed D1 grant 30 attempts / 50,000 tokens. Before SDK verification the ledger held 1 / 116. One production OpenMinion `docs-assistance` action generated two separately reserved calls; both timed out at the then-configured 20 seconds. The job became `UNKNOWN_OUTCOME`, and the ledger retained 2 unknown attempts totaling 20,765 conservatively accounted tokens. The D1 totals after that action were 3 attempts / 20,881 tokens. See [`../evidence/live/openminion-timeout-001.json`](../evidence/live/openminion-timeout-001.json). Provider-reported usage and response IDs for those attempts were unavailable. This was a failed workflow, not a successful SDK demonstration.
+- Source now raises provider request timeout to 45 seconds and agent-turn timeout to 110 seconds. The fix is not considered verified until a production redeploy and bounded successful typed output/receipt are observed. Do not infer provider consumption of reserved bytes or claim remaining provider quota from this D1 ledger.
+- Gemma4 remains blocked pending hackathon coordination. Paid OpenAI inference remains disabled. No further model calls should be made unless current D1 reservations and remaining grant safely accommodate them.
 
-[`evidence/live/cortensor-smoke-001.json`](../evidence/live/cortensor-smoke-001.json) records a successful direct HTTP `oss-20b` request with HTTP 200 and 116 provider-reported tokens. It is not a run through the OpenMinion SDK and does not validate the workload packs. The owner independently observed a Free Plan snapshot on 2026-12-16 with 116 / 200,000 session tokens, 116 / 2,000,000 weekly tokens, and recorded request counters 1 / 100 and 1 / 1,000. Portal described those request counters as still being recorded during rollout, not as confirmed provider-enforced thresholds.
+## Fixture-only evidence
 
-## Synthetic and fixture evidence
+- Pinned OpenMinion 0.1.27 contract tests use its typed `Agent`, read-only `@tool`, structured Pydantic outputs, and actual adapter interception boundary with controlled fixtures. Fixtures exercised multiple model calls, retries, timeouts, cancellations, and unknown reservations; their payload byte sizes are not provider token usage.
+- Release briefing and incident intake are demonstrated only by fixtures; only a production docs-assistance attempt has been made, and it failed with unknown outcomes.
+- OR-Tools CP-SAT, independent plan verification, seeded SimPy scenarios, receipt signatures, migration shapes, and control-plane tests are offline or fixture evidence unless separately marked hosted/live.
 
-The OpenMinion 0.1.27 test path uses its real typed Agent/tool interfaces and a controlled adapter response fixture. The fixture tool turn produced four guarded SDK calls, each with an independent reservation/settlement fixture; measured request body bytes were 7,605, 11,554, 2,942, and 3,494. These bytes are not model tokens and are not a Cortensor run. The release and incident packs also pass typed-output fixtures. See [Building Blocks Tested](building-blocks-tested.md).
+## Outstanding release gates
 
-## Limitations
-
-There is no live OpenMinion model result at this checkpoint, no hosted application deployment, and no browser end-to-end or external security audit result. The current deployment is owner-only, not full multi-tenant RBAC. The free Render filesystem is ephemeral. Provider-reported usage can be missing; unknowns remain reserved. Do not mark the related acceptance criteria PASS without new evidence.
+The acceptance matrix remains the source of truth and no criterion should be marked PASS based only on implementation or fixtures. Open work includes successful real OpenMinion workflows, all remaining functional/UI modules, multi-tenant RBAC, D1 queue/lease/recovery integration, hosted recurring scheduling, security/browser/a11y/E2E verification, evidence manifest, complete submissions, and final CI against a release commit. See [`../ACCEPTANCE_MATRIX.csv`](../ACCEPTANCE_MATRIX.csv) and [`../BLOCKERS.md`](../BLOCKERS.md).

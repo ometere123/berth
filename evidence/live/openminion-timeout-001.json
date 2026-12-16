@@ -1,0 +1,48 @@
+{
+  "evidence_schema": "berth.live-observation.v1",
+  "mode": "LIVE",
+  "observed_at_utc": "2026-12-16T02:34:15Z",
+  "workflow": {
+    "adapter_id": "docs-assistance",
+    "sdk": "openminion==0.1.27",
+    "configured_model_alias": "oss-20b",
+    "provider": "Cortensor OpenAI-compatible text adapter",
+    "job_id": "842eb5c2-336d-4b70-a3f3-f0951ee8ebf2",
+    "sdk_run_id": "3c8c7571802a40c0ab3ba9b1c27aa44a",
+    "gateway_request_id": "1807218ec52b44539cce0d1d0775636f"
+  },
+  "outcome": {
+    "status": "UNKNOWN_OUTCOME",
+    "runner_http_status": 502,
+    "observed_error_class": "provider read timeout",
+    "configured_provider_timeout_seconds": 20,
+    "automatic_provider_attempt_count": 2,
+    "openai_fallback_enabled": false
+  },
+  "authoritative_d1_accounting": {
+    "grant_attempt_limit": 30,
+    "grant_token_limit": 50000,
+    "attempts_before": 1,
+    "accounted_tokens_before": 116,
+    "attempts_after": 3,
+    "accounted_tokens_after": 20881,
+    "unknown_attempts_after": 2,
+    "attempts": [
+      {
+        "reservation_id": "21f5be05-7bda-4d93-89da-60c2a8f9e5e9",
+        "state": "UNKNOWN",
+        "reserved_tokens": 8423,
+        "provider_reported_tokens": null,
+        "provider_http_status": null
+      },
+      {
+        "reservation_id": "1098dee9-d638-465c-ac38-91954b6d4355",
+        "state": "UNKNOWN",
+        "reserved_tokens": 12342,
+        "provider_reported_tokens": null,
+        "provider_http_status": null
+      }
+    ]
+  },
+  "interpretation": "Both adapter attempts are retained at their conservative UTF-8-byte-plus-output reservations because provider acceptance and usage are unknown. This is not evidence of provider-reported token consumption or a successful workload. The D1 balance is authoritative for BERTH grant accounting; Portal request counters were not refreshed during this observation."
+}
