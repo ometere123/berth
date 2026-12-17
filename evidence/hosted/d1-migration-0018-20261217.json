@@ -1,0 +1,11 @@
+{
+  "mode": "LIVE_CONTROL_PLANE_DEPLOYMENT",
+  "verified_at": "2026-12-17T01:50:00Z",
+  "database_id": "f8db61c6-8eb3-4de9-805b-7a133db358c2",
+  "migration": "apps/control-plane/migrations/0018_profile_success_split.sql",
+  "statement_count": 2,
+  "all_statements_succeeded": true,
+  "readback": {"successful_token_p95_column": true, "successful_sample_count_column": true},
+  "production_profile_rows_at_migration": 0,
+  "limits": "Schema readback does not establish a production measured profile or successful OpenMinion workflow."
+}

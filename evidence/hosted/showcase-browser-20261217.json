@@ -1,0 +1,20 @@
+{
+  "mode": "LIVE_DEPLOYMENT_RENDERING_WITH_SYNTHETIC_SCENARIO",
+  "observed_at": "2026-12-17T01:49:00Z",
+  "source_revision": "3368e4c440ad6a47efd40a32dd1fb2b5b063fd80",
+  "url": "https://berth-console-eight.vercel.app/showcase",
+  "deployment_id": "dpl_5yBVqGS7ddjkDRbT8vFJyXjkJ8AZ",
+  "checks": {
+    "desktop_1440px_rendered": true,
+    "mobile_390px_rendered": true,
+    "mobile_document_scroll_width": 390,
+    "mobile_viewport_width": 390,
+    "synthetic_comparison_visible": true,
+    "anonymous_provider_inference": false
+  },
+  "screenshots": [
+    "docs/screenshots/production-showcase-desktop-20261217.png",
+    "docs/screenshots/production-showcase-mobile-20261217.png"
+  ],
+  "limitations": "Rendered public showcase and synthetic arithmetic only. No authenticated production workflow, live OpenMinion result, production profile, schedule or signed run receipt was verified by this browser check."
+}

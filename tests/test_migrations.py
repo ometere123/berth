@@ -22,6 +22,8 @@ class MigrationAndContractTests(unittest.TestCase):
         self.assertTrue({'workloads', 'workload_revisions', 'workload_profiles', 'verified_plans', 'schedules', 'schedule_queue_events', 'queue_dead_letters', 'demand_contracts', 'demand_contract_revisions', 'run_receipts', 'verification_attempts', 'verification_attempt_reconciliations'} <= tables)
         columns = {row[1] for row in self.db.execute('PRAGMA table_info(workloads)')}
         self.assertTrue({'revision', 'manifest_json', 'intent', 'acceptance_criteria_json'} <= columns)
+        profile_columns = {row[1] for row in self.db.execute('PRAGMA table_info(workload_profiles)')}
+        self.assertTrue({'token_p95','legacy_token_p95','successful_token_p95','successful_sample_count','failure_count','model','revision_hash'} <= profile_columns)
         indexes = {row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='index'")}
         self.assertIn('workload_revisions_workspace_idempotency', indexes)
         self.assertIn('schedules_workspace_idempotency', indexes)

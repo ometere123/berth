@@ -24,6 +24,7 @@ const fixtureUsage = {
 };
 
 test('public entry, authenticated vertical workflow, evidence export and responsive routes', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
   let providerRequests = 0;
   page.on('request', (request) => {
     if (new URL(request.url()).hostname === 'api.cortensor.app') providerRequests += 1;

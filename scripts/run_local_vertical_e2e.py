@@ -149,11 +149,12 @@ def main() -> int:
             "--command", "SELECT (SELECT COUNT(*) FROM verification_attempts) AS attempts, "
             "(SELECT COUNT(*) FROM workloads) AS workloads, (SELECT COUNT(*) FROM workload_revisions) AS revisions, "
             "(SELECT COUNT(*) FROM jobs WHERE state='SUCCEEDED') AS successful_jobs, "
+            "(SELECT COUNT(*) FROM workload_profiles WHERE status='PARTIAL_TELEMETRY' AND measured_tokens IS NULL) AS unknown_usage_profiles, "
             "(SELECT COUNT(*) FROM schedules WHERE enabled=1) AS enabled_schedules, "
             "(SELECT COUNT(*) FROM run_receipts WHERE signature_algorithm='Ed25519') AS signed_receipts;", "--json",
         ], cwd=CONTROL, timeout=60)
         counts = query_json(query.stdout)[0]
-        expected = {"attempts": 0, "workloads": 1, "revisions": 1, "successful_jobs": 1, "enabled_schedules": 0, "signed_receipts": 1}
+        expected = {"attempts": 0, "workloads": 1, "revisions": 1, "successful_jobs": 1, "unknown_usage_profiles": 1, "enabled_schedules": 0, "signed_receipts": 1}
         if counts != expected:
             raise AssertionError(f"local D1 persisted unexpected counts: {counts}")
 
