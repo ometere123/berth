@@ -48,6 +48,13 @@ class MigrationAndContractTests(unittest.TestCase):
         sql="SELECT id FROM jobs WHERE workspace_id=? AND revision_hash=? AND json_extract(payload_json,'$.workload_id')=? AND json_extract(payload_json,'$.model')=? AND state IN ('SUCCEEDED','FAILED','UNKNOWN_OUTCOME','CANCELED')"
         self.assertEqual(self.db.execute(sql,('owner','hash-1','w1','oss-20b')).fetchall(),[('a',)])
 
+    def test_stale_fencing_token_cannot_persist_a_late_success(self):
+        self.db.execute("INSERT INTO jobs(id,workspace_id,kind,state,idempotency_key,created_at,fencing_token) VALUES('late','owner','docs-assistance','RUNNING','late','2026-12-16',2)")
+        sql="UPDATE jobs SET state='SUCCEEDED',output_json=? WHERE id=? AND state='RUNNING' AND fencing_token=?"
+        self.assertEqual(self.db.execute(sql,('{"answer":"old"}','late',1)).rowcount,0)
+        self.assertEqual(self.db.execute("SELECT state,output_json FROM jobs WHERE id='late'").fetchone(),('RUNNING',None))
+        self.assertEqual(self.db.execute(sql,('{"answer":"current"}','late',2)).rowcount,1)
+
     def test_schedule_queue_outbox_deduplicates_wakeups_and_limits_states(self):
         values=('schedule-1','2026-12-17T00:00:00Z','2026-12-16T12:00:00Z','PENDING','2026-12-16T00:00:00Z')
         self.db.execute('INSERT INTO schedule_queue_events VALUES(?,?,?,?,?)',values)
