@@ -1,0 +1,543 @@
+{
+  "protocol": "docs/benchmark-protocol-2026-12-16.md",
+  "seed": 20261216,
+  "source": "SYNTHETIC",
+  "scenarios": [
+    {
+      "input": {
+        "name": "neutral",
+        "cap_tokens": 20000,
+        "unknown_hold": 0,
+        "request_cap": 20,
+        "concurrency": 3,
+        "deadlines": [
+          4,
+          4,
+          4
+        ],
+        "actual_tokens": [
+          1000,
+          1000,
+          1000
+        ],
+        "actual_requests": [
+          1,
+          1,
+          1
+        ],
+        "succeeds": [
+          true,
+          true,
+          true
+        ],
+        "actual_duration": [
+          1,
+          1,
+          1
+        ]
+      },
+      "results": [
+        {
+          "strategy": "naive",
+          "source": "SYNTHETIC",
+          "requested": 3,
+          "admitted": 3,
+          "successful": 3,
+          "deadline_misses": 0,
+          "capacity_violations": 0,
+          "false_rejections_local": 0,
+          "actual_tokens": 3000,
+          "actual_requests": 3,
+          "request_amplification": 1.0,
+          "predicted_tokens": 3000,
+          "prediction_error_tokens": 0,
+          "unknown_outcomes": 0,
+          "unknown_hold_tokens": 0,
+          "planning_ms": 8.467,
+          "remaining_tokens_conservative": 17000,
+          "schedule": {
+            "0": 3,
+            "1": 3,
+            "2": 3
+          },
+          "independently_verified": true
+        },
+        {
+          "strategy": "historical_average",
+          "source": "SYNTHETIC",
+          "requested": 3,
+          "admitted": 3,
+          "successful": 3,
+          "deadline_misses": 0,
+          "capacity_violations": 0,
+          "false_rejections_local": 0,
+          "actual_tokens": 3000,
+          "actual_requests": 3,
+          "request_amplification": 1.0,
+          "predicted_tokens": 4500,
+          "prediction_error_tokens": -1500,
+          "unknown_outcomes": 0,
+          "unknown_hold_tokens": 0,
+          "planning_ms": 2.949,
+          "remaining_tokens_conservative": 17000,
+          "schedule": {
+            "0": 3,
+            "1": 3,
+            "2": 3
+          },
+          "independently_verified": true
+        },
+        {
+          "strategy": "berth",
+          "source": "SYNTHETIC",
+          "requested": 3,
+          "admitted": 3,
+          "successful": 3,
+          "deadline_misses": 0,
+          "capacity_violations": 0,
+          "false_rejections_local": 0,
+          "actual_tokens": 3000,
+          "actual_requests": 3,
+          "request_amplification": 1.0,
+          "predicted_tokens": 6000,
+          "prediction_error_tokens": -3000,
+          "unknown_outcomes": 0,
+          "unknown_hold_tokens": 0,
+          "planning_ms": 2.309,
+          "remaining_tokens_conservative": 17000,
+          "schedule": {
+            "0": 3,
+            "1": 3,
+            "2": 3
+          },
+          "independently_verified": true
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "quota_pressure",
+        "cap_tokens": 6000,
+        "unknown_hold": 2000,
+        "request_cap": 10,
+        "concurrency": 4,
+        "deadlines": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "actual_tokens": [
+          1800,
+          1900,
+          2200,
+          1600
+        ],
+        "actual_requests": [
+          1,
+          2,
+          1,
+          1
+        ],
+        "succeeds": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "actual_duration": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "results": [
+        {
+          "strategy": "naive",
+          "source": "SYNTHETIC",
+          "requested": 4,
+          "admitted": 4,
+          "successful": 4,
+          "deadline_misses": 0,
+          "capacity_violations": 1,
+          "false_rejections_local": 0,
+          "actual_tokens": 7500,
+          "actual_requests": 5,
+          "request_amplification": 1.25,
+          "predicted_tokens": 4000,
+          "prediction_error_tokens": 3500,
+          "unknown_outcomes": 0,
+          "unknown_hold_tokens": 2000,
+          "planning_ms": 2.239,
+          "remaining_tokens_conservative": -3500,
+          "schedule": {
+            "0": 3,
+            "1": 3,
+            "2": 3,
+            "3": 3
+          },
+          "independently_verified": true
+        },
+        {
+          "strategy": "historical_average",
+          "source": "SYNTHETIC",
+          "requested": 4,
+          "admitted": 4,
+          "successful": 4,
+          "deadline_misses": 0,
+          "capacity_violations": 1,
+          "false_rejections_local": 0,
+          "actual_tokens": 7500,
+          "actual_requests": 5,
+          "request_amplification": 1.25,
+          "predicted_tokens": 6000,
+          "prediction_error_tokens": 1500,
+          "unknown_outcomes": 0,
+          "unknown_hold_tokens": 2000,
+          "planning_ms": 2.373,
+          "remaining_tokens_conservative": -3500,
+          "schedule": {
+            "0": 3,
+            "1": 3,
+            "2": 3,
+            "3": 3
+          },
+          "independently_verified": true
+        },
+        {
+          "strategy": "berth",
+          "source": "SYNTHETIC",
+          "requested": 4,
+          "admitted": 2,
+          "successful": 2,
+          "deadline_misses": 0,
+          "capacity_violations": 0,
+          "false_rejections_local": 0,
+          "actual_tokens": 3800,
+          "actual_requests": 2,
+          "request_amplification": 1.0,
+          "predicted_tokens": 4000,
+          "prediction_error_tokens": -200,
+          "unknown_outcomes": 0,
+          "unknown_hold_tokens": 2000,
+          "planning_ms": 5.163,
+          "remaining_tokens_conservative": 200,
+          "schedule": {
+            "2": 3,
+            "3": 3
+          },
+          "independently_verified": true
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "latency_deadline",
+        "cap_tokens": 10000,
+        "unknown_hold": 0,
+        "request_cap": 10,
+        "concurrency": 1,
+        "deadlines": [
+          2,
+          2
+        ],
+        "actual_tokens": [
+          1200,
+          1300
+        ],
+        "actual_requests": [
+          1,
+          1
+        ],
+        "succeeds": [
+          true,
+          true
+        ],
+        "actual_duration": [
+          2,
+          2
+        ]
+      },
+      "results": [
+        {
+          "strategy": "naive",
+          "source": "SYNTHETIC",
+          "requested": 2,
+          "admitted": 2,
+          "successful": 2,
+          "deadline_misses": 1,
+          "capacity_violations": 0,
+          "false_rejections_local": 0,
+          "actual_tokens": 2500,
+          "actual_requests": 2,
+          "request_amplification": 1.0,
+          "predicted_tokens": 2000,
+          "prediction_error_tokens": 500,
+          "unknown_outcomes": 0,
+          "unknown_hold_tokens": 0,
+          "planning_ms": 2.586,
+          "remaining_tokens_conservative": 7500,
+          "schedule": {
+            "0": 0,
+            "1": 1
+          },
+          "independently_verified": true
+        },
+        {
+          "strategy": "historical_average",
+          "source": "SYNTHETIC",
+          "requested": 2,
+          "admitted": 2,
+          "successful": 2,
+          "deadline_misses": 1,
+          "capacity_violations": 0,
+          "false_rejections_local": 0,
+          "actual_tokens": 2500,
+          "actual_requests": 2,
+          "request_amplification": 1.0,
+          "predicted_tokens": 3000,
+          "prediction_error_tokens": -500,
+          "unknown_outcomes": 0,
+          "unknown_hold_tokens": 0,
+          "planning_ms": 2.12,
+          "remaining_tokens_conservative": 7500,
+          "schedule": {
+            "0": 0,
+            "1": 1
+          },
+          "independently_verified": true
+        },
+        {
+          "strategy": "berth",
+          "source": "SYNTHETIC",
+          "requested": 2,
+          "admitted": 2,
+          "successful": 2,
+          "deadline_misses": 1,
+          "capacity_violations": 0,
+          "false_rejections_local": 0,
+          "actual_tokens": 2500,
+          "actual_requests": 2,
+          "request_amplification": 1.0,
+          "predicted_tokens": 4000,
+          "prediction_error_tokens": -1500,
+          "unknown_outcomes": 0,
+          "unknown_hold_tokens": 0,
+          "planning_ms": 24.537,
+          "remaining_tokens_conservative": 7500,
+          "schedule": {
+            "0": 0,
+            "1": 1
+          },
+          "independently_verified": true
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "provider_failure",
+        "cap_tokens": 10000,
+        "unknown_hold": 0,
+        "request_cap": 10,
+        "concurrency": 2,
+        "deadlines": [
+          4,
+          4
+        ],
+        "actual_tokens": [
+          1800,
+          1700
+        ],
+        "actual_requests": [
+          2,
+          1
+        ],
+        "succeeds": [
+          true,
+          false
+        ],
+        "actual_duration": [
+          2,
+          1
+        ]
+      },
+      "results": [
+        {
+          "strategy": "naive",
+          "source": "SYNTHETIC",
+          "requested": 2,
+          "admitted": 2,
+          "successful": 1,
+          "deadline_misses": 1,
+          "capacity_violations": 0,
+          "false_rejections_local": 0,
+          "actual_tokens": 3500,
+          "actual_requests": 3,
+          "request_amplification": 1.5,
+          "predicted_tokens": 2000,
+          "prediction_error_tokens": 1500,
+          "unknown_outcomes": 0,
+          "unknown_hold_tokens": 0,
+          "planning_ms": 1.892,
+          "remaining_tokens_conservative": 6500,
+          "schedule": {
+            "0": 3,
+            "1": 3
+          },
+          "independently_verified": true
+        },
+        {
+          "strategy": "historical_average",
+          "source": "SYNTHETIC",
+          "requested": 2,
+          "admitted": 2,
+          "successful": 1,
+          "deadline_misses": 1,
+          "capacity_violations": 0,
+          "false_rejections_local": 0,
+          "actual_tokens": 3500,
+          "actual_requests": 3,
+          "request_amplification": 1.5,
+          "predicted_tokens": 3000,
+          "prediction_error_tokens": 500,
+          "unknown_outcomes": 0,
+          "unknown_hold_tokens": 0,
+          "planning_ms": 1.733,
+          "remaining_tokens_conservative": 6500,
+          "schedule": {
+            "0": 3,
+            "1": 3
+          },
+          "independently_verified": true
+        },
+        {
+          "strategy": "berth",
+          "source": "SYNTHETIC",
+          "requested": 2,
+          "admitted": 2,
+          "successful": 1,
+          "deadline_misses": 1,
+          "capacity_violations": 0,
+          "false_rejections_local": 0,
+          "actual_tokens": 3500,
+          "actual_requests": 3,
+          "request_amplification": 1.5,
+          "predicted_tokens": 4000,
+          "prediction_error_tokens": -500,
+          "unknown_outcomes": 0,
+          "unknown_hold_tokens": 0,
+          "planning_ms": 1.526,
+          "remaining_tokens_conservative": 6500,
+          "schedule": {
+            "0": 3,
+            "1": 3
+          },
+          "independently_verified": true
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "incomplete_telemetry",
+        "cap_tokens": 4000,
+        "unknown_hold": 2000,
+        "request_cap": 10,
+        "concurrency": 2,
+        "deadlines": [
+          4,
+          4
+        ],
+        "actual_tokens": [
+          900,
+          900
+        ],
+        "actual_requests": [
+          1,
+          1
+        ],
+        "succeeds": [
+          true,
+          true
+        ],
+        "actual_duration": [
+          1,
+          1
+        ]
+      },
+      "results": [
+        {
+          "strategy": "naive",
+          "source": "SYNTHETIC",
+          "requested": 2,
+          "admitted": 2,
+          "successful": 2,
+          "deadline_misses": 0,
+          "capacity_violations": 0,
+          "false_rejections_local": 0,
+          "actual_tokens": 1800,
+          "actual_requests": 2,
+          "request_amplification": 1.0,
+          "predicted_tokens": 2000,
+          "prediction_error_tokens": -200,
+          "unknown_outcomes": 0,
+          "unknown_hold_tokens": 2000,
+          "planning_ms": 1.168,
+          "remaining_tokens_conservative": 200,
+          "schedule": {
+            "0": 3,
+            "1": 3
+          },
+          "independently_verified": true
+        },
+        {
+          "strategy": "historical_average",
+          "source": "SYNTHETIC",
+          "requested": 2,
+          "admitted": 2,
+          "successful": 2,
+          "deadline_misses": 0,
+          "capacity_violations": 0,
+          "false_rejections_local": 0,
+          "actual_tokens": 1800,
+          "actual_requests": 2,
+          "request_amplification": 1.0,
+          "predicted_tokens": 3000,
+          "prediction_error_tokens": -1200,
+          "unknown_outcomes": 0,
+          "unknown_hold_tokens": 2000,
+          "planning_ms": 1.186,
+          "remaining_tokens_conservative": 200,
+          "schedule": {
+            "0": 3,
+            "1": 3
+          },
+          "independently_verified": true
+        },
+        {
+          "strategy": "berth",
+          "source": "SYNTHETIC",
+          "requested": 2,
+          "admitted": 1,
+          "successful": 1,
+          "deadline_misses": 0,
+          "capacity_violations": 0,
+          "false_rejections_local": 1,
+          "actual_tokens": 900,
+          "actual_requests": 1,
+          "request_amplification": 1.0,
+          "predicted_tokens": 2000,
+          "prediction_error_tokens": -1100,
+          "unknown_outcomes": 0,
+          "unknown_hold_tokens": 2000,
+          "planning_ms": 1.509,
+          "remaining_tokens_conservative": 1100,
+          "schedule": {
+            "1": 3
+          },
+          "independently_verified": true
+        }
+      ]
+    }
+  ]
+}
