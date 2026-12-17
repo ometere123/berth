@@ -23,12 +23,12 @@
     },
     {
       "path": "docs/screenshots/local-worker-fixture-desktop.png",
-      "sha256": "d92b547620b5a8810363e6e6065a1344bf560f771be86008a2fa27f0dde439d9",
+      "sha256": "8801313ff08cee5633bf132a93fb5faa4520359c2df122e323f5591eb030d295",
       "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
     },
     {
       "path": "docs/screenshots/local-worker-fixture-mobile.png",
-      "sha256": "40997cea89ccd9617e48e3dca2ff4df6f559b76691863d4451a91cedaf674443",
+      "sha256": "1f98426e6e0356679e7667c3ddf07183887c4061e7d8918ca98aac51140818e9",
       "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
     },
     {
@@ -263,12 +263,12 @@
     },
     {
       "path": "evidence/local/browser-local-worker-fixture-20261216.json",
-      "sha256": "8a5fa1b2f19b4c8eae063aeb21762b18aed17bea81cb07e6caed27de34a44103",
+      "sha256": "ac5dcc1881794d7e02a48cfbf14350f5006cb63495e03ecb23a0807138031537",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
       "path": "evidence/local/browser-local-worker-fixture-receipt.json",
-      "sha256": "48d9621906db27ff96817786446520dc9e8544bc186103b830fcf37c116e387f",
+      "sha256": "f2726b271836663fd93971aabccc05a1b208805dd529620c7061922f5b0e5a24",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
@@ -293,7 +293,7 @@
     },
     {
       "path": "evidence/local/plan-bound-schedule-fixture-20261217.json",
-      "sha256": "c279a52296335e5783f5df83eecc6fdd87f32ab1b314601ef6a7e4b47c0c1701",
+      "sha256": "c75a46c16d281548acd5451fdf7a6720d2cd13d500056fa009b3b60e4006b758",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {

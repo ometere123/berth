@@ -17,6 +17,7 @@ type AttemptRow = {
 };
 
 export type RunReceiptInput = {
+  workspaceId?: string;
   jobId: string;
   workloadId: string;
   revision: number;
@@ -218,7 +219,7 @@ export async function persistRunReceipt(env: ReceiptEnv, input: RunReceiptInput,
   const envelope = await receipt(env, body);
   const createdAt = new Date().toISOString();
   await env.DB.prepare("INSERT INTO run_receipts(id,workspace_id,job_id,schema_version,body_json,body_sha256,signature_algorithm,signature,issuer_id,created_at,key_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
-    .bind(crypto.randomUUID(), "owner", input.jobId, "1.0", JSON.stringify(envelope.body), envelope.content_sha256, envelope.signature_algorithm, envelope.signature_base64, envelope.issuer_id, createdAt, envelope.key_id)
+    .bind(crypto.randomUUID(), input.workspaceId || "owner", input.jobId, "1.0", JSON.stringify(envelope.body), envelope.content_sha256, envelope.signature_algorithm, envelope.signature_base64, envelope.issuer_id, createdAt, envelope.key_id)
     .run();
   return envelope;
 }

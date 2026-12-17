@@ -19,6 +19,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from http.cookies import SimpleCookie
 from pathlib import Path
 
@@ -259,6 +260,102 @@ def main() -> int:
         }
         if plan_evidence["admitted_jobs"] != 1 or not plan_evidence["approval_bound_to_plan_hash"]:
             raise AssertionError("isolated plan admission or exact approval was not verified")
+        workspace_status, isolated, _ = fixture_post("/api/v1/workspaces", {"label": "Isolated fixture workspace"},
+                                                       cookie=cookie_header, csrf=csrf, key="fixture-isolated-workspace")
+        if workspace_status != 201:
+            raise AssertionError(f"isolated workspace provisioning failed: {workspace_status}")
+        member_status, member_login, member_headers = fixture_post("/api/v1/auth/login", {"password": isolated["data"]["credential"]})
+        if member_status != 200 or member_login["data"]["workspace_id"] != isolated["data"]["id"]:
+            raise AssertionError("isolated workspace credential did not authenticate")
+        member_cookies = SimpleCookie()
+        for header in member_headers.get_all("Set-Cookie", []):
+            member_cookies.load(header)
+        member_cookie = "; ".join(f"{name}={morsel.value}" for name, morsel in member_cookies.items())
+        member_csrf = str(member_login["data"]["csrf"])
+
+        def fixture_get(path: str, cookie_value: str) -> tuple[int, dict[str, object]]:
+            request = urllib.request.Request("http://127.0.0.1:8787" + path, headers={"Cookie": cookie_value})
+            try:
+                with urllib.request.urlopen(request, timeout=15) as response:
+                    return response.status, json.load(response)
+            except urllib.error.HTTPError as response:
+                return response.code, json.load(response)
+
+        _, owner_workloads = fixture_get("/api/v1/workloads", cookie_header)
+        _, member_workloads = fixture_get("/api/v1/workloads", member_cookie)
+        if len(owner_workloads["data"]) != 1 or member_workloads["data"] != []:
+            raise AssertionError("cross-workspace workload isolation failed")
+        own_workload_status, own_workload, _ = fixture_post("/api/v1/workloads", {
+            "title": "Isolated member workload", "adapter_id": "docs-assistance",
+            "intent": "Explain the isolated fixture tenant boundary.",
+            "acceptance_criteria": ["citation:valid", "field:answer:present", "uncertainty:explicit"],
+        }, cookie=member_cookie, csrf=member_csrf, key="fixture-member-workload")
+        if own_workload_status != 201:
+            raise AssertionError("member could not save a tenant-scoped workload")
+        _, owner_after = fixture_get("/api/v1/workloads", cookie_header)
+        if len(owner_after["data"]) != 1:
+            raise AssertionError("member workload leaked into owner workspace")
+        member_run_status, member_run, _ = fixture_post("/api/v1/workflows/docs-assistance", {
+            "workload_id": own_workload["data"]["workload_id"],
+            "question": "Explain the isolated fixture tenant boundary in one paragraph.", "model": "oss-20b",
+        }, cookie=member_cookie, csrf=member_csrf, key="fixture-member-execution")
+        if member_run_status != 202:
+            raise AssertionError("member-owned fixture job was not durably queued")
+        member_job_id = member_run["data"]["job_id"]
+        for _ in range(30):
+            _, member_job = fixture_get(f"/api/v1/jobs/{member_job_id}", member_cookie)
+            if member_job["data"]["state"] == "SUCCEEDED":
+                break
+            time.sleep(0.2)
+        else:
+            raise AssertionError("member-owned fixture job did not complete")
+        owner_job_status, _ = fixture_get(f"/api/v1/jobs/{member_job_id}", cookie_header)
+        _, member_receipts = fixture_get("/api/v1/evidence", member_cookie)
+        _, owner_receipts = fixture_get("/api/v1/evidence", cookie_header)
+        _, member_usage = fixture_get("/api/v1/usage", member_cookie)
+        if owner_job_status != 404 or not any(row["job_id"] == member_job_id for row in member_receipts["data"]) or any(row["job_id"] == member_job_id for row in owner_receipts["data"]):
+            raise AssertionError("member job or receipt escaped its workspace")
+        if member_usage["data"]["attempts"] != [] or member_usage["data"]["provider_snapshot"] is not None:
+            raise AssertionError("member usage exposed owner attempt or Portal details")
+        contract_status, contract, _ = fixture_post("/api/v1/demand-contracts", {
+            "declared_runs_per_day": 2,
+            "resource_envelope": {"requests": 1, "total_tokens": 3000, "source": "DECLARED"},
+            "consent": {"owner_confirmed": True, "operator_opt_in": True},
+            "expires_at": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat(),
+            "capacity_reservation": False,
+        }, cookie=member_cookie, csrf=member_csrf, key="fixture-member-contract")
+        if contract_status != 201:
+            raise AssertionError(f"member consented contract failed: {contract_status}")
+        _, owner_contracts = fixture_get("/api/v1/demand-contracts", cookie_header)
+        _, member_contracts = fixture_get("/api/v1/demand-contracts", member_cookie)
+        _, operator_demand = fixture_get("/api/v1/operator/demand", cookie_header)
+        if owner_contracts["data"] or len(member_contracts["data"]) != 1 or operator_demand["data"]["cohorts"]:
+            raise AssertionError("cross-workspace demand privacy floor or contract isolation failed")
+        viewer_status, viewer, _ = fixture_post(f"/api/v1/workspaces/{isolated['data']['id']}/members", {"role": "viewer"},
+                                                 cookie=cookie_header, csrf=csrf)
+        if viewer_status != 201:
+            raise AssertionError("viewer membership provisioning failed")
+        viewer_login_status, viewer_login, viewer_headers = fixture_post("/api/v1/auth/login", {"password": viewer["data"]["credential"]})
+        if viewer_login_status != 200:
+            raise AssertionError("viewer sign-in failed")
+        viewer_cookies = SimpleCookie()
+        for header in viewer_headers.get_all("Set-Cookie", []):
+            viewer_cookies.load(header)
+        viewer_cookie = "; ".join(f"{name}={morsel.value}" for name, morsel in viewer_cookies.items())
+        viewer_write_status, _, _ = fixture_post("/api/v1/workloads", {"title": "Forbidden"},
+                                                 cookie=viewer_cookie, csrf=viewer_login["data"]["csrf"], key="fixture-viewer-denied")
+        if viewer_write_status != 403:
+            raise AssertionError("viewer role was permitted to mutate workloads")
+        revoke_status, _, _ = fixture_post(f"/api/v1/workspace-memberships/{viewer['data']['member_id']}/revoke", {},
+                                            cookie=cookie_header, csrf=csrf)
+        revoked_session_status, _ = fixture_get("/api/v1/session", viewer_cookie)
+        if revoke_status != 200 or revoked_session_status != 401:
+            raise AssertionError("member revocation did not invalidate the signed session")
+        plan_evidence["tenant_isolation"] = {"mode": "SYNTHETIC_FIXTURE", "member_job_completed": True,
+                                               "owner_workloads_hidden": True, "owner_job_read_denied": True,
+                                               "receipt_scoped": True, "owner_portal_snapshot_hidden": True,
+                                               "consented_contract_scoped": True, "aggregation_suppressed_below_five": True,
+                                               "viewer_write_denied": True, "revoked_session_denied": True}
         reservation_rows = ",".join(
             f"('{uuid.uuid4()}','oss-20b','RESERVED',16000,NULL,NULL,datetime('now'))"
             for _ in range(6)

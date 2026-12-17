@@ -83,7 +83,8 @@ class PortalAttemptReconciliationTests(unittest.TestCase):
 
     def test_authenticated_worker_requires_owner_attestation_and_keeps_job_unknown(self):
         source = (ROOT / "apps/control-plane/src/index.ts").read_text(encoding="utf-8")
-        self.assertIn("if(!await validSession(req,env))return json({error:'authentication required'},401)", source)
+        self.assertIn("const actor=await validSession(req,env);if(!actor)return json({error:'authentication required'},401)", source)
+        self.assertIn("if(!actor.legacyOwner&&(/\\/attempts\\/.*\\/reconcil/.test(path)", source)
         self.assertIn("if(b.owner_attestation!==true", source)
         self.assertIn("dataMode(env)!=='LIVE'", source)
         self.assertIn("b.provider_request_id!==attempt.provider_request_id", source)

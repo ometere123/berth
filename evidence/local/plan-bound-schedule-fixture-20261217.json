@@ -13,6 +13,18 @@
   "dispatch": "CLOUDFLARE_QUEUE_DELAY",
   "provider_capacity_reserved": false,
   "scheduled_execution_observed": false,
+  "tenant_isolation": {
+    "mode": "SYNTHETIC_FIXTURE",
+    "member_job_completed": true,
+    "owner_workloads_hidden": true,
+    "owner_job_read_denied": true,
+    "receipt_scoped": true,
+    "owner_portal_snapshot_hidden": true,
+    "consented_contract_scoped": true,
+    "aggregation_suppressed_below_five": true,
+    "viewer_write_denied": true,
+    "revoked_session_denied": true
+  },
   "quota_pressure": {
     "mode": "SYNTHETIC_FIXTURE",
     "accounted_reservation_tokens": 96000,
