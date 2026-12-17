@@ -28,6 +28,11 @@ class FakeClient:
         return SimpleNamespace(status_code=200)
 
 
+def sdk_decision_answer(content: str) -> str:
+    """A fixture assistant body matching Agent.output_type's documented JSON contract."""
+    return content
+
+
 class TransportGuardTests(unittest.TestCase):
     def test_openminion_timeouts_fit_bounded_hosted_execution_chain(self):
         from pathlib import Path
@@ -38,14 +43,14 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual(connection['provider_config_overrides']['tool_call_strategy'], 'fallback')
         self.assertEqual(config['providers']['openai']['timeout_seconds'], 120)
         self.assertEqual(config['providers']['openai']['tool_call_strategy'], 'fallback')
-        self.assertEqual(config['gateway']['api_turn_timeout_seconds'], 300)
-        self.assertEqual(config['runtime']['chat_turn_timeout_seconds'], 300.0)
+        self.assertEqual(config['gateway']['api_turn_timeout_seconds'], 390)
+        self.assertEqual(config['runtime']['chat_turn_timeout_seconds'], 390.0)
         self.assertEqual(config['runtime']['provider_retry_max_attempts'], 1)
         self.assertEqual(config['providers']['openai']['max_tokens'], 192)
         self.assertEqual(config['runtime']['tool_selection']['max_tools_per_turn'], 1)
         self.assertEqual(config['runtime']['tool_selection']['tool_prompt_token_budget'], 256)
         source = (Path(__file__).parents[1] / 'berth_runner' / 'agent.py').read_text()
-        self.assertIn('result = agent.run(prompt, timeout_seconds=300)', source)
+        self.assertIn('result = agent.run(prompt, timeout_seconds=390)', source)
 
     def setUp(self):
         self.openai_original = openai_adapter._http_json_post
@@ -134,7 +139,9 @@ class TransportGuardTests(unittest.TestCase):
     def test_provider_request_limit_stops_before_an_unreserved_send(self):
         sent = []
         call, kwargs = self.guarded(original=lambda **kw: sent.append(True))
-        agent._RUN_CONTEXT.get()['provider_attempts'] = [{'attempt_id': 'a'}, {'attempt_id': 'b'}]
+        agent._RUN_CONTEXT.get()['provider_attempts'] = [
+            {'attempt_id': str(index)} for index in range(agent._MAX_PROVIDER_REQUESTS_PER_RUN)
+        ]
         with self.assertRaises(LLMCtlError):
             call(**kwargs)
         self.assertEqual(sent, [])
@@ -339,8 +346,7 @@ class TransportGuardTests(unittest.TestCase):
             answers.append(kwargs['payload'])
             wire_urls.append(kwargs['url'])
             transport_timeouts.append(kwargs.get('timeout_seconds'))
-            payload = kwargs['payload']
-            message = {'role': 'assistant', 'content': json.dumps({'tool_calls': [{'name': 'lookup_berth_reference', 'arguments': {'question': 'capacity planning evidence'}}]})} if len(answers) == 1 else {'role': 'assistant', 'content': '{"answer":"A BERTH plan is conditional on measured or declared inputs and does not reserve provider capacity.","citations":["berth:planning:v1"],"caveats":[]}'}
+            message = {'role': 'assistant', 'content': sdk_decision_answer('{"answer":"A BERTH plan is conditional on measured or declared inputs and does not reserve provider capacity.","citations":["berth:planning:v1"],"caveats":[]}')}
             return {'model': 'oss-20b', 'choices': [{'message': message}], 'usage': {'total_tokens': 73}}
         sdk_adapter._http_json_post = provider
         with tempfile.TemporaryDirectory() as root:
@@ -352,21 +358,46 @@ class TransportGuardTests(unittest.TestCase):
         reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
         settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
         self.assertGreaterEqual(len(answers), 2)
+        self.assertEqual(len(answers), 4, "The pinned SDK request path is expected to perform four guarded inference calls.")
         self.assertEqual(len(answers), len(reservations))
         self.assertEqual(len(answers), len(settlements))
         self.assertTrue(all(url == 'https://api.cortensor.app/v1/chat/completions' for url in wire_urls))
-        self.assertEqual(transport_timeouts, [120, 120])
+        self.assertEqual(transport_timeouts, [120] * len(answers))
         payload_bytes = [len(json.dumps(payload, ensure_ascii=False, separators=(',', ':')).encode()) for payload in answers]
         self.assertTrue(all(payload['max_tokens'] == 192 for payload in answers))
-        self.assertLessEqual(max(payload_bytes), 12000)
+        self.assertLessEqual(max(payload_bytes) + 192, 16000)
         self.assertEqual(result['sdk_version'], '0.1.27')
         self.assertEqual(result['actual_model'], 'oss-20b')
         self.assertEqual(result['actual_model_source'], 'PROVIDER_RESPONSE')
         self.assertEqual(result['output']['citations'], ['berth:planning:v1'])
+        self.assertEqual(result['tool_invocations']['lookup_berth_reference'], 1)
+        self.assertEqual(result['tool_execution']['name'], 'lookup_berth_reference')
+        self.assertTrue(result['tool_execution']['verified'])
+        self.assertEqual(result['tool_execution']['source_id'], 'berth:planning:v1')
         self.assertTrue(all('tools' not in payload for payload in answers))
         self.assertTrue(any('Tool-calling contract' in json.dumps(payload['messages']) for payload in answers))
         self.assertTrue(all(x['state'] == 'SUCCEEDED' for x in settlements))
-        self.assertLessEqual(sum(x['reserve_tokens'] for x in reservations), 32000)
+        self.assertLessEqual(max(x['reserve_tokens'] for x in reservations), 16000)
+        self.assertLessEqual(sum(x['actual_tokens'] for x in settlements), 32000)
+
+    def test_read_only_tool_policy_denial_stops_before_provider_inference(self):
+        import tempfile
+        import openminion.api.operations as operations
+        import openminion.modules.llm.providers.openai.adapter as sdk_adapter
+        provider_calls = []
+        def provider(**_kwargs):
+            provider_calls.append(True)
+            raise AssertionError('provider inference must not start when the read-only tool is denied')
+        def deny_tool(**_kwargs):
+            return 403, {'ok': False, 'tool': {'ok': False, 'error': 'policy denied'}}, 'isolated-session'
+        with tempfile.TemporaryDirectory() as root:
+            os.environ['BERTH_OPENMINION_HOME'] = root + '/home'
+            os.environ['BERTH_OPENMINION_DATA'] = root + '/data'
+            sdk_adapter._http_json_post = provider
+            with patch.object(operations, 'execute_tool_run', side_effect=deny_tool):
+                with self.assertRaisesRegex(RuntimeError, 'did not pass its read-only policy'):
+                    agent.run_docs('What does BERTH capacity planning do?', 'oss-20b', 'no-tool-job', 'no-tool-workload')
+        self.assertEqual(provider_calls, [])
 
     def test_docs_pack_accepts_the_reviewed_source_selected_for_the_question(self):
         import tempfile
@@ -376,10 +407,7 @@ class TransportGuardTests(unittest.TestCase):
 
         def provider(**kwargs):
             wire_calls.append(kwargs['payload'])
-            if len(wire_calls) == 1:
-                message = {'role': 'assistant', 'content': json.dumps({'tool_calls': [{'name': 'lookup_berth_reference', 'arguments': {'question': question}}]})}
-            else:
-                message = {'role': 'assistant', 'content': json.dumps({'answer': 'A timeout leaves provider acceptance unknown, so BERTH retains the reservation and does not blindly retry.', 'citations': ['berth:execution:v1'], 'caveats': [], 'unknowns': ['Whether the provider accepted the original request.']})}
+            message = {'role': 'assistant', 'content': json.dumps({'answer': 'A timeout leaves provider acceptance unknown, so BERTH retains the reservation and does not blindly retry.', 'citations': ['berth:execution:v1'], 'caveats': [], 'unknowns': ['Whether the provider accepted the original request.']})}
             response = {'choices': [{'message': message}], 'usage': {'total_tokens': 84}}
             if len(wire_calls) == 1:
                 response['model'] = 'oss-20b'
@@ -414,7 +442,7 @@ class TransportGuardTests(unittest.TestCase):
                 wire_calls = []
                 def provider(**kwargs):
                     wire_calls.append(kwargs['url'])
-                    message = {'role': 'assistant', 'content': json.dumps({'tool_calls': [{'name': 'lookup_berth_reference', 'arguments': {'question': question}}]})} if len(wire_calls) == 1 else {'role': 'assistant', 'content': content}
+                    message = {'role': 'assistant', 'content': content}
                     return {'choices': [{'message': message}], 'usage': {'total_tokens': 81}}
                 sdk_adapter._http_json_post = provider
                 os.environ['CORTENSOR_API_KEY'] = 'fixture-only'

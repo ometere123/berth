@@ -87,7 +87,7 @@
     "validate"
   ],
   "gateway": {
-    "api_turn_timeout_seconds": 300,
+    "api_turn_timeout_seconds": 390,
     "brain_integration_mode": "contextctl_authoritative",
     "host": "127.0.0.1",
     "port": 18789
@@ -210,8 +210,8 @@
   "runtime": {
     "agent_loop_max_steps": 100,
     "agent_loop_tool_result_max_chars": 4000,
-    "brain_turn_timeout_seconds": 300,
-    "chat_turn_timeout_seconds": 300.0,
+    "brain_turn_timeout_seconds": 390,
+    "chat_turn_timeout_seconds": 390.0,
     "clarify_llm_max_tokens": 256,
     "clarify_llm_model": "",
     "clarify_llm_provider": "",

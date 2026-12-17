@@ -1,18 +1,15 @@
-# Next executable work
+# Current continuation state
 
-Continue from the deployed async timeout revision and preserve the live D1 ledger.
+Production owner authentication is now established through the normal login endpoint. The only rotated secret is `ADMIN_PASSWORD`; `SESSION_SECRET`, `RUNNER_TOKEN`, `RECEIPT_PRIVATE_KEY`, and the Cortensor key were preserved. The recovery copy is encrypted in the Vercel development environment and is not read by application code. See [hosted auth and migration evidence](../evidence/hosted/owner-auth-and-migration-20261217.json).
 
-## Immediate sequence
+The production D1 ledger was refreshed through the authenticated usage endpoint before any new inference: 5 total attempts, 42,142 conservatively accounted tokens, 4 unknown attempts holding 42,026 tokens, and no active reservation. The cumulative grant remains 30 requests / 100,000 tokens; nominal headroom at that observation was 25 attempts / 57,858 tokens. Historical owner-observed Portal evidence remains dated and is not current telemetry. No hold was released or apportioned.
 
-1. Exact-head CI #49956309098 passed on `8ad2554f46375441e1892a5aa95ca2b74f5aac63`; Vercel is READY on that commit, Worker version `292d4cfc-f12a-4915-8c4f-75fe118dbaca` is deployed, and Render is live on `0777ab59c539ec3b104e3e2bc3f8e9e26a206c93`. The current uncommitted positive synthetic plan/schedule fixture has passed and should be committed, pushed, and checked against a new exact-head CI run. It does not alter deployed executable code.
-2. Continue incomplete rows that do not require owner authentication: positive and negative schedule recovery/concurrency tests, tenant authorization, consented distinct-workspace aggregation, rolling capacity evidence, public UI/browser review, OpenMinion building blocks, and submission evidence.
-3. Production live inference remains gated by an authenticated owner session unavailable to this environment. Do not create a hidden admin bypass. When available, execute one bounded `oss-20b` OpenMinion workload, then verify the durable job, per-attempt D1 settlement, typed output, actual profile, exact plan, approval, bounded scheduled run and signed receipt. The Portal's four successful requests are not proof of any completed SDK workflow.
-4. Reconcile every matrix row against evidence. Current matrix count: 9 PASS / 39 IN_PROGRESS / 39 NOT_RUN / 1 BLOCKED. Keep fixture and live results distinct.
+## Immediate execution state
 
-## Durable boundaries
+The current work branch is `3658fe36b531bb801a0721efececb695da9d696d` plus uncommitted runner/test/documentation changes. The updated runner adds a policy-checked OpenMinion SDK reference-tool invocation and requires tool evidence in typed results. Local verification currently passes 64 core/control tests, 36 runner tests, TypeScript checks, profile math tests, Wrangler dry run, security audits, frontend build, the local synthetic vertical run, and 10 Chromium/Firefox browser tests (2 configured skips). The checkpoint CI run #35 passed before these resumed changes.
 
-- The cumulative free Cortensor grant is at most 30 requests / 100,000 conservatively accounted tokens across all sessions and deployments. Four historical unknown attempts continue to hold 42,026 tokens. Never release or rewrite them based on Portal aggregate totals.
-- Use `oss-20b` as primary and `qwen` only as an eligible alternative. Do not use Gemma4 without coordination. Keep paid OpenAI and paid infrastructure disabled.
-- Provider calls are bounded at 120 seconds; the OpenMinion turn at 300 seconds; the Worker-to-runner request at 420 seconds; and the D1 queue lease at eight minutes. The 120-second provider bound exceeds the owner-observed successful latencies (17.1–81.8 seconds) with a bounded margin; the five Portal requests include one failure whose cause is unknown. Workflows return 202 and are monitored by D1-backed job state. Unknown outcomes are not blindly replayed or released from grant accounting based on aggregate Portal usage.
-- Cloudflare Cron slot removal was limited to the previously authorized `turnspike-gateway-staging` schedule. Do not change other Workers or add keep-alive traffic. Restoration details are in the operations runbook.
-- Track actual evidence and exact release revisions in `STATUS.md`, `ACCEPTANCE_MATRIX.csv`, and `docs/implementation-evidence.md`. Do not mark implementation as PASS without demonstrated verification.
+The runner source must be deployed before invoking inference. Then refresh the protected D1 usage endpoint and execute one useful `oss-20b` workload through the authenticated workload and durable Queue path. Keep each SDK request in D1 accounting; stop immediately on an unknown outcome and preserve the corresponding hold. Do not claim the live workflow succeeded until the durable job has typed output, tool evidence, passed predicates, settled attempts, a profile, and a verified receipt.
+
+After a measured profile exists, produce a plan using measured profile provenance and conservative resource envelopes, independently verify and approve the exact hash, then execute one bounded scheduled occurrence and verify automatic termination. Preserve conditional limits: owner Portal quota is a historical snapshot; request counters are recorded telemetry; no provider reservation is created.
+
+The acceptance matrix remains 88 rows: 9 PASS, 40 IN_PROGRESS, 38 NOT_RUN, and 1 BLOCKED. Gemma4 is conditionally blocked pending team coordination. OpenAI fallback and paid services remain disabled.

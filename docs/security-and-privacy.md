@@ -2,7 +2,7 @@
 
 ## Authentication and access
 
-The current deployment is an owner-only workspace, not a multi-tenant or multi-user product. The Worker uses a signed eight-hour session, HttpOnly/Secure/SameSite=Lax cookie, CSRF token, origin validation, constant-time password comparison, and per-IP login failure throttling. All private API routes require a session; all mutation routes require matching origin and CSRF headers. Internal runner routes require the separate bearer token. Do not expose these shared owner secrets to additional users.
+The production account currently has an owner workspace and owner login. Additive workspace membership support is deployed: the account owner can create isolated workspaces, issue one-time high-entropy membership credentials, assign operator/editor/viewer roles, revoke memberships, and disable workspaces. The Worker uses a signed eight-hour session, HttpOnly/Secure/SameSite=Lax cookie, CSRF token, origin validation, constant-time owner-password comparison, and per-IP login failure throttling. Private API routes require a valid session; mutation routes require matching origin and CSRF headers; membership sessions re-check active membership on each request. Internal runner routes require a separate bearer token. Cross-tenant production adversarial coverage is not yet complete; test identities must not be represented as independent customers.
 
 ## Inference and spending
 
@@ -24,7 +24,7 @@ Contracts are private by default and share only aggregated demand after explicit
 
 ## Known security limitations
 
-- There is one owner principal and a shared password, not full RBAC, multi-tenant isolation, account recovery, or enterprise SSO.
+- The owner account uses an owner password; other workspace memberships use one-time generated credentials. Enterprise SSO and self-service password recovery are not implemented. Cross-tenant production verification remains incomplete.
 - Browser CSRF and origin checks protect the current same-origin console. Hosting and secret rotation must be kept current.
 - OpenMinion session and memory state is local to a free-tier Render instance and may be lost on restart. D1 accounting remains durable.
 - Provider usage telemetry may be absent or incomplete. Unknown usage remains reserved; no calendar-reset assumption is made.

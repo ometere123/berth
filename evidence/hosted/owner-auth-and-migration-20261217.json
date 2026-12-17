@@ -1,0 +1,99 @@
+{
+  "schema_version": "1.0",
+  "evidence_type": "hosted_owner_authentication_and_additive_migration",
+  "captured_at": "2026-12-17T21:30:46Z",
+  "classification": "HOSTED_PRODUCTION",
+  "source_revision": "3658fe36b531bb801a0721efececb695da9d696d",
+  "frontend": {
+    "url": "https://berth-console-eight.vercel.app",
+    "deployment_id": "dpl_GU3cMYc86eeRmeTWzbFgdMmLLmZz",
+    "source_revision": "076fa015b2bd34bdc77c59b6f485c3fb42d54661",
+    "auth_route": "/api/berth/api/v1/auth/login",
+    "login_status": 200,
+    "session_status": 200,
+    "protected_usage_status": 200,
+    "role": "owner",
+    "workspace_id": "owner",
+    "secure_session_cookie_set": true,
+    "csrf_cookie_and_response_token_set": true,
+    "cookie_values_recorded": false
+  },
+  "owner_secret_rotation": {
+    "rotated_secret": "ADMIN_PASSWORD",
+    "verified_through_normal_login": true,
+    "session_secret_changed": false,
+    "other_worker_secrets_changed": false,
+    "recovery_copy": "Encrypted development-only Vercel environment secret; not referenced by application code or client bundles.",
+    "secret_value_recorded": false
+  },
+  "worker": {
+    "name": "berth-control",
+    "deployment_id": "7eca4461-2504-4cdf-aa1a-cee9a96ebdcd",
+    "version_id": "2d7af929-8cb3-47fb-930b-541e518afe30",
+    "d1_binding": "berth-control",
+    "queue_binding": "berth-executions",
+    "dead_letter_queue": "berth-executions-dead-letter",
+    "cron": "* * * * *",
+    "logs_enabled": true,
+    "traces_enabled": true,
+    "query_strings_redacted_in_observability": true,
+    "secret_binding_names_preserved": [
+      "ADMIN_PASSWORD",
+      "RECEIPT_PRIVATE_KEY",
+      "RUNNER_TOKEN",
+      "SESSION_SECRET"
+    ]
+  },
+  "d1_migration": {
+    "migration": "0019_workspace_memberships.sql",
+    "operation": "Additive; creates workspace and membership tables and inserts the legacy owner workspace.",
+    "before": {
+      "attempts": 5,
+      "accounted_tokens": 42142,
+      "unknown_attempts": 4,
+      "unknown_reserved_tokens": 42026,
+      "workloads": 1,
+      "jobs": 2,
+      "profiles": 0,
+      "verified_plans": 0,
+      "schedules": 0,
+      "run_receipts": 0,
+      "demand_contracts": 0
+    },
+    "after": {
+      "attempts": 5,
+      "accounted_tokens": 42142,
+      "unknown_attempts": 4,
+      "unknown_reserved_tokens": 42026,
+      "workloads": 1,
+      "jobs": 2,
+      "profiles": 0,
+      "verified_plans": 0,
+      "schedules": 0,
+      "run_receipts": 0,
+      "demand_contracts": 0,
+      "workspaces": 1,
+      "workspace_memberships": 0
+    },
+    "unknown_holds_released": false,
+    "portal_aggregate_apportioned_to_attempts": false
+  },
+  "provider_discovery": {
+    "endpoint": "https://api.cortensor.app/v1/models",
+    "method": "GET",
+    "status": 200,
+    "eligible_listed_models": ["oss-20b", "qwen"],
+    "inference_requests": 0
+  },
+  "authorization_and_accounting": {
+    "grant_attempt_cap": 30,
+    "grant_token_cap": 100000,
+    "attempts_before_further_inference": 5,
+    "conservative_tokens_before_further_inference": 42142,
+    "nominal_remaining_attempts": 25,
+    "nominal_remaining_tokens": 57858,
+    "unknown_reservations_preserved": true,
+    "paid_openai_fallback": false,
+    "free_portal_evidence": "Owner-observed historical Free Plan snapshot dated 2026-12-16; not live telemetry."
+  }
+}

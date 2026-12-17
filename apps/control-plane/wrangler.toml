@@ -6,6 +6,16 @@ workers_dev = true
 BERTH_DATA_MODE = "LIVE"
 [observability]
 enabled = true
+redact_query_string = true
+[observability.logs]
+enabled = true
+invocation_logs = true
+persist = true
+head_sampling_rate = 1
+[observability.traces]
+enabled = true
+persist = true
+head_sampling_rate = 1
 [triggers]
 crons = ["* * * * *"]
 [[d1_databases]]

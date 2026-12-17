@@ -12,7 +12,7 @@ These are product feedback notes, **not verified upstream bug reports**. No issu
 
 ## OpenMinion: per-attempt accounting hooks
 
-**Classification:** SDK integration feedback, not an original defect claim. **Affected version:** pinned Python SDK 0.1.27 with LLMCTL text adapter. **Reproduction:** run a typed, tool-using local fixture and inspect the two completion calls and the SDK's retry settings. The BERTH transport guard reserves each outbound call through D1; a second tool turn or retry must not inherit the first call's reservation.
+**Classification:** SDK integration feedback, not an original defect claim. **Affected version:** pinned Python SDK 0.1.27 with LLMCTL text adapter. **Reproduction:** run a typed, tool-using local fixture and inspect each completion call, the local tool callback, SDK finalization and retry settings. The BERTH transport guard reserves each outbound call through D1; a second tool turn or retry must not inherit the first call's reservation.
 
 **Expected developer capability:** a supported pre-send authorization callback and post-response/failure settlement callback carrying safe request identity, usage and an explicit unknown-outcome state. **Observed integration cost:** BERTH needs a guarded adapter boundary and separate SDK/LLMCTL retry configuration. Controlled fixtures establish this cost; they do not prove an unreported live SDK defect. **Workaround:** set LLMCTL HTTP retries to zero, bound the agent turn, intercept each transport call, and halt on unknown outcomes. **Recommendation:** expose documented per-attempt hooks and clear request/turn diagnostics, including failure paths.
 

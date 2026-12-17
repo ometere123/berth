@@ -23,12 +23,12 @@
     },
     {
       "path": "docs/screenshots/local-worker-fixture-desktop.png",
-      "sha256": "8801313ff08cee5633bf132a93fb5faa4520359c2df122e323f5591eb030d295",
+      "sha256": "da4991f3bf173d9bf356b8936a593108889828951fd40ff32dc1305156c1f082",
       "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
     },
     {
       "path": "docs/screenshots/local-worker-fixture-mobile.png",
-      "sha256": "1f98426e6e0356679e7667c3ddf07183887c4061e7d8918ca98aac51140818e9",
+      "sha256": "eec9682b0cda4b162bdd04b2ea74dabefe07ff38bec694f13a3ff20fdda3d83b",
       "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
     },
     {
@@ -192,6 +192,11 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/owner-auth-and-migration-20261217.json",
+      "sha256": "05d961e6d7e53fa87dc002816110b2a97f7c67b8c42eaca80f616a151ea7e7c9",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/portal-attempt-reconciliation-deployment-20261216.json",
       "sha256": "ec8b506798ac7487d457f05928a81419d114209d4b0f21e3c1968f42b6932d89",
       "evidence_class": "HOSTED_OBSERVATION"
@@ -263,12 +268,12 @@
     },
     {
       "path": "evidence/local/browser-local-worker-fixture-20261216.json",
-      "sha256": "ac5dcc1881794d7e02a48cfbf14350f5006cb63495e03ecb23a0807138031537",
+      "sha256": "272e3b1d57e6a5cb6a601dbc7ea3f167faeaefd1257a3de3de9777519f70b903",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
       "path": "evidence/local/browser-local-worker-fixture-receipt.json",
-      "sha256": "f2726b271836663fd93971aabccc05a1b208805dd529620c7061922f5b0e5a24",
+      "sha256": "c87ae05e65e977037d5e3055c4ceb02214b86066d2c18844a4ed0a4e32862d2e",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
