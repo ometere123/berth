@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "evidence_class": "LOCAL_SYNTHETIC_FIXTURE",
-  "verified_at": "2026-12-16T11:12:21.738Z",
+  "verified_at": "2026-12-17T01:43:03.487Z",
   "workflow": "browser \u2192 Next.js BFF \u2192 local Cloudflare Worker/D1 \u2192 fixture runner",
   "provider_requests": 0,
   "acceptance_criteria_validation": {
@@ -12,8 +12,8 @@
   },
   "provider_attempts": 0,
   "accounted_tokens": 0,
-  "workload_id": "76be30ec-05f0-4da1-8757-2329de2d50ae",
-  "job_id": "d39b75f1-f1f8-4dba-8bcc-68e3cdcff2c2",
+  "workload_id": "7084dabc-f2d8-4959-a119-65ebd4540941",
+  "job_id": "71ed171a-d18e-4ff1-8311-629d4f047e1d",
   "plan": {
     "status": "OPTIMAL",
     "independently_verified": true
@@ -23,16 +23,17 @@
     "seed": 42
   },
   "schedule": {
-    "id": "07fd5e47-942e-4511-aefa-509f4ff2873e",
-    "enabled": true,
-    "capacity_reservation": false
+    "state": "NOT_EXECUTED",
+    "reason": "fixture run has no provider attempt and therefore no complete measured profile or approved plan",
+    "unplanned_schedule_http_status": 422,
+    "missing_profile_plan_http_status": 409
   },
   "receipt": {
     "artifact": "evidence/local/browser-local-worker-fixture-receipt.json",
-    "sha256": "b9327f56b600ce67393ad97a2f6ec901aa2bef6efb1c046aea86da5bf6afa82f",
+    "sha256": "ab69d46164dd7ee2d7c886c5c3aa6ab7aa7326bdb90f747b9288f677b3e5f5aa",
     "signature_algorithm": "Ed25519",
     "issuer_id": "berth-owner-workspace",
-    "key_id": "berth-ed25519-950764e7638d0571",
+    "key_id": "berth-ed25519-cc64537f164e71b4",
     "trust": "ephemeral local test key only; not a production trust anchor",
     "includes_prompt_or_output": false,
     "cli_verification": {
@@ -45,12 +46,12 @@
     {
       "viewport": "desktop",
       "path": "docs/screenshots/local-worker-fixture-desktop.png",
-      "sha256": "24be3eb4f4f852bc3c36885ef033481e10c18ebce96047a9e150f8166d716119"
+      "sha256": "f81c47243a149aec666f7a4741bc9b34bc22e494aaf5f0b50dc08fb986e86296"
     },
     {
       "viewport": "mobile",
       "path": "docs/screenshots/local-worker-fixture-mobile.png",
-      "sha256": "bcd6f4f39032dd9614d6028d9813077fa3c7f123b7bb3ec05ada631ded8e9e89"
+      "sha256": "bcd5f870ef25e492389ca38d1f0d734b5cabfa69dce71b80f7d3c0ba5bca4e6e"
     }
   ],
   "runner_requests": [
@@ -64,7 +65,7 @@
     },
     {
       "path": "/internal/execute",
-      "job_id": "d39b75f1-f1f8-4dba-8bcc-68e3cdcff2c2"
+      "job_id": "71ed171a-d18e-4ff1-8311-629d4f047e1d"
     }
   ],
   "d1_persistence": {
@@ -72,7 +73,7 @@
     "workloads": 1,
     "revisions": 1,
     "successful_jobs": 1,
-    "enabled_schedules": 1,
+    "enabled_schedules": 0,
     "signed_receipts": 1
   }
 }

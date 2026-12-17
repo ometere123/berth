@@ -23,12 +23,12 @@
     },
     {
       "path": "docs/screenshots/local-worker-fixture-desktop.png",
-      "sha256": "24be3eb4f4f852bc3c36885ef033481e10c18ebce96047a9e150f8166d716119",
+      "sha256": "f81c47243a149aec666f7a4741bc9b34bc22e494aaf5f0b50dc08fb986e86296",
       "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
     },
     {
       "path": "docs/screenshots/local-worker-fixture-mobile.png",
-      "sha256": "bcd6f4f39032dd9614d6028d9813077fa3c7f123b7bb3ec05ada631ded8e9e89",
+      "sha256": "bcd5f870ef25e492389ca38d1f0d734b5cabfa69dce71b80f7d3c0ba5bca4e6e",
       "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
     },
     {
@@ -152,6 +152,11 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/d1-migration-0016-0017-20261217.json",
+      "sha256": "85aa285330eca02a6fd996c0e7463c4ab3985034ef51f136f22fe1025837a0f5",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/deployment-14d5015.json",
       "sha256": "e8c6fa29eadf3a6a887e7584d759d2b2d14967c62a38c4e6a0ad88e3dcf0391d",
       "evidence_class": "HOSTED_OBSERVATION"
@@ -228,12 +233,12 @@
     },
     {
       "path": "evidence/local/browser-local-worker-fixture-20261216.json",
-      "sha256": "4b30f59e26bed6a3b61efc4df6dac0d36cbc30d541ca2121d31623a44c022e7d",
+      "sha256": "5ca9b7cce2ab9937bb3d85b970b55a9aae623f7593654b5d696855acf84c9cd4",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
       "path": "evidence/local/browser-local-worker-fixture-receipt.json",
-      "sha256": "50444ce40352cda0554a5c92a241af9a0d8498b0a745d77ea93b4cc0c09457f5",
+      "sha256": "ba459cb0b5adb431e7e52dc0a168e78be2c18a628e4d2fbd446a30ed99e8d25b",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {

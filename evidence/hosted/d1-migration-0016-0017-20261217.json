@@ -1,0 +1,11 @@
+{
+  "mode": "LIVE_CONTROL_PLANE_DEPLOYMENT",
+  "verified_at": "2026-12-17T01:44:46Z",
+  "database_id": "f8db61c6-8eb3-4de9-805b-7a133db358c2",
+  "pre_migration_rows": {"workload_profiles": 0, "schedules": 0, "run_receipts": 0},
+  "migrations": [
+    {"file": "apps/control-plane/migrations/0016_profile_semantics.sql", "api_success": true, "verification": "nine new workload_profiles columns read back via PRAGMA"},
+    {"file": "apps/control-plane/migrations/0017_verified_plans.sql", "api_success": true, "statement_count": 5, "all_statements_succeeded": true, "verification": "verified_plans table and three new schedules columns read back"}
+  ],
+  "limitations": "Schema deployment does not prove a measured production profile, a verified production plan, approval, schedule dispatch, or live model execution. No historical profile or schedule rows were changed."
+}

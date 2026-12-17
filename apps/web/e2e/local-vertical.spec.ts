@@ -42,8 +42,9 @@ test('browser → Next BFF → local Worker/D1 → fixture runner → signed rec
   await expect(page.getByText('FIXTURE · no provider request')).toBeVisible();
 
   await page.getByRole('button', { name: 'Capacity plan', exact: true }).click();
+  await page.getByRole('button', { name: 'Exploratory scenario' }).click();
   const planResponse = page.waitForResponse((response) => response.url().endsWith('/api/berth/api/v1/plans') && response.request().method() === 'POST');
-  await page.getByRole('button', { name: /Solve and independently verify/ }).click();
+  await page.getByRole('button', { name: /Solve exploratory scenario/ }).click();
   const plan = await (await planResponse).json();
   expect(plan.solver_status).toMatch(/OPTIMAL|FEASIBLE/);
   expect(plan.verified).toBe(true);
@@ -58,13 +59,23 @@ test('browser → Next BFF → local Worker/D1 → fixture runner → signed rec
   await expect(page.locator('.resultBlock pre')).toContainText('"mode": "SIMULATION"');
 
   await page.getByRole('button', { name: 'Jobs & runs', exact: true }).click();
-  await page.getByLabel(/I approve recurring execution/).check();
-  const scheduleResponse = page.waitForResponse((response) => response.url().endsWith('/api/berth/api/v1/schedules') && response.request().method() === 'POST');
-  await page.getByRole('button', { name: /Create approved schedule/ }).click();
-  const schedule = await (await scheduleResponse).json();
-  expect(schedule.data.enabled).toBe(true);
-  expect(schedule.data.capacity_reservation).toBe(false);
-  await expect(page.getByText('ENABLED')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Create plan-bound schedule/ })).toBeDisabled();
+  const scheduleRefusal = await page.evaluate(async (selectedWorkload) => {
+    const session = await (await fetch('/api/berth/api/v1/session', { credentials: 'include' })).json();
+    const response = await fetch('/api/berth/api/v1/schedules', { method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json', 'x-berth-csrf': session.data.csrf, 'idempotency-key': 'fixture-unplanned-schedule' },
+      body: JSON.stringify({ workload_id: selectedWorkload, question: 'A scheduled fixture question with no verified profile.', interval_minutes: 60, model: 'oss-20b', approved: true }) });
+    return response.status;
+  }, workloadId);
+  expect(scheduleRefusal).toBe(422);
+  const missingProfilePlanStatus = await page.evaluate(async (selectedWorkload) => {
+    const session = await (await fetch('/api/berth/api/v1/session', { credentials: 'include' })).json();
+    const response = await fetch('/api/berth/api/v1/evidence-plans', { method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json', 'x-berth-csrf': session.data.csrf },
+      body: JSON.stringify({ model: 'oss-20b', horizon: 4, concurrency: 1, workloads: [{ workload_id: selectedWorkload, quantity: 1, deadline: 4, priority: 1 }] }) });
+    return response.status;
+  }, workloadId);
+  expect(missingProfilePlanStatus).toBe(409);
 
   const runResponse = page.waitForResponse((response) => response.url().endsWith('/api/berth/api/v1/workflows/docs-assistance') && response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Workloads', exact: true }).click();
@@ -171,7 +182,7 @@ test('browser → Next BFF → local Worker/D1 → fixture runner → signed rec
     job_id: jobId,
     plan: { status: plan.solver_status, independently_verified: plan.verified },
     simulation: { mode: simulation.mode, seed: simulation.seed },
-    schedule: { id: schedule.data.id, enabled: schedule.data.enabled, capacity_reservation: schedule.data.capacity_reservation },
+    schedule: { state: 'NOT_EXECUTED', reason: 'fixture run has no provider attempt and therefore no complete measured profile or approved plan', unplanned_schedule_http_status: scheduleRefusal, missing_profile_plan_http_status: missingProfilePlanStatus },
     receipt: {
       artifact: relative(repoRoot, receiptPath),
       sha256: bundle.envelope.content_sha256,

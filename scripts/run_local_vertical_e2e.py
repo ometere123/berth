@@ -153,7 +153,7 @@ def main() -> int:
             "(SELECT COUNT(*) FROM run_receipts WHERE signature_algorithm='Ed25519') AS signed_receipts;", "--json",
         ], cwd=CONTROL, timeout=60)
         counts = query_json(query.stdout)[0]
-        expected = {"attempts": 0, "workloads": 1, "revisions": 1, "successful_jobs": 1, "enabled_schedules": 1, "signed_receipts": 1}
+        expected = {"attempts": 0, "workloads": 1, "revisions": 1, "successful_jobs": 1, "enabled_schedules": 0, "signed_receipts": 1}
         if counts != expected:
             raise AssertionError(f"local D1 persisted unexpected counts: {counts}")
 

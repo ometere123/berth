@@ -19,7 +19,7 @@ class MigrationAndContractTests(unittest.TestCase):
 
     def test_all_control_plane_migrations_apply_in_order(self):
         tables = {row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        self.assertTrue({'workloads', 'workload_revisions', 'workload_profiles', 'schedules', 'schedule_queue_events', 'queue_dead_letters', 'demand_contracts', 'demand_contract_revisions', 'run_receipts', 'verification_attempts', 'verification_attempt_reconciliations'} <= tables)
+        self.assertTrue({'workloads', 'workload_revisions', 'workload_profiles', 'verified_plans', 'schedules', 'schedule_queue_events', 'queue_dead_letters', 'demand_contracts', 'demand_contract_revisions', 'run_receipts', 'verification_attempts', 'verification_attempt_reconciliations'} <= tables)
         columns = {row[1] for row in self.db.execute('PRAGMA table_info(workloads)')}
         self.assertTrue({'revision', 'manifest_json', 'intent', 'acceptance_criteria_json'} <= columns)
         indexes = {row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='index'")}
@@ -54,6 +54,13 @@ class MigrationAndContractTests(unittest.TestCase):
         self.assertEqual(self.db.execute(sql,('{"answer":"old"}','late',1)).rowcount,0)
         self.assertEqual(self.db.execute("SELECT state,output_json FROM jobs WHERE id='late'").fetchone(),('RUNNING',None))
         self.assertEqual(self.db.execute(sql,('{"answer":"current"}','late',2)).rowcount,1)
+
+    def test_approval_requires_exact_hash_and_can_be_used_only_once(self):
+        self.db.execute("INSERT INTO verified_plans(id,workspace_id,plan_hash,input_json,result_json,scope_json,state,created_at,expires_at) VALUES('plan','owner','hash','{}','{}','{}','VERIFIED','2026-12-16','2099-01-01')")
+        approve="UPDATE verified_plans SET state='APPROVED' WHERE workspace_id='owner' AND id='plan' AND plan_hash=? AND state='VERIFIED' AND julianday(expires_at)>julianday('now')"
+        self.assertEqual(self.db.execute(approve,('wrong',)).rowcount,0)
+        self.assertEqual(self.db.execute(approve,('hash',)).rowcount,1)
+        self.assertEqual(self.db.execute(approve,('hash',)).rowcount,0)
 
     def test_schedule_queue_outbox_deduplicates_wakeups_and_limits_states(self):
         values=('schedule-1','2026-12-17T00:00:00Z','2026-12-16T12:00:00Z','PENDING','2026-12-16T00:00:00Z')

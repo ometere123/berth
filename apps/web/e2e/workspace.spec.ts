@@ -62,6 +62,7 @@ test('public entry, authenticated vertical workflow, evidence export and respons
       return json({ logged_out: true });
     }
     if (path === '/api/v1/usage') return json(fixtureUsage);
+    if (path === '/api/v1/evidence-plans') return json([{id:'fixture-plan',plan_hash:'fixture-plan-hash',state:'APPROVED',expires_at:'2099-01-01T00:00:00Z',scope:{scope:[{workload_id:'fixture-workload-001',model:'oss-20b'}]}}]);
     if (path === '/api/v1/workloads' && request.method() === 'GET') return json(state.workloads);
     if (path === '/api/v1/workloads' && request.method() === 'POST') {
       const body = request.postDataJSON() as Record<string, any>;
@@ -174,7 +175,8 @@ test('public entry, authenticated vertical workflow, evidence export and respons
   expect(state.workflowCalls).toBe(1);
 
   await page.getByRole('button', { name: 'Capacity plan' }).click();
-  await page.getByRole('button', { name: /Solve and independently verify/ }).click();
+  await page.getByRole('button', { name: 'Exploratory scenario' }).click();
+  await page.getByRole('button', { name: /Solve exploratory scenario/ }).click();
   await expect(page.getByText('provider_capacity_reserved')).toBeVisible();
   expect(state.plans).toBe(1);
 
@@ -185,8 +187,9 @@ test('public entry, authenticated vertical workflow, evidence export and respons
   expect(state.workflowCalls).toBe(1);
 
   await page.getByRole('button', { name: 'Jobs & runs' }).click();
+  await page.getByLabel('Approved verified plan').selectOption('fixture-plan');
   await page.getByLabel(/I approve recurring execution/).check();
-  await page.getByRole('button', { name: /Create approved schedule/ }).click();
+  await page.getByRole('button', { name: /Create plan-bound schedule/ }).click();
   await expect(page.getByText('ENABLED')).toBeVisible();
   expect(state.createdSchedules).toBe(1);
 
