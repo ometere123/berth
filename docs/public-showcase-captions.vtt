@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:09.000
+BERTH is a capacity planning project for Cortensor-backed OpenMinion workloads. This public clip uses synthetic assumptions only.
+
+00:00:09.000 --> 00:00:15.000
+The public scenario requires no account and cannot consume the owner's inference grant.
+
+00:00:15.000 --> 00:00:27.000
+With four jobs, a 6,000-token limit and a 2,000-token unresolved hold, a naive or historical-average policy admits four. BERTH's conservative envelope admits two.
+
+00:00:27.000 --> 00:00:39.000
+Setting the assumed token limit to zero creates an infeasible scenario. The interface identifies the token bound as the reason.
+
+00:00:39.000 --> 00:00:51.000
+Restoring the limit and removing the synthetic hold changes the decision. A real unknown hold may only be released using exact supporting evidence.
+
+00:00:51.000 --> 00:01:04.000
+This arithmetic fixture is not a production OpenMinion run or a provider capacity reservation. The linked benchmark uses CP-SAT and an independent verifier.

@@ -217,6 +217,16 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/public-showcase-walkthrough-20261217.json",
+      "sha256": "4d343e7a67e7c5a1c28a8eddd3f8ec811f7bd7c50429999fb89196e4b86ea78c",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
+      "path": "evidence/hosted/public-showcase-walkthrough-20261217.mp4",
+      "sha256": "997f40082e99fb678db8f5bfbacbc3d363081460736be1e86bee7f62fffc597f",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/showcase-browser-20261217.json",
       "sha256": "ca65bf6049957aa73063df0e2a0514757025e1e21383f88b568f14b102c69ef7",
       "evidence_class": "HOSTED_OBSERVATION"

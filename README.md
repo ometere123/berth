@@ -13,6 +13,8 @@
 
 The source of truth for scope is [the nine milestone specifications](BERTH_Builder_Package/specs/) and [the 88-row acceptance matrix](ACCEPTANCE_MATRIX.csv). Read [STATUS.md](STATUS.md) for the verified state and outstanding gates. A test or implementation alone does not count as an acceptance pass.
 
+For an independent first visit, use the [judge guide](docs/JUDGE_GUIDE.md), [keyless quickstart](docs/QUICKSTART.md), and [current limitations](docs/LIMITATIONS.md). The [submission draft](docs/SUBMISSION.md) is held until the live release gate is verified.
+
 ## Architecture
 
 ```text

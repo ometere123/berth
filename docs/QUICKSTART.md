@@ -1,0 +1,22 @@
+# Keyless reproduction
+
+Use Python 3.12 and Node.js 22. Docker and a Cortensor key are not needed for these checks.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+bash apps/runner/install_runtime.sh
+npm ci --prefix apps/control-plane
+npm ci --prefix apps/web
+.venv/bin/python -m unittest discover -s tests
+.venv/bin/python -m unittest discover -s apps/runner/tests
+npm run check --prefix apps/control-plane
+npm run build --prefix apps/web
+.venv/bin/python scripts/run_local_vertical_e2e.py
+```
+
+The runner's pinned OpenMinion installation uses [`apps/runner/install_runtime.sh`](../apps/runner/install_runtime.sh). The [CI workflow](../.github/workflows/ci.yml) is the authoritative clean-install sequence, including dependency audits, Wrangler dry run, browser tests and evidence-manifest verification.
+
+For the synthetic benchmark: `.venv/bin/python -c "from berth.benchmark import report; import json; print(json.dumps(report(), indent=2))"`. Compare to the committed [raw results](../evidence/local/benchmark-20261216.json); elapsed planning milliseconds naturally vary by machine. The benchmark sends no inference.
+
+Verify a portable fixture receipt using the trusted-key command in [receipt verification](receipt-verification.md). Do not treat its ephemeral local key as a production trust anchor. The local vertical test issues no Cortensor request and must report `unknown_usage_profiles: 1`, `enabled_schedules: 0` and `signed_receipts: 1`.

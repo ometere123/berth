@@ -1,0 +1,15 @@
+{
+  "evidence_class": "HOSTED_PUBLIC_SYNTHETIC_WALKTHROUGH",
+  "recorded_on": "2026-12-17",
+  "url_recorded": "https://berth-console-eight.vercel.app/showcase",
+  "deployed_source_revision_at_recording": "f9bb2fd1998a39cb3353c3bbe63b928676eaa81e",
+  "artifact": "evidence/hosted/public-showcase-walkthrough-20261217.mp4",
+  "reproduction_script": "apps/web/scripts/record_public_showcase.mjs",
+  "captions": "docs/public-showcase-captions.vtt",
+  "ffprobe_duration_seconds": 63.76,
+  "file_size_bytes": 508254,
+  "frame_30_seconds_inspected": true,
+  "audio": false,
+  "provider_requests": 0,
+  "limits": "The video shows the actual deployed page and synthetic scenario interactions. It contains no authenticated private workflow, live OpenMinion result, measured profile or signed live run receipt."
+}
