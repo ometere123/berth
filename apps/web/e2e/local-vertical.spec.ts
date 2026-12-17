@@ -68,11 +68,19 @@ test('browser → Next BFF → local Worker/D1 → fixture runner → signed rec
     return response.status;
   }, workloadId);
   expect(scheduleRefusal).toBe(422);
+  const invalidForecastStatus = await page.evaluate(async (selectedWorkload) => {
+    const session = await (await fetch('/api/berth/api/v1/session', { credentials: 'include' })).json();
+    const response = await fetch('/api/berth/api/v1/evidence-plans', { method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json', 'x-berth-csrf': session.data.csrf },
+      body: JSON.stringify({ model: 'oss-20b', horizon: 4, concurrency: 1, workloads: [{ workload_id: selectedWorkload, quantity: 1, deadline: 4, priority: 1, runs_per_day: 0 }] }) });
+    return response.status;
+  }, workloadId);
+  expect(invalidForecastStatus).toBe(422);
   const missingProfilePlanStatus = await page.evaluate(async (selectedWorkload) => {
     const session = await (await fetch('/api/berth/api/v1/session', { credentials: 'include' })).json();
     const response = await fetch('/api/berth/api/v1/evidence-plans', { method: 'POST', credentials: 'include',
       headers: { 'content-type': 'application/json', 'x-berth-csrf': session.data.csrf },
-      body: JSON.stringify({ model: 'oss-20b', horizon: 4, concurrency: 1, workloads: [{ workload_id: selectedWorkload, quantity: 1, deadline: 4, priority: 1 }] }) });
+      body: JSON.stringify({ model: 'oss-20b', horizon: 4, concurrency: 1, workloads: [{ workload_id: selectedWorkload, quantity: 1, deadline: 4, priority: 1, runs_per_day: 1 }] }) });
     return response.status;
   }, workloadId);
   expect(missingProfilePlanStatus).toBe(409);

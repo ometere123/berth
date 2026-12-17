@@ -18,7 +18,7 @@ M1.09,M1,"Latency quantiles, success/quality, sample size and uncertainty","Refe
 M1.10,M1,Profile segmentation and staleness/invalidation,"Model, prompt, SDK, tool or input class revision drift tests",no,IN_PROGRESS,apps/control-plane/src/index.ts; apps/control-plane/migrations/0016_profile_semantics.sql; tests/test_migrations.py
 M1.11,M1,Privacy redaction for telemetry/exports,Canary secret/protected payload never seen in logs/evidence,no,NOT_RUN,
 M1.12,M1,Real Portal usage/limit discovery where API grants it,Authorized evidence; accurate declared fallback if not available,Portal capability/access,IN_PROGRESS,docs/cortensor-observations.md; apps/control-plane/migrations/; evidence/live/cortensor-smoke-001.json
-M2.01,M2,Forecast recurring demand with explicit horizon and source distinctions,Known exact synthetic arithmetic; bounds and provenance,no,NOT_RUN,
+M2.01,M2,Forecast recurring demand with explicit horizon and source distinctions,Known exact synthetic arithmetic; bounds and provenance,no,IN_PROGRESS,apps/control-plane/src/index.ts; apps/web/app/WorkspaceConsole.tsx; docs/architecture.md
 M2.02,M2,"Calendar and rolling windows, UTC timezone/DST handling",Boundary/overnight/DST/property tests,no,NOT_RUN,
 M2.03,M2,"CP-SAT planner for requests, tokens, concurrency and budget","Exact small expected cases, complex competing jobs and multi-window cases",no,IN_PROGRESS,docs/implementation-evidence.md; tests/; berth/planner.py; tests/test_planner.py; docs/benchmark-protocol-2026-12-16.md
 M2.04,M2,"Eligibility/hard-vs-flex deadlines, priority, availability and quality","Known infeasible/feasible fixtures, no silent downgrade",no,IN_PROGRESS,docs/implementation-evidence.md; tests/

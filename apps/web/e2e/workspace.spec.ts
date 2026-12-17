@@ -24,7 +24,9 @@ const fixtureUsage = {
 };
 
 test('public entry, authenticated vertical workflow, evidence export and responsive routes', async ({ page }, testInfo) => {
-  test.setTimeout(90_000);
+  // The route-by-route axe audit and full-page captures can exceed 90 seconds
+  // on GitHub's shared Chromium runners even when the workflow is responsive.
+  test.setTimeout(180_000);
   let providerRequests = 0;
   page.on('request', (request) => {
     if (new URL(request.url()).hostname === 'api.cortensor.app') providerRequests += 1;

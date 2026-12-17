@@ -23,12 +23,12 @@
     },
     {
       "path": "docs/screenshots/local-worker-fixture-desktop.png",
-      "sha256": "41a850a4606c84fbc6526296a17a09c19b942acd28d80d3d77b12961305401e6",
+      "sha256": "c981646e569094e7f98da0237ee513c611cd98914e7113ba6b1ec9343544bbd7",
       "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
     },
     {
       "path": "docs/screenshots/local-worker-fixture-mobile.png",
-      "sha256": "b01149e463042a1f8eb74e26383abb83cdda880990c116fabe46411ab7bf2eeb",
+      "sha256": "c1d84d52f84deb104f9dbe4016d6e212a8fb623cc3271f4e27f8f081bc5db700",
       "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
     },
     {
@@ -263,12 +263,12 @@
     },
     {
       "path": "evidence/local/browser-local-worker-fixture-20261216.json",
-      "sha256": "4d1675694dee8a2657bcd8da2c11df8d6bc04734af428049600c538021d6801f",
+      "sha256": "270c0e0d7404372889024758e01112f13886621596ae115d55e8de38dd82cdfd",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
       "path": "evidence/local/browser-local-worker-fixture-receipt.json",
-      "sha256": "19c4dad080c078f4aa4bdeda01a96d9845b249e660c70ae74f7ac46ebf2d00f8",
+      "sha256": "363cc50947cd63167195314db7c99364bd2c57525ead644bf04ff476b09f924a",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
