@@ -4,12 +4,10 @@ Continue from the deployed async timeout revision and preserve the live D1 ledge
 
 ## Immediate sequence
 
-1. The timeout mismatch fix, exact-ID reconciliation, deterministic workload criteria, profile semantics, resource-specific planner bounds, and synthetic benchmark are recorded. Migrations 0016 and 0017 have been applied to production D1. Commit the current plan-bound scheduling and showcase changes, deploy the exact Worker and Vercel revisions, and verify their exact-head CI. The most recent already-green exact-head run before these changes is #49950231009 for `4a450a4e5c99be65b3b62af5a03d9ddea5819672`.
-2. Continue the incomplete matrix rows that do not require private owner authentication: durable schedule recovery, consented demand aggregation across distinct workspaces, measured-profile-to-forecast integration, tenant authorization tests, public UI accessibility/browser review, full OpenMinion building-block coverage, and submission documentation.
-3. For actual production inference, use the approved authenticated workspace session to create a useful workload, execute it through the deployed OpenMinion runner and Cortensor, poll the durable job, then verify D1 attempt settlement, typed output, measured workload profile, forecast, deterministic plan and signed receipt. Provider log successes alone do not satisfy this step.
-4. Reconcile each remaining acceptance row against runnable evidence. Current matrix count is 9 PASS / 33 IN_PROGRESS / 45 NOT_RUN / 1 BLOCKED; move rows only when their exact tests and artifacts verify the criterion.
-
-The authentication dependency only gates private production actions. Keep advancing all local tests, public UI work, integrations, documentation, and evidence that do not require an owner session.
+1. Exact-head CI #49956309098 passed on `8ad2554f46375441e1892a5aa95ca2b74f5aac63`; Vercel is READY on that commit, Worker version `292d4cfc-f12a-4915-8c4f-75fe118dbaca` is deployed, and Render is live on `0777ab59c539ec3b104e3e2bc3f8e9e26a206c93`. The current uncommitted positive synthetic plan/schedule fixture has passed and should be committed, pushed, and checked against a new exact-head CI run. It does not alter deployed executable code.
+2. Continue incomplete rows that do not require owner authentication: positive and negative schedule recovery/concurrency tests, tenant authorization, consented distinct-workspace aggregation, rolling capacity evidence, public UI/browser review, OpenMinion building blocks, and submission evidence.
+3. Production live inference remains gated by an authenticated owner session unavailable to this environment. Do not create a hidden admin bypass. When available, execute one bounded `oss-20b` OpenMinion workload, then verify the durable job, per-attempt D1 settlement, typed output, actual profile, exact plan, approval, bounded scheduled run and signed receipt. The Portal's four successful requests are not proof of any completed SDK workflow.
+4. Reconcile every matrix row against evidence. Current matrix count: 9 PASS / 39 IN_PROGRESS / 39 NOT_RUN / 1 BLOCKED. Keep fixture and live results distinct.
 
 ## Durable boundaries
 

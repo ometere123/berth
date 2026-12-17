@@ -18,6 +18,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from http.cookies import SimpleCookie
 from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -102,6 +103,13 @@ def main() -> int:
         prior_dev_vars.chmod(0o600)
 
         run([str(control_bin), "d1", "migrations", "apply", "berth-control", "--local", "--persist-to", str(persist), "--force"], cwd=CONTROL, timeout=180)
+        # Migrations deliberately do not create an inference grant. Seed only
+        # this disposable fixture D1 with the authorized grant shape so the
+        # positive capacity path has finite, explicit constraints.
+        run([str(control_bin), "d1", "execute", "berth-control", "--local", "--persist-to", str(persist),
+             "--command", "INSERT INTO verification_grant(id,request_cap,token_cap,source) VALUES('initial-2026-12-16',30,50000,'ISOLATED_SYNTHETIC_FIXTURE')"], cwd=CONTROL)
+        run([str(control_bin), "d1", "execute", "berth-control", "--local", "--persist-to", str(persist),
+             "--command", "INSERT INTO verification_grant_extensions(id,grant_id,request_delta,token_delta,authorization_ref,created_at) VALUES('owner-extension-2026-12-16','initial-2026-12-16',0,50000,'Owner-authorized cumulative free-plan verification ceiling raised from 50000 to 100000 tokens; request ceiling remains 30.',datetime('now'))"], cwd=CONTROL)
         if os.environ.get("BERTH_SKIP_BUILD") != "1":
             run(["npm", "run", "build"], cwd=WEB, timeout=240)
 
@@ -176,6 +184,82 @@ def main() -> int:
             raise AssertionError(f"portable receipt verification failed: {verified}")
         evidence["receipt"]["cli_verification"] = {"integrity": True, "authenticity": True, "key_scope": "ephemeral local fixture trust only"}
         evidence_path.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+
+        # Exercise the positive plan → approval → Queue schedule chain using a
+        # clearly synthetic profile in this disposable D1. The fixture runner
+        # never contacted Cortensor; this proves wiring, not live measurement.
+        profile_rows = query_json(run([
+            str(control_bin), "d1", "execute", "berth-control", "--local", "--persist-to", str(persist),
+            "--command", "SELECT workload_id,id FROM workload_profiles LIMIT 1", "--json",
+        ], cwd=CONTROL).stdout)
+        if len(profile_rows) != 1:
+            raise AssertionError("expected one isolated fixture profile")
+        fixture_workload = str(profile_rows[0]["workload_id"])
+        fixture_profile = str(profile_rows[0]["id"])
+        run([
+            str(control_bin), "d1", "execute", "berth-control", "--local", "--persist-to", str(persist),
+            "--command", f"UPDATE workload_profiles SET status='MEASURED',sample_count=1,run_count=1,complete_run_count=1,successful_sample_count=1,success_count=1,request_count=1,measured_tokens=3000,token_p95=3000,successful_token_p95=3000 WHERE id='{fixture_profile}'", "--json",
+        ], cwd=CONTROL)
+
+        def fixture_post(path: str, payload: dict[str, object], *, cookie: str = "", csrf: str = "", key: str = "") -> tuple[int, dict[str, object], object]:
+            headers = {"Content-Type": "application/json", "Origin": web_origin}
+            if cookie:
+                headers["Cookie"] = cookie
+                headers["x-berth-csrf"] = csrf
+            if key:
+                headers["Idempotency-Key"] = key
+            request = urllib.request.Request("http://127.0.0.1:8787" + path, data=json.dumps(payload).encode(), headers=headers, method="POST")
+            try:
+                with urllib.request.urlopen(request, timeout=25) as response:
+                    return response.status, json.load(response), response.headers
+            except urllib.error.HTTPError as response:
+                return response.code, json.load(response), response.headers
+
+        login_status, login, login_headers = fixture_post("/api/v1/auth/login", {"password": admin_password})
+        if login_status != 200:
+            raise AssertionError("isolated owner sign-in failed")
+        cookies = SimpleCookie()
+        for header in login_headers.get_all("Set-Cookie", []):
+            cookies.load(header)
+        cookie_header = "; ".join(f"{name}={morsel.value}" for name, morsel in cookies.items())
+        csrf = str(login["data"]["csrf"])
+        plan_status, proposed, _ = fixture_post("/api/v1/evidence-plans", {
+            "model": "oss-20b", "horizon": 4, "concurrency": 1,
+            "workloads": [{"workload_id": fixture_workload, "quantity": 1, "deadline": 4, "priority": 1, "runs_per_day": 2}],
+        }, cookie=cookie_header, csrf=csrf)
+        plan_body = proposed["data"]
+        if plan_status != 201 or not plan_body["result"]["verified"] or plan_body["context"]["scope"][0]["forecast"]["estimated_tokens_p95"] != 6000:
+            raise AssertionError("fixture profile did not produce a verified plan and declared one-day forecast")
+        approval_status, approval, _ = fixture_post(f"/api/v1/evidence-plans/{plan_body['id']}/approve", {
+            "approved": True, "plan_hash": plan_body["plan_hash"],
+        }, cookie=cookie_header, csrf=csrf)
+        if approval_status != 200 or approval["data"]["state"] != "APPROVED":
+            raise AssertionError("exact fixture plan approval failed")
+        schedule_status, schedule, _ = fixture_post("/api/v1/schedules", {
+            "workload_id": fixture_workload, "question": "Explain this isolated synthetic capacity fixture.",
+            "interval_minutes": 60, "model": "oss-20b", "approved": True,
+            "verified_plan_id": plan_body["id"], "verified_plan_hash": plan_body["plan_hash"],
+        }, cookie=cookie_header, csrf=csrf, key="fixture-positive-bound-schedule")
+        if schedule_status != 201 or schedule["data"]["capacity_reservation"] is not False:
+            raise AssertionError(f"plan-bound fixture schedule was not durably created: status={schedule_status}, response={schedule}, decision={plan_body['result'].get('schedule')}, scope={plan_body['context'].get('scope')}")
+        plan_evidence = {
+            "mode": "SYNTHETIC_FIXTURE", "provider_requests": 0,
+            "measurement_source": "isolated D1 seed after a fixture job; never a live observed profile",
+            "grant_source": "isolated finite fixture seed; production D1 was untouched",
+            "forecast_horizon": "ONE_DAY", "declared_runs": 2,
+            "forecast_tokens_p95": plan_body["context"]["scope"][0]["forecast"]["estimated_tokens_p95"],
+            "planner_verified": plan_body["result"]["verified"],
+            "admitted_jobs": len(plan_body["result"]["schedule"]),
+            "approval_bound_to_plan_hash": approval["data"]["plan_hash"] == plan_body["plan_hash"],
+            "schedule_bound_to_plan": schedule["data"]["id"] is not None,
+            "dispatch": schedule["data"]["dispatch"],
+            "provider_capacity_reserved": schedule["data"]["capacity_reservation"],
+            "scheduled_execution_observed": False,
+        }
+        if plan_evidence["admitted_jobs"] != 1 or not plan_evidence["approval_bound_to_plan_hash"]:
+            raise AssertionError("isolated plan admission or exact approval was not verified")
+        (ROOT / "evidence" / "local" / "plan-bound-schedule-fixture-20261217.json").write_text(json.dumps(plan_evidence, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps({"synthetic_plan_chain": "PASS", "forecast_tokens_per_day": 6000, "verified_plan": True, "approved_hash_bound": True, "schedule_queue": schedule["data"]["dispatch"], "live_provider_requests": 0}))
         print(json.dumps({"browser_workflow": "PASS", "runner_paths": observed_paths, "d1": counts, "receipt_cli": verified}, indent=2))
         return 0
     finally:

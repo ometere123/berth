@@ -1,0 +1,16 @@
+{
+  "mode": "SYNTHETIC_FIXTURE",
+  "provider_requests": 0,
+  "measurement_source": "isolated D1 seed after a fixture job; never a live observed profile",
+  "grant_source": "isolated finite fixture seed; production D1 was untouched",
+  "forecast_horizon": "ONE_DAY",
+  "declared_runs": 2,
+  "forecast_tokens_p95": 6000,
+  "planner_verified": true,
+  "admitted_jobs": 1,
+  "approval_bound_to_plan_hash": true,
+  "schedule_bound_to_plan": true,
+  "dispatch": "CLOUDFLARE_QUEUE_DELAY",
+  "provider_capacity_reserved": false,
+  "scheduled_execution_observed": false
+}
