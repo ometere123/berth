@@ -46,7 +46,7 @@ export default function ShowcasePlayground() {
   }
 
   return (
-    <section className="showcasePlayground" aria-labelledby="playground-title">
+    <section className="showcasePlayground" id="playground" aria-labelledby="playground-title">
       <div className="playgroundIntro">
         <span className="eyebrow">INTERACTIVE FIXTURE · NO PROVIDER TRAFFIC</span>
         <h2 id="playground-title">See how a bounded plan responds.</h2>
@@ -59,16 +59,16 @@ export default function ShowcasePlayground() {
         <label>Assumed token budget <output>{tokenBudget.toLocaleString()} tokens</output><input aria-label="Assumed token budget" type="range" min="0" max="20000" step="500" value={tokenBudget} onChange={event => setTokenBudget(Number(event.target.value))}/></label>
         <label>Unresolved token reservation <output>{unknownHold.toLocaleString()} tokens</output><input aria-label="Unresolved token reservation" type="range" min="0" max="8000" step="500" value={unknownHold} onChange={event => setUnknownHold(Number(event.target.value))}/></label>
         <small>Fixture envelope: {requestsPerJob} requests and {tokensPerJob.toLocaleString()} tokens per job.</small>
-        <div className="playgroundActions"><button className="primary" onClick={() => setEvaluated(true)}>Evaluate fixture <span>→</span></button><button className="secondary" onClick={downloadScenario}>Download JSON</button><button className="textButton" onClick={() => { setJobs(4); setRequestBudget(10); setTokenBudget(6000); setUnknownHold(2000); setEvaluated(false); }}>Reset</button></div>
+        <div className="playgroundActions"><button className="primary" onClick={() => setEvaluated(true)}>Evaluate fixture <span>→</span></button><button className="secondary" onClick={() => { setJobs(4); setRequestBudget(10); setTokenBudget(2000); setUnknownHold(2000); setEvaluated(true); }}>Make it infeasible</button><button className="secondary" onClick={downloadScenario}>Download JSON</button><button className="textButton" onClick={() => { setJobs(4); setRequestBudget(10); setTokenBudget(6000); setUnknownHold(2000); setEvaluated(false); }}>Reset</button></div>
       </div>
       <div className="playgroundResult" aria-live="polite">
-        <div className="playgroundResultHead"><span>SIMULATED OUTCOME</span><span>SEEDLESS ARITHMETIC FIXTURE</span></div>
+        <div className="playgroundResultHead"><span>SYNTHETIC DECISION</span><span>FINITE ARITHMETIC FIXTURE</span></div>
         {evaluated ? <>
           <div className="playgroundNumbers"><div><small>MODELED ADMITTED</small><b>{admitted}</b></div><div><small>MODELED DEFERRED</small><b>{deferred}</b></div><div><small>DEMAND</small><b>{jobs} jobs</b></div></div>
           <div className="playgroundBar" role="img" aria-label={`${admitted} modeled jobs admitted and ${deferred} deferred`}><span style={{ width: `${jobs ? admitted / jobs * 100 : 0}%` }}/></div>
           <p>Naive admits {naive}; historical average admits {historical}; BERTH admits {admitted}. {deferred ? `The binding ${binding} defers ${deferred} job(s). Lower quantity, resolve the hold with exact evidence, or increase a genuinely available limit.` : 'All fixture jobs fit the entered assumed limits.'}</p>
         </> : <p>Adjust the inputs, then evaluate the fixture. Results come only from the assumptions shown here.</p>}
-        <small>This arithmetic fixture is not BERTH&apos;s production CP-SAT solver and is not actual workload or provider data. <a href="https://github.com/ometere123/berth/blob/work/docs/BENCHMARKS.md">Inspect the full reproducible CP-SAT comparison</a>.</small>
+        <small>For identical jobs in one shared window, this restricted arithmetic matches the number admitted by the CP-SAT planner in the checked fixture cases. It does not model deadlines, priorities or concurrent execution and is not actual workload or provider data. <a href="https://github.com/ometere123/berth/blob/work/docs/BENCHMARKS.md">Inspect the full reproducible CP-SAT comparison</a>.</small>
       </div>
     </section>
   );

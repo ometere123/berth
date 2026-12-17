@@ -165,6 +165,8 @@ test('public entry, authenticated vertical workflow, evidence export and respons
   await page.getByRole('button', { name: /Continue securely/i }).click();
   await expect(page).toHaveURL(/\/app\/overview$/);
   await expect(page.getByRole('heading', { name: 'Inference operations' })).toBeVisible();
+  await expect(page.getByText('Unsettled exposure', { exact: true })).toBeVisible();
+  await expect(page.getByText('No successful measured workload profile exists yet.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Workloads' }).click();
   await expect(page).toHaveURL(/\/app\/workloads$/);
