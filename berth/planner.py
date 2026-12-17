@@ -37,8 +37,16 @@ class Problem:
 
 
 def validate(problem):
-    def natural(n): return type(n) is int and 0 <= n <= 1_000_000
-    if not natural(problem.horizon) or not 0 < problem.horizon <= 512 or not natural(problem.concurrency):
+    # CP-SAT uses signed 64-bit coefficients. Keep separate policy ceilings so a
+    # real 2,000,000-token weekly window is representable without allowing
+    # arbitrary solver coefficients or an overflowing aggregate expression.
+    def natural(n, ceiling): return type(n) is int and 0 <= n <= ceiling
+    def resource_limit(dimension):
+        name = dimension.lower()
+        if 'token' in name: return 10_000_000
+        if 'request' in name: return 1_000_000
+        return 10_000_000
+    if not natural(problem.horizon, 512) or not problem.horizon or not natural(problem.concurrency, 100):
         raise ValueError('invalid horizon or concurrency')
     if len(problem.jobs) > 100 or len(problem.windows) > 1000:
         raise ValueError('problem exceeds bounded solver size')
@@ -47,13 +55,18 @@ def validate(problem):
         if not isinstance(j.id, str) or not j.id or j.id in ids:
             raise ValueError('job ids must be distinct nonempty strings')
         ids.add(j.id)
-        if not all(natural(n) for n in (j.release, j.deadline, j.duration, j.priority)) or not j.duration or not j.priority or j.deadline > problem.horizon or j.release > j.deadline:
+        if not all(natural(n, 512) for n in (j.release, j.deadline, j.duration)) or not natural(j.priority, 1_000_000_000) or not j.duration or not j.priority or j.deadline > problem.horizon or j.release > j.deadline:
             raise ValueError('invalid job window or priority')
-        if type(j.eligible) is not bool or not j.resources or any(not isinstance(k,str) or not k or not natural(v) for k,v in j.resources.items()):
+        if type(j.eligible) is not bool or not j.resources or any(not isinstance(k,str) or not k or not natural(v, resource_limit(k)) for k,v in j.resources.items()):
             raise ValueError('invalid eligibility or resource envelope')
     for w in problem.windows:
-        if not isinstance(w.dimension,str) or not w.dimension or not all(natural(n) for n in (w.start,w.end,w.cap,w.used)) or not w.start < w.end <= problem.horizon:
+        if not isinstance(w.dimension,str) or not w.dimension or not natural(w.start,512) or not natural(w.end,512) or not natural(w.cap,resource_limit(w.dimension)) or not natural(w.used,resource_limit(w.dimension)) or not w.start < w.end <= problem.horizon:
             raise ValueError('invalid resource window')
+        # Bound the full linear expression, including already-used capacity.
+        if w.used + sum(j.resources.get(w.dimension, 0) for j in problem.jobs) >= 2**63:
+            raise ValueError('resource expression exceeds solver integer range')
+    if sum(j.priority for j in problem.jobs) >= 2**63:
+        raise ValueError('objective exceeds solver integer range')
     # A missing hard limit is not an unlimited limit.
     required = {d for j in problem.jobs for d in j.resources}
     if any(not any(w.dimension == d and w.start <= t < w.end for w in problem.windows) for d in required for t in range(problem.horizon)):

@@ -26,6 +26,19 @@ class MigrationAndContractTests(unittest.TestCase):
         self.assertIn('workload_revisions_workspace_idempotency', indexes)
         self.assertIn('schedules_workspace_idempotency', indexes)
 
+    def test_profile_migration_preserves_ambiguous_historical_percentile(self):
+        # A pre-0016 profile cannot be silently treated as a reservation.
+        old = sqlite3.connect(':memory:')
+        for migration in sorted((ROOT / 'apps/control-plane/migrations').glob('*.sql')):
+            if migration.name.startswith('0016_'):
+                break
+            old.executescript(migration.read_text(encoding='utf-8'))
+        old.execute("INSERT INTO workload_profiles(id,workspace_id,workload_id,revision,version,status,sample_count,request_count,measured_tokens,reserved_tokens,success_count,unknown_count,updated_at) VALUES('p','owner','w',1,1,'MEASURED',1,1,100,190,1,0,'2026-12-16')")
+        old.executescript((ROOT / 'apps/control-plane/migrations/0016_profile_semantics.sql').read_text())
+        row = old.execute("SELECT status,legacy_token_p95,token_p95,reserved_tokens FROM workload_profiles WHERE id='p'").fetchone()
+        self.assertEqual(row, ('HISTORICAL_UNVERIFIED', 190, None, 190))
+        old.close()
+
     def test_schedule_queue_outbox_deduplicates_wakeups_and_limits_states(self):
         values=('schedule-1','2026-12-17T00:00:00Z','2026-12-16T12:00:00Z','PENDING','2026-12-16T00:00:00Z')
         self.db.execute('INSERT INTO schedule_queue_events VALUES(?,?,?,?,?)',values)
