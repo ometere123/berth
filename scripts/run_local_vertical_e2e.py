@@ -12,6 +12,7 @@ import base64
 import json
 import os
 import secrets
+import uuid
 import subprocess
 import sys
 import tempfile
@@ -258,6 +259,25 @@ def main() -> int:
         }
         if plan_evidence["admitted_jobs"] != 1 or not plan_evidence["approval_bound_to_plan_hash"]:
             raise AssertionError("isolated plan admission or exact approval was not verified")
+        reservation_rows = ",".join(
+            f"('{uuid.uuid4()}','oss-20b','RESERVED',16000,NULL,NULL,datetime('now'))"
+            for _ in range(6)
+        )
+        run([str(control_bin), "d1", "execute", "berth-control", "--local", "--persist-to", str(persist),
+             "--command", "INSERT INTO verification_attempts(id,model,state,reserved_tokens,actual_tokens,http_status,started_at) VALUES " + reservation_rows], cwd=CONTROL)
+        no_fit_status, no_fit, _ = fixture_post("/api/v1/evidence-plans", {
+            "model": "oss-20b", "horizon": 4, "concurrency": 1,
+            "workloads": [{"workload_id": fixture_workload, "quantity": 1, "deadline": 4, "priority": 1, "runs_per_day": 2}],
+        }, cookie=cookie_header, csrf=csrf)
+        if no_fit_status != 201 or no_fit["data"]["result"]["schedule"] != {}:
+            raise AssertionError("fixture quota pressure did not yield a verified no-admission plan")
+        no_fit_approval_status, no_fit_approval, _ = fixture_post(f"/api/v1/evidence-plans/{no_fit['data']['id']}/approve", {
+            "approved": True, "plan_hash": no_fit["data"]["plan_hash"],
+        }, cookie=cookie_header, csrf=csrf)
+        if no_fit_approval_status != 409 or "no admitted workload" not in no_fit_approval.get("error", ""):
+            raise AssertionError("an empty quota-pressure plan was approved for execution")
+        plan_evidence["quota_pressure"] = {"mode": "SYNTHETIC_FIXTURE", "accounted_reservation_tokens": 96000,
+                                            "admitted_jobs": 0, "approval_denied": True}
         (ROOT / "evidence" / "local" / "plan-bound-schedule-fixture-20261217.json").write_text(json.dumps(plan_evidence, indent=2) + "\n", encoding="utf-8")
         print(json.dumps({"synthetic_plan_chain": "PASS", "forecast_tokens_per_day": 6000, "verified_plan": True, "approved_hash_bound": True, "schedule_queue": schedule["data"]["dispatch"], "live_provider_requests": 0}))
         print(json.dumps({"browser_workflow": "PASS", "runner_paths": observed_paths, "d1": counts, "receipt_cli": verified}, indent=2))

@@ -342,6 +342,9 @@ const app = {
   const planApproval=path.match(/^\/api\/v1\/evidence-plans\/([0-9a-f-]{36})\/approve$/i);
   if(planApproval&&req.method==='POST'){
    const b=await readJson(req);if(b.approved!==true||typeof b.plan_hash!=='string')return json({error:'exact plan approval is required'},422);
+   const candidate=await env.DB.prepare("SELECT result_json FROM verified_plans WHERE workspace_id='owner' AND id=? AND plan_hash=? AND state='VERIFIED' AND julianday(expires_at)>julianday('now')").bind(planApproval[1],b.plan_hash).first<{result_json:string}>();
+   if(!candidate)return json({error:'plan changed or approval expired'},409);
+   try{if(Object.keys(JSON.parse(candidate.result_json).schedule||{}).length===0)return json({error:'a plan with no admitted workload cannot be approved for execution'},409)}catch{return json({error:'stored plan decision is invalid'},409)}
    const updated=await env.DB.prepare("UPDATE verified_plans SET state='APPROVED',approved_at=datetime('now') WHERE workspace_id='owner' AND id=? AND plan_hash=? AND state='VERIFIED' AND julianday(expires_at)>julianday('now')").bind(planApproval[1],b.plan_hash).run();if(!updated.meta.changes)return json({error:'plan changed or approval expired'},409);return json({data:{id:planApproval[1],plan_hash:b.plan_hash,state:'APPROVED'}})
   }
   if(path==='/api/v1/simulate'&&req.method==='POST'){

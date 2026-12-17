@@ -12,5 +12,11 @@
   "schedule_bound_to_plan": true,
   "dispatch": "CLOUDFLARE_QUEUE_DELAY",
   "provider_capacity_reserved": false,
-  "scheduled_execution_observed": false
+  "scheduled_execution_observed": false,
+  "quota_pressure": {
+    "mode": "SYNTHETIC_FIXTURE",
+    "accounted_reservation_tokens": 96000,
+    "admitted_jobs": 0,
+    "approval_denied": true
+  }
 }
