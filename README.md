@@ -7,6 +7,7 @@
 - **Live console:** [`https://berth-console-eight.vercel.app`](https://berth-console-eight.vercel.app). Private actions require the owner workspace session.
 - **Private console:** workload studio, bounded execution, observed profiles, CP-SAT planning, seeded simulation, durable schedules, provider limits, capacity contracts, evidence, and operations.
 - **Public showcase:** [`/showcase`](/showcase) uses explicitly synthetic fixtures. It has no provider credentials and cannot run private inference.
+- **Reproducible capacity comparison:** [protocol](docs/benchmark-protocol-2026-12-16.md), [all synthetic results](evidence/local/benchmark-20261216.json), and [plain-language findings](docs/BENCHMARKS.md). This is not a measured production improvement claim.
 - **Runner:** FastAPI, OpenMinion 0.1.27, OR-Tools, and SimPy on Render. A guarded OpenMinion HTTP adapter reserves every model request through the Worker before sending it to the Cortensor OpenAI-compatible text endpoint.
 
 The source of truth for scope is [the nine milestone specifications](BERTH_Builder_Package/specs/) and [the 88-row acceptance matrix](ACCEPTANCE_MATRIX.csv). Read [STATUS.md](STATUS.md) for the verified state and outstanding gates. A test or implementation alone does not count as an acceptance pass.

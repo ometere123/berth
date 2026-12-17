@@ -39,6 +39,15 @@ class MigrationAndContractTests(unittest.TestCase):
         self.assertEqual(row, ('HISTORICAL_UNVERIFIED', 190, None, 190))
         old.close()
 
+    def test_profile_job_population_is_scoped_by_workload_revision_and_model(self):
+        for job_id, workload, revision, model in (
+            ('a','w1','hash-1','oss-20b'), ('b','w2','hash-1','oss-20b'),
+            ('c','w1','hash-2','oss-20b'), ('d','w1','hash-1','qwen')):
+            self.db.execute("INSERT INTO jobs(id,workspace_id,kind,state,idempotency_key,revision_hash,created_at,payload_json) VALUES(?,'owner','docs-assistance','SUCCEEDED',?,?,'2026-12-16',?)",
+                            (job_id, job_id, revision, json.dumps({'workload_id':workload,'model':model})))
+        sql="SELECT id FROM jobs WHERE workspace_id=? AND revision_hash=? AND json_extract(payload_json,'$.workload_id')=? AND json_extract(payload_json,'$.model')=? AND state IN ('SUCCEEDED','FAILED','UNKNOWN_OUTCOME','CANCELED')"
+        self.assertEqual(self.db.execute(sql,('owner','hash-1','w1','oss-20b')).fetchall(),[('a',)])
+
     def test_schedule_queue_outbox_deduplicates_wakeups_and_limits_states(self):
         values=('schedule-1','2026-12-17T00:00:00Z','2026-12-16T12:00:00Z','PENDING','2026-12-16T00:00:00Z')
         self.db.execute('INSERT INTO schedule_queue_events VALUES(?,?,?,?,?)',values)

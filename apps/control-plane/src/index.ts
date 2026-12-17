@@ -1,4 +1,5 @@
 import { canonical, persistRunReceipt, receipt, type RunReceiptInput } from './receipts';
+import { summarizeProfile } from './profile_math';
 type QueueBody = { job_id?: string; schedule_id?: string; scheduled_for?: string; wake_at?: string };
 type Env = { DB: D1Database; SESSION_SECRET: string; ADMIN_PASSWORD: string; RUNNER_TOKEN?: string; RUNNER_URL?: string; WEB_ORIGIN?: string; BERTH_DATA_MODE?: string; RECEIPT_PRIVATE_KEY?: string; RECEIPT_PUBLIC_KEY?: string; EXECUTIONS?:Queue<QueueBody> };
 function dataMode(env:Env):'LIVE'|'FIXTURE'{return env.BERTH_DATA_MODE==='FIXTURE'?'FIXTURE':'LIVE'}
@@ -59,13 +60,12 @@ async function saveProfile(env:Env,workloadId:string,revision:number,revisionHas
   const jobs=rows.results as Array<{id:string;state:string;created_at:string;elapsed_ms:number|null}>;if(!jobs.length)continue;
   const attemptRows=await env.DB.prepare(`SELECT a.job_id,a.actual_tokens,a.reserved_tokens,a.state FROM verification_attempts a JOIN jobs j ON j.id=a.job_id WHERE j.workspace_id=? AND j.revision_hash=? AND json_extract(j.payload_json,'$.workload_id')=? AND json_extract(j.payload_json,'$.model')=? AND j.state IN ${terminal}`).bind('owner',revisionHash,workloadId,modelRow.model).all();
   const attempts=attemptRows.results as Array<{job_id:string;actual_tokens:number|null;reserved_tokens:number;state:string}>;
-  const complete=jobs.filter(j=>{const a=attempts.filter(x=>x.job_id===j.id);return a.length>0&&a.every(x=>x.actual_tokens!==null)});
-  const totals=complete.map(j=>attempts.filter(x=>x.job_id===j.id).reduce((n,a)=>n+(a.actual_tokens as number),0)).sort((a,b)=>a-b);
+  const stats=summarizeProfile(jobs,attempts),totals=stats.completeTotals;
   const quantile=(values:number[],p:number)=>values.length?values[Math.max(0,Math.ceil(p*values.length)-1)]:null;
   const latencies=jobs.map(j=>j.elapsed_ms).filter((n):n is number=>typeof n==='number'&&Number.isInteger(n)&&n>=0).sort((a,b)=>a-b);
-  const missingRuns=jobs.length-complete.length,unknownAttempts=attempts.filter(a=>a.actual_tokens===null).length;
+  const missingRuns=stats.missingRuns,unknownAttempts=stats.unknownAttempts;
   const version=await env.DB.prepare('SELECT COALESCE(MAX(version),0)+1 AS v FROM workload_profiles WHERE workspace_id=? AND workload_id=? AND revision=? AND revision_hash=? AND model=?').bind('owner',workloadId,revision,revisionHash,modelRow.model).first<{v:number}>();
-  await env.DB.prepare('INSERT INTO workload_profiles(id,workspace_id,workload_id,revision,version,status,sample_count,request_count,measured_tokens,reserved_tokens,latency_ms_p50,latency_ms_p95,success_count,unknown_count,updated_at,token_p95,revision_hash,model,failure_count,run_count,complete_run_count,observed_from,observed_to) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(),'owner',workloadId,revision,version?.v||1,missingRuns?'PARTIAL_TELEMETRY':'MEASURED',complete.length,attempts.length,quantile(totals,.5),attempts.filter(a=>a.actual_tokens===null).reduce((n,a)=>n+a.reserved_tokens,0),quantile(latencies,.5),quantile(latencies,.95),jobs.filter(j=>j.state==='SUCCEEDED').length,unknownAttempts+jobs.filter(j=>!attempts.some(a=>a.job_id===j.id)).length,new Date().toISOString(),quantile(totals,.95),revisionHash,modelRow.model,jobs.filter(j=>j.state!=='SUCCEEDED').length,jobs.length,complete.length,jobs[0].created_at,jobs[jobs.length-1].created_at).run();
+  await env.DB.prepare('INSERT INTO workload_profiles(id,workspace_id,workload_id,revision,version,status,sample_count,request_count,measured_tokens,reserved_tokens,latency_ms_p50,latency_ms_p95,success_count,unknown_count,updated_at,token_p95,revision_hash,model,failure_count,run_count,complete_run_count,observed_from,observed_to) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(),'owner',workloadId,revision,version?.v||1,missingRuns?'PARTIAL_TELEMETRY':'MEASURED',totals.length,attempts.length,quantile(totals,.5),stats.reservedTokens,quantile(latencies,.5),quantile(latencies,.95),stats.successCount,unknownAttempts+stats.uninstrumentedRuns,new Date().toISOString(),quantile(totals,.95),revisionHash,modelRow.model,stats.failureCount,jobs.length,totals.length,jobs[0].created_at,jobs[jobs.length-1].created_at).run();
  }
 }
 async function enqueuePending(env:Env){

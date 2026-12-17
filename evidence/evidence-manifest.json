@@ -137,6 +137,11 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/d1-ledger-read-20261217.json",
+      "sha256": "a72e2e05034d2d01a3c87261f7cfc14a13af81d0d494db54aa0dcda294c44878",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/d1-migration-0011-20261216.json",
       "sha256": "30ee496d68ae8d3e176fd2e84baab8d397384498b61d3d1aebb25282237b59cf",
       "evidence_class": "HOSTED_OBSERVATION"
@@ -209,6 +214,11 @@
     {
       "path": "evidence/local/acceptance-criteria-verification-20261216.json",
       "sha256": "03c87c91fa6fd119de051ed4b9376ab0d25783f130d1912e41730238736c170a",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/benchmark-20261216.json",
+      "sha256": "e3b998b40bebabd1d31b4f40c1a699062d4096a2ebeaeb78b3c177bb44246eaa",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
