@@ -25,12 +25,12 @@ OpenMinion durable memory, native skills, task lifecycle, approval flow and dele
 - Migration tests apply D1 schemas in isolated SQLite and check grants, reservations, idempotency, receipts and workload manifests.
 - Python/TypeScript receipt fixtures verify shared canonical bytes, hashes, signatures and tampering. This does not establish a production live receipt.
 
-## Current verification
+## Verification snapshot
 
-- Exact GitHub Actions run [#25](https://github.com/ometere123/berth/actions/runs/49783291801) passed on source revision `46364a368397cb74c579cf1d4f9a2c07c3ecb7e7`.
-- Local reruns passed 49 core/control tests and 35 runner tests. Worker TypeScript and Wrangler dry-run passed; exact-head CI also passed dependency audits, Next.js build, local vertical E2E and Playwright browser E2E.
-- The local browser vertical workflow used a fixture runner and produced a signed synthetic receipt with zero inference attempts. Production desktop/mobile sign-in browser screenshots are published but do not include authenticated console pages.
-- Worker, D1 migration 0015, Queue, Cron, Render runner, and Vercel console are deployed from `46364a3`. The production BFF session path returned the expected unauthenticated state. Earlier `/healthz` and anonymous workflow/reconciliation checks are in [`../evidence/hosted/portal-attempt-reconciliation-deployment-20261216.json`](../evidence/hosted/portal-attempt-reconciliation-deployment-20261216.json); current deployment IDs and the latest public session check are in [`../evidence/hosted/latency-timeout-release-verification-20261216.json`](../evidence/hosted/latency-timeout-release-verification-20261216.json).
+- Exact GitHub Actions run [#50009912251](https://github.com/ometere123/berth/actions/runs/50009912251) passed on source revision `1f50a1e44715568d9754e604ece2ab65ef4be65e`. A later commit requires its own completed CI check; [STATUS.md](../STATUS.md) records the current release gate.
+- The most recent local core suite passed 59 tests and the runner suite passed 35 tests. CI covered dependency audits, TypeScript, Wrangler dry run, Next.js build, local vertical fixture, and Chromium/Firefox browser checks.
+- The local browser vertical path produced a signed **synthetic** receipt with zero provider attempts. A separate isolated D1 profile seed then tested a positive plan, exact-hash approval, bounded Queue schedule and quota-pressure denial; [the result](../evidence/local/plan-bound-schedule-fixture-20261217.json) records zero live requests and no scheduled execution. Its fixture grant and reservations are distinct from the production D1 ledger.
+- Hosted public desktop/mobile showcase screenshots exist. They depict a synthetic scenario; authenticated production console pages and a successful typed live result are still unavailable as evidence. Earlier deployment observations are in [`../evidence/hosted/latency-timeout-release-verification-20261216.json`](../evidence/hosted/latency-timeout-release-verification-20261216.json); check [STATUS.md](../STATUS.md) and platform records for later exact revisions.
 
 ## Not verified
 

@@ -1,17 +1,21 @@
 # BERTH
 
-**Evidence-backed capacity planning for Cortensor builders.** BERTH is being built around OpenMinion workloads, conservative Cortensor request accounting, independently checked plans, durable execution, and portable evidence. The release remains incomplete; see the acceptance matrix and status for what is verified, blocked, and not yet integrated.
+**Evidence-backed capacity planning for Cortensor builders.** BERTH asks which OpenMinion workloads can safely run within a builder's remaining grant and observed resource envelope. Builders need that decision because one successful provider response does not measure a full tool-using agent run, retries, deadlines, or unresolved consumption. The release remains incomplete.
+
+**Try it:** [open the keyless public showcase](https://berth-console-eight.vercel.app/showcase), change the resource limits, and download its labeled synthetic scenario. **What was tested:** a direct Cortensor smoke request, guarded OpenMinion fixture paths, deterministic planning, a local synthetic plan → approval → Queue schedule chain, and hosted public browser routes. **Real evidence:** [production D1 ledger read](evidence/hosted/d1-ledger-read-20261217.json), [synthetic plan chain](evidence/local/plan-bound-schedule-fixture-20261217.json), and [evidence manifest](evidence/evidence-manifest.json). **Reproduce:** [keyless quickstart](docs/QUICKSTART.md). **Limit:** no successful production typed OpenMinion workflow, measured production profile, or signed live run receipt has been verified; see [current limitations](docs/LIMITATIONS.md).
 
 ## Product paths
 
 - **Live console:** [`https://berth-console-eight.vercel.app`](https://berth-console-eight.vercel.app). Private actions require the owner workspace session.
 - **Private console:** workload studio, bounded execution, observed profiles, CP-SAT planning, seeded simulation, durable schedules, provider limits, capacity contracts, evidence, and operations.
-- **Public showcase:** [`/showcase`](/showcase) uses explicitly synthetic fixtures. It has no provider credentials and cannot run private inference.
+- **Public showcase:** [interactive capacity scenario](https://berth-console-eight.vercel.app/showcase) uses explicitly synthetic fixtures. It has no provider credentials and cannot run private inference.
 - **Reproducible capacity comparison:** [protocol](docs/benchmark-protocol-2026-12-16.md), [all synthetic results](evidence/local/benchmark-20261216.json), and [plain-language findings](docs/BENCHMARKS.md). This is not a measured production improvement claim.
 - **Hosted public screenshots:** [desktop](docs/screenshots/production-showcase-desktop-20261217.png) and [mobile](docs/screenshots/production-showcase-mobile-20261217.png), with [verification notes](evidence/hosted/showcase-browser-20261217.json). The scenario shown is synthetic.
 - **Runner:** FastAPI, OpenMinion 0.1.27, OR-Tools, and SimPy on Render. A guarded OpenMinion HTTP adapter reserves every model request through the Worker before sending it to the Cortensor OpenAI-compatible text endpoint.
 
 The source of truth for scope is [the nine milestone specifications](BERTH_Builder_Package/specs/) and [the 88-row acceptance matrix](ACCEPTANCE_MATRIX.csv). Read [STATUS.md](STATUS.md) for the verified state and outstanding gates. A test or implementation alone does not count as an acceptance pass.
+
+Source is [MIT licensed](LICENSE.md). [RELEASE.md](RELEASE.md) records the current development state and does not assert a finished release.
 
 For an independent first visit, use the [judge guide](docs/JUDGE_GUIDE.md), [keyless quickstart](docs/QUICKSTART.md), and [current limitations](docs/LIMITATIONS.md). The [submission draft](docs/SUBMISSION.md) is held until the live release gate is verified.
 
@@ -83,9 +87,12 @@ python scripts/run_local_vertical_e2e.py
 This harness creates a temporary Ed25519 key and local-only credentials, strips
 provider credentials from its child processes, and uses a fixture runner with no
 inference client. It verifies saved workload revisions, independently checked
-CP-SAT planning, seeded simulation, approved schedule persistence, job state,
-receipt export, and the receipt CLI. The isolated D1 database records zero
-provider attempts. It saves synthetic evidence and screenshots under
+CP-SAT planning, seeded simulation, job state, receipt export, and the receipt
+CLI. A separate, explicitly synthetic profile seed verifies a positive plan,
+exact-hash approval, bounded Queue schedule, and zero-admission approval denial
+under quota pressure. The isolated D1 initially records zero provider attempts;
+the later quota-pressure attempts are synthetic reservations only. It saves
+synthetic evidence and screenshots under
 `evidence/local/` and `docs/screenshots/`; the test key is not a production trust
 anchor. The script restores a pre-existing `apps/control-plane/.dev.vars` file
 and removes its generated values on exit.
