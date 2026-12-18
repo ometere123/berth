@@ -19,5 +19,7 @@ services:
         sync: false
       - key: BERTH_OPENMINION_CONFIG
         value: /opt/render/project/src/apps/runner/openminion.json
+      - key: RUNNER_CREDENTIAL_SCOPE
+        value: workspace-v1
       - key: CORTENSOR_API_KEY
         sync: false

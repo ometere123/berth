@@ -25,6 +25,17 @@
     "viewer_write_denied": true,
     "revoked_session_denied": true
   },
+  "tenant_execution": {
+    "mode": "SYNTHETIC_FIXTURE",
+    "credential": "locally encrypted non-provider key; never sent upstream",
+    "budget": {
+      "requests": 1,
+      "tokens": 12000,
+      "source": "disposable D1 seed"
+    },
+    "provider_calls": 0,
+    "owner_grant_used": false
+  },
   "quota_pressure": {
     "mode": "SYNTHETIC_FIXTURE",
     "accounted_reservation_tokens": 96000,

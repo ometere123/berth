@@ -16,7 +16,7 @@ test('browser → Next BFF → local Worker/D1 → fixture runner → signed rec
 
   await page.goto('/app/workloads');
   await expect(page.getByRole('heading', { name: 'Welcome back.' })).toBeVisible();
-  await page.getByLabel('Workspace access key').fill(password);
+  await page.getByLabel('Workspace access or invitation key').fill(password);
   await page.getByRole('button', { name: /Continue securely/ }).click();
   await expect(page).toHaveURL(/\/app\/overview$/);
   await expect(page.getByText('SYNTHETIC FIXTURE', { exact: true }).first()).toBeVisible();

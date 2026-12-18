@@ -39,14 +39,17 @@ class TransportGuardTests(unittest.TestCase):
 
         config = json.loads((Path(__file__).parents[1] / 'openminion.json').read_text())
         connection = config['agents']['berth_docs']['model_connections']['cortensor-portal']
-        self.assertEqual(connection['provider_config_overrides']['timeout_seconds'], 120)
+        self.assertEqual(connection['provider_config_overrides']['timeout_seconds'], 240)
         self.assertEqual(connection['provider_config_overrides']['tool_call_strategy'], 'fallback')
-        self.assertEqual(config['providers']['openai']['timeout_seconds'], 120)
+        self.assertEqual(config['providers']['openai']['timeout_seconds'], 240)
         self.assertEqual(config['providers']['openai']['tool_call_strategy'], 'fallback')
         self.assertEqual(config['gateway']['api_turn_timeout_seconds'], 390)
         self.assertEqual(config['runtime']['chat_turn_timeout_seconds'], 390.0)
         self.assertEqual(config['runtime']['provider_retry_max_attempts'], 1)
         self.assertEqual(config['providers']['openai']['max_tokens'], 192)
+        self.assertLess(240, config['gateway']['api_turn_timeout_seconds'])
+        self.assertLess(config['gateway']['api_turn_timeout_seconds'], 420)
+        self.assertLess(420, 480)  # Durable D1 lease is eight minutes.
         self.assertEqual(config['runtime']['tool_selection']['max_tools_per_turn'], 1)
         self.assertEqual(config['runtime']['tool_selection']['tool_prompt_token_budget'], 256)
         source = (Path(__file__).parents[1] / 'berth_runner' / 'agent.py').read_text()
@@ -92,6 +95,25 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual(FakeClient.events[1][1]['state'], 'SUCCEEDED')
         self.assertEqual(FakeClient.events[1][1]['actual_tokens'], 73)
 
+    def test_workspace_credential_overrides_owner_key_only_on_guarded_request(self):
+        workspace_id = '12345678-1234-4234-8234-1234567890ab'
+        workspace_key = 'workspace-fixture-credential-123456'
+        wire_authorization = []
+        os.environ['CORTENSOR_API_KEY'] = 'owner-fixture-credential-should-not-be-sent'
+        os.environ['RUNNER_CREDENTIAL_SCOPE'] = 'workspace-v1'
+        call, kwargs = self.guarded(original=lambda **kw: (wire_authorization.append(kw['headers']['Authorization']) or {'usage': {'total_tokens': 73}, 'model': 'oss-20b'}))
+        kwargs['headers']['Authorization'] = 'Bearer owner-fixture-credential-should-not-be-sent'
+        run = agent._RUN_CONTEXT.get()
+        run.update(workspace_id=workspace_id, workspace_credential=workspace_key)
+        result = call(**kwargs)
+        self.assertEqual(result['usage']['total_tokens'], 73)
+        self.assertEqual(wire_authorization, [f'Bearer {workspace_key}'])
+        self.assertEqual(os.environ['CORTENSOR_API_KEY'], 'owner-fixture-credential-should-not-be-sent')
+        bodies = [body for _, body in FakeClient.events]
+        self.assertTrue(all(body['workspace_id'] == workspace_id for body in bodies))
+        self.assertFalse(any(workspace_key in json.dumps(body) for body in bodies))
+        self.assertNotIn(workspace_key, json.dumps(result))
+
     def test_generated_llmctl_config_bounds_retries_and_keeps_credentials_external(self):
         import tempfile
         import yaml
@@ -100,7 +122,7 @@ class TransportGuardTests(unittest.TestCase):
             agent._install_llmctl_policy(home, 'oss-20b')
             config = yaml.safe_load((home / 'llmctl.yaml').read_text())
         self.assertEqual(config['llmctl']['retries'], {'max_retries': 0, 'backoff_ms': 0})
-        self.assertEqual(config['llmctl']['timeouts'], {'request_timeout_sec': 120, 'connect_timeout_sec': 10})
+        self.assertEqual(config['llmctl']['timeouts'], {'request_timeout_sec': 240, 'connect_timeout_sec': 10})
         self.assertEqual(config['llmctl']['logging'], {'redaction': 'strict', 'include_provider_raw': False})
         self.assertEqual(config['providers']['openai']['api_key_env'], 'CORTENSOR_API_KEY')
         self.assertNotIn('api_key', config['providers']['openai'])
@@ -120,8 +142,8 @@ class TransportGuardTests(unittest.TestCase):
         attempts = agent._RUN_CONTEXT.get()['provider_attempts']
         self.assertEqual(attempts[0]['provider_request_id'], 'gw-fixture-123')
 
-    def test_owner_observed_81_8_second_completion_fits_provider_timeout(self):
-        """The longest owner-observed successful call is below the deployed cap."""
+    def test_provider_timeout_exceeds_owner_observed_120_second_unknown(self):
+        """A live 120.4s unresolved attempt requires a longer bounded timeout."""
         timeout_values = []
         def provider(**kw):
             timeout_values.append(kw['timeout_seconds'])
@@ -130,7 +152,7 @@ class TransportGuardTests(unittest.TestCase):
         with patch.object(agent.time, 'monotonic', side_effect=[10.0, 91.8]):
             response = call(**kwargs)
         self.assertEqual(response['usage']['total_tokens'], 2839)
-        self.assertEqual(timeout_values, [120])
+        self.assertEqual(timeout_values, [240])
         settlement = [body for url, body in FakeClient.events if url.endswith('/internal/settle')][0]
         self.assertEqual(settlement['state'], 'SUCCEEDED')
         self.assertEqual(settlement['actual_tokens'], 2839)
@@ -362,7 +384,7 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual(len(answers), len(reservations))
         self.assertEqual(len(answers), len(settlements))
         self.assertTrue(all(url == 'https://api.cortensor.app/v1/chat/completions' for url in wire_urls))
-        self.assertEqual(transport_timeouts, [120] * len(answers))
+        self.assertEqual(transport_timeouts, [240] * len(answers))
         payload_bytes = [len(json.dumps(payload, ensure_ascii=False, separators=(',', ':')).encode()) for payload in answers]
         self.assertTrue(all(payload['max_tokens'] == 192 for payload in answers))
         self.assertLessEqual(max(payload_bytes) + 192, 16000)

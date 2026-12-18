@@ -82,6 +82,126 @@ class WorkspaceTenancyTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("INSERT INTO workspace_memberships(id,workspace_id,principal_id,role,credential_sha256,created_at) VALUES('m3','owner','c','administrator','hash-c','2026-12-17')")
 
+    def test_new_workspaces_start_with_zero_independent_execution_budget(self):
+        for workspace in ('developer-a', 'developer-b'):
+            self.db.execute(
+                "INSERT INTO workspaces(id,label,founder_principal_id,source,created_at) VALUES(?,?,?,'OWNER_MANAGED','2026-12-17')",
+                (workspace, workspace, f'principal-{workspace}'),
+            )
+            self.db.execute(
+                "INSERT INTO workspace_execution_budgets(workspace_id,updated_at,updated_by) VALUES(?,'2026-12-17','test')",
+                (workspace,),
+            )
+        rows = self.db.execute(
+            "SELECT workspace_id,request_cap,token_cap,enabled,provider_free_plan_confirmed FROM workspace_execution_budgets ORDER BY workspace_id"
+        ).fetchall()
+        self.assertEqual(rows, [('developer-a', 0, 0, 0, 0), ('developer-b', 0, 0, 0, 0)])
+
+    def test_attempt_usage_and_unknown_holds_are_workspace_scoped(self):
+        self.db.execute("INSERT INTO verification_grant(id,request_cap,token_cap,source) VALUES('initial-2026-12-16',30,50000,'OWNER_AUTHORIZED')")
+        self.db.execute("INSERT INTO verification_grant_extensions(id,grant_id,request_delta,token_delta,authorization_ref,created_at) VALUES('owner-extension-2026-12-16','initial-2026-12-16',0,50000,'Owner-authorized cumulative free-plan verification ceiling raised from 50000 to 100000 tokens; request ceiling remains 30.','2026-12-16')")
+        for workspace in ('developer-a', 'developer-b'):
+            self.db.execute(
+                "INSERT INTO workspaces(id,label,founder_principal_id,source,created_at) VALUES(?,?,?,'OWNER_MANAGED','2026-12-17')",
+                (workspace, workspace, f'principal-{workspace}'),
+            )
+            self.db.execute(
+                "INSERT INTO workspace_execution_budgets(workspace_id,request_cap,token_cap,enabled,provider_free_plan_confirmed,updated_at,updated_by) VALUES(?,2,1000,1,1,'2026-12-17','owner')",
+                (workspace,),
+            )
+            self.db.execute(
+                "INSERT INTO workspace_cortensor_credentials(workspace_id,credential_fingerprint,ciphertext_b64,nonce_b64,salt_b64,eligible_models_json,verified_at,enabled,created_at,updated_at) VALUES(?,?,'cipher','nonce','salt','[\"oss-20b\",\"qwen\"]','2026-12-17',1,'2026-12-17','2026-12-17')",
+                (workspace, f'keyed-fingerprint-{workspace}'),
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO workspace_cortensor_credentials(workspace_id,credential_fingerprint,ciphertext_b64,nonce_b64,salt_b64,eligible_models_json,verified_at,enabled,created_at,updated_at) VALUES('developer-b','keyed-fingerprint-developer-a','cipher','nonce','salt','[\"oss-20b\"]','2026-12-17',1,'2026-12-17','2026-12-17')"
+            )
+        # A nearly exhausted owner grant remains owner-scoped; developer
+        # workspace reservations are still allowed against their own budgets.
+        owner_holds = [16000] * 6 + [3000]
+        for number, held_tokens in enumerate(owner_holds, start=1):
+            attempt_id = f'owner-old-{number}'
+            self.db.execute("INSERT INTO verification_attempts(id,workspace_id,model,state,reserved_tokens,started_at) VALUES(?,'owner','oss-20b','RESERVED',?,'2026-12-16')", (attempt_id, held_tokens))
+            self.db.execute("UPDATE verification_attempts SET state='UNKNOWN' WHERE id=?", (attempt_id,))
+        self.db.execute("INSERT INTO verification_attempts(id,workspace_id,model,state,reserved_tokens,started_at) VALUES('a-unknown','developer-a','oss-20b','RESERVED',400,'2026-12-17')")
+        self.db.execute("UPDATE verification_attempts SET state='UNKNOWN' WHERE id='a-unknown'")
+        # Boundary equality is accepted per workspace even though the owner
+        # has only 100 tokens of nominal grant space remaining.
+        self.db.execute("INSERT INTO verification_attempts(id,workspace_id,model,state,reserved_tokens,started_at) VALUES('a-boundary','developer-a','oss-20b','RESERVED',600,'2026-12-17')")
+        self.db.execute("UPDATE verification_attempts SET state='SUCCEEDED',actual_tokens=600,http_status=200 WHERE id='a-boundary'")
+        self.db.execute("INSERT INTO verification_attempts(id,workspace_id,model,state,reserved_tokens,started_at) VALUES('b-success','developer-b','qwen','RESERVED',300,'2026-12-17')")
+        self.db.execute("UPDATE verification_attempts SET state='SUCCEEDED',actual_tokens=210,http_status=200 WHERE id='b-success'")
+        usage_sql = "SELECT COUNT(*) attempts,COALESCE(SUM(COALESCE(r.actual_tokens,a.actual_tokens,a.reserved_tokens)),0) accounted_tokens,COALESCE(SUM(CASE WHEN a.state='UNKNOWN' THEN a.reserved_tokens ELSE 0 END),0) unknown_holds FROM verification_attempts a LEFT JOIN verification_attempt_reconciliations r ON r.attempt_id=a.id WHERE a.workspace_id=?"
+        self.assertEqual(self.db.execute(usage_sql, ('developer-a',)).fetchone(), (2, 1000, 400))
+        self.assertEqual(self.db.execute(usage_sql, ('developer-b',)).fetchone(), (1, 210, 0))
+        self.assertEqual(self.db.execute(usage_sql, ('owner',)).fetchone(), (7, 99000, 99000))
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT INTO verification_attempts(id,workspace_id,model,state,reserved_tokens,started_at) VALUES('a-over','developer-a','oss-20b','RESERVED',1,'2026-12-17')")
+        self.db.execute("INSERT INTO verification_attempts(id,workspace_id,model,state,reserved_tokens,started_at) VALUES('b-boundary','developer-b','qwen','RESERVED',790,'2026-12-17')")
+        self.db.execute("UPDATE verification_attempts SET state='SUCCEEDED',actual_tokens=790,http_status=200 WHERE id='b-boundary'")
+        self.assertEqual(self.db.execute(usage_sql, ('developer-b',)).fetchone(), (2, 1000, 0))
+
+    def test_workspace_credentials_only_store_authenticated_ciphertext_and_revoke_budget(self):
+        self.db.execute("INSERT INTO workspaces(id,label,founder_principal_id,source,created_at) VALUES('encrypted','Encrypted','p','OWNER_MANAGED','2026-12-17')")
+        self.db.execute("INSERT INTO workspace_execution_budgets(workspace_id,request_cap,token_cap,enabled,provider_free_plan_confirmed,updated_at,updated_by) VALUES('encrypted',2,1000,1,1,'2026-12-17','owner')")
+        self.db.execute("INSERT INTO workspace_cortensor_credentials(workspace_id,credential_fingerprint,ciphertext_b64,nonce_b64,salt_b64,eligible_models_json,verified_at,enabled,created_at,updated_at) VALUES('encrypted','keyed-fingerprint-encrypted','ciphertext','nonce','salt','[\"oss-20b\"]','2026-12-17',1,'2026-12-17','2026-12-17')")
+        columns = {row[1] for row in self.db.execute('PRAGMA table_info(workspace_cortensor_credentials)')}
+        self.assertNotIn('api_key', columns)
+        self.assertTrue({'credential_fingerprint', 'ciphertext_b64', 'nonce_b64', 'salt_b64', 'revoked_at'} <= columns)
+        # Mirrors credential revocation: key material is erased and execution
+        # budget is disabled atomically; historical attempts remain untouched.
+        self.db.execute("UPDATE workspace_cortensor_credentials SET credential_fingerprint=NULL,ciphertext_b64=NULL,nonce_b64=NULL,salt_b64=NULL,enabled=0,revoked_at='2026-12-18' WHERE workspace_id='encrypted'")
+        self.db.execute("UPDATE workspace_execution_budgets SET enabled=0 WHERE workspace_id='encrypted'")
+        self.assertEqual(self.db.execute("SELECT credential_fingerprint,ciphertext_b64,enabled,revoked_at FROM workspace_cortensor_credentials WHERE workspace_id='encrypted'").fetchone(), (None, None, 0, '2026-12-18'))
+        self.assertEqual(self.db.execute("SELECT enabled FROM workspace_execution_budgets WHERE workspace_id='encrypted'").fetchone(), (0,))
+
+    def test_invite_revocation_and_role_updates_are_tenant_scoped(self):
+        for workspace in ('invited-a', 'invited-b'):
+            self.db.execute(
+                "INSERT INTO workspaces(id,label,founder_principal_id,source,created_at) VALUES(?,?,?,'OWNER_MANAGED','2026-12-17')",
+                (workspace, workspace, f'principal-{workspace}'),
+            )
+        self.db.execute("INSERT INTO workspace_invitations(id,workspace_id,membership_id,principal_id,role,credential_sha256,idempotency_key,invited_by,created_at,expires_at) VALUES('invite-a','invited-a','member-a','principal-a','editor','digest-a','same-key','owner-a','2026-12-17','2099-01-01')")
+        # Same idempotency key in another tenant cannot reveal or affect the invite.
+        self.db.execute("INSERT INTO workspace_invitations(id,workspace_id,membership_id,principal_id,role,credential_sha256,idempotency_key,invited_by,created_at,expires_at) VALUES('invite-b','invited-b','member-b','principal-b','viewer','digest-b','same-key','owner-b','2026-12-17','2099-01-01')")
+        self.assertEqual(self.db.execute("UPDATE workspace_invitations SET revoked_at='2026-12-18' WHERE workspace_id='invited-b' AND id='invite-a' AND accepted_at IS NULL AND revoked_at IS NULL").rowcount, 0)
+        self.assertEqual(self.db.execute("UPDATE workspace_invitations SET revoked_at='2026-12-18' WHERE workspace_id='invited-a' AND id='invite-a' AND accepted_at IS NULL AND revoked_at IS NULL").rowcount, 1)
+        self.assertIsNone(self.db.execute("SELECT id FROM workspace_invitations WHERE credential_sha256='digest-a' AND revoked_at IS NULL AND julianday(expires_at)>julianday('now')").fetchone())
+        self.db.execute("INSERT INTO workspace_memberships(id,workspace_id,principal_id,role,credential_sha256,created_at) VALUES('member-a','invited-a','principal-a','editor','member-digest','2026-12-17')")
+        self.db.execute("INSERT INTO workspace_memberships(id,workspace_id,principal_id,role,credential_sha256,created_at) VALUES('member-b','invited-b','principal-b','viewer','other-digest','2026-12-17')")
+        role_change = "UPDATE workspace_memberships SET role='viewer' WHERE id=? AND workspace_id=? AND role<>'owner' AND revoked_at IS NULL"
+        self.assertEqual(self.db.execute(role_change, ('member-a', 'invited-b')).rowcount, 0)
+        self.assertEqual(self.db.execute(role_change, ('member-a', 'invited-a')).rowcount, 1)
+        self.assertEqual(self.db.execute("SELECT role FROM workspace_memberships WHERE id='member-b'").fetchone(), ('viewer',))
+
+    def test_workspace_routes_enforce_scope_owner_roles_and_fail_closed(self):
+        worker = (ROOT / "apps/control-plane/src/index.ts").read_text(encoding="utf-8")
+        self.assertIn("WHERE a.workspace_id=? ORDER BY a.started_at DESC LIMIT 100", worker)
+        self.assertIn("workspaceId==='owner'&&!actor.legacyOwner", worker)
+        self.assertIn("env.RUNNER_CREDENTIAL_SCOPE!=='workspace-v1'", worker)
+        self.assertIn("provider_free_plan_confirmed=1", worker)
+        self.assertIn("UPDATE workspace_execution_budgets SET enabled=0", worker)
+        self.assertIn("/api/v1/auth/invitations/accept", worker)
+        self.assertIn("/api/v1/auth/switch-workspace", worker)
+        self.assertIn("if(!actor.legacyOwner)return json({error:'account owner permission required'},403)", worker)
+        self.assertIn("role<>'owner' AND revoked_at IS NULL", worker)
+        self.assertIn("UPDATE workspace_memberships SET role=?", worker)
+        self.assertIn("x-berth-cortensor-key", worker)
+        self.assertIn("direct execution proxy is disabled", worker)
+        self.assertIn("credential_sha256", worker)
+        self.assertIn("reconciliationReadPath[1].toLowerCase(),workspace", worker)
+        self.assertIn("FROM verification_attempts a LEFT JOIN verification_attempt_reconciliations r ON r.attempt_id=a.id WHERE a.workspace_id=?').bind(workspace)", worker)
+        self.assertIn("capacity_scope:ownerScope?'BERTH_CUMULATIVE_VERIFICATION_GRANT_ONLY':'BERTH_WORKSPACE_BUDGET_ONLY'", worker)
+        self.assertIn("const workspaceCanDispatch=workspaceId==='owner'||await executionReady(env,workspaceId)", worker)
+        self.assertIn("AND ? >= (SELECT COUNT(*) FROM verification_attempts a WHERE a.workspace_id=workspace_execution_budgets.workspace_id)", worker)
+
+    def test_workspace_provider_credential_discovery_rejects_redirects(self):
+        worker = (ROOT / "apps/control-plane/src/index.ts").read_text(encoding="utf-8")
+        self.assertIn("https://api.cortensor.app/v1/models", worker)
+        self.assertIn("redirect:'error'", worker)
+        self.assertIn("AbortSignal.timeout(10000)", worker)
+
     def test_isolated_provisioning_never_prints_or_embeds_credential_in_sql(self):
         with tempfile.TemporaryDirectory(prefix="berth-identity-test-") as directory:
             result = subprocess.run(

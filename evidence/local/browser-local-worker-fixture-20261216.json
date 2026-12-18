@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "evidence_class": "LOCAL_SYNTHETIC_FIXTURE",
-  "verified_at": "2026-12-17T21:39:02.420Z",
+  "verified_at": "2026-12-18T00:09:11.257Z",
   "workflow": "browser \u2192 Next.js BFF \u2192 local Cloudflare Worker/D1 \u2192 fixture runner",
   "provider_requests": 0,
   "acceptance_criteria_validation": {
@@ -12,8 +12,8 @@
   },
   "provider_attempts": 0,
   "accounted_tokens": 0,
-  "workload_id": "3bc3b4ab-65a7-4164-9da1-479740055ee4",
-  "job_id": "1ed5e833-fe2e-4c0d-8a03-d43ebaa0038f",
+  "workload_id": "5836ec04-d739-4624-aeec-6d024a05888d",
+  "job_id": "308b5d86-0c17-4d76-9785-c5da49e1a47e",
   "plan": {
     "status": "OPTIMAL",
     "independently_verified": true
@@ -30,10 +30,10 @@
   },
   "receipt": {
     "artifact": "evidence/local/browser-local-worker-fixture-receipt.json",
-    "sha256": "7c31b076836b5506ef4ea8216ec890108dafe0f8b01fe45408c71c7de9cd14c6",
+    "sha256": "f7c41b0bc9fd23a905b3557a5ea335a73fc8a3f4c9ae9898ee34b9a7e52795b3",
     "signature_algorithm": "Ed25519",
     "issuer_id": "berth-owner-workspace",
-    "key_id": "berth-ed25519-15595b8782564c6d",
+    "key_id": "berth-ed25519-da7820d55b6a6fac",
     "trust": "ephemeral local test key only; not a production trust anchor",
     "includes_prompt_or_output": false,
     "cli_verification": {
@@ -46,12 +46,12 @@
     {
       "viewport": "desktop",
       "path": "docs/screenshots/local-worker-fixture-desktop.png",
-      "sha256": "da4991f3bf173d9bf356b8936a593108889828951fd40ff32dc1305156c1f082"
+      "sha256": "166e11641f3c21d12f491eec9df528729af00d4941f31924650162a24ec8b81d"
     },
     {
       "viewport": "mobile",
       "path": "docs/screenshots/local-worker-fixture-mobile.png",
-      "sha256": "eec9682b0cda4b162bdd04b2ea74dabefe07ff38bec694f13a3ff20fdda3d83b"
+      "sha256": "09af5a36afcf049873c4863b8867952b4066b4cd3bab38bf5f5d38e793ee0c1f"
     }
   ],
   "runner_requests": [
@@ -65,7 +65,7 @@
     },
     {
       "path": "/internal/execute",
-      "job_id": "1ed5e833-fe2e-4c0d-8a03-d43ebaa0038f"
+      "job_id": "308b5d86-0c17-4d76-9785-c5da49e1a47e"
     }
   ],
   "d1_persistence": {

@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "mode": "ISOLATED_LOCAL_WORKER_D1_FIXTURE",
+  "provider_calls": 0,
+  "workspaces": 2,
+  "invitation_acceptance": "PASS",
+  "cross_workspace_access": "DENIED",
+  "independent_budgets": "PASS",
+  "provider_credential_reuse": "DENIED_BY_UNIQUE_KEYED_FINGERPRINT",
+  "workspace_reservations": {
+    "alpha": 7000,
+    "beta": 5000,
+    "owner_grant_attempts": 0
+  },
+  "reservation_oversubscription": "DENIED",
+  "credential_revocation": "CIPHERTEXT_ERASED_AND_BUDGET_DISABLED",
+  "membership_revocation": "SESSION_DENIED_ON_NEXT_REQUEST",
+  "owner_inference_grant_modified": false,
+  "limitations": [
+    "synthetic local D1 state",
+    "workspace credential ciphertext was a test-only opaque value",
+    "no provider or runner execution"
+  ]
+}

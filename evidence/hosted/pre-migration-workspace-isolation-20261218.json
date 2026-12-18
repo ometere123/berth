@@ -1,0 +1,65 @@
+{
+  "schema": "berth.hosted-d1-pre-migration.v1",
+  "mode": "READ_ONLY_HOSTED_D1_OBSERVATION",
+  "observed_at": "2026-12-18",
+  "source": {
+    "service": "Cloudflare D1",
+    "database": "berth-control",
+    "database_id": "f8db61c6-8eb3-4de9-805b-7a133db358c2",
+    "query": "mcp__codex_apps__cloudflare_d1_studio",
+    "account_id": "ee6e81060aab737063fa178982e86d4f"
+  },
+  "attempt_ledger": {
+    "attempt_count": 6,
+    "provider_reported_token_count": 116,
+    "unknown_attempt_count": 5,
+    "unknown_reserved_token_holds": 50616,
+    "conservatively_accounted_tokens": 50732,
+    "unknown_holds_retained": true
+  },
+  "grant": {
+    "initial_attempt_cap": 30,
+    "initial_token_cap": 50000,
+    "approved_extension_attempt_delta": 0,
+    "approved_extension_token_delta": 50000,
+    "cumulative_attempt_cap": 30,
+    "cumulative_token_cap": 100000,
+    "nominal_remaining_attempts": 24,
+    "nominal_remaining_tokens": 49268
+  },
+  "jobs": {
+    "unknown_outcome": 3,
+    "active_or_queued": 0
+  },
+  "profiles": {
+    "partial_telemetry": 1,
+    "complete_measured": 0
+  },
+  "schedules": {
+    "total": 0,
+    "enabled": 0
+  },
+  "tenants": {
+    "workspaces": 1,
+    "memberships": 0
+  },
+  "portal_evidence": {
+    "provenance": "Owner-observed historical Portal Usage snapshot",
+    "observed_at": "2026-12-16 04:16 GMT+1",
+    "free_plan": true,
+    "weekly_tokens_reported": 7360,
+    "request_counters_are_provider_enforced": false,
+    "used_to_reconcile_individual_attempts": false
+  },
+  "migration": {
+    "target": "apps/control-plane/migrations/0020_workspace_execution_isolation.sql",
+    "status_at_observation": "NOT_APPLIED",
+    "data_action": "Additive isolation tables and workspace_id column; historical attempts remain owner-scoped; no grant or attempt rows are rewritten."
+  },
+  "notes": [
+    "Attempt IDs and provider credentials are omitted from this public evidence artifact.",
+    "The initial grant row and additive owner extension remain separate, auditable records.",
+    "The aggregate Portal weekly token count is not attributed to individual BERTH attempts.",
+    "This is a point-in-time read-only D1 snapshot, not live provider telemetry."
+  ]
+}

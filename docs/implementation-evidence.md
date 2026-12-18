@@ -1,10 +1,54 @@
 # Implementation evidence and limitations
 
-## Source, CI, and acceptance matrix
+## Current continuation snapshot — 2026-12-18
+
+This section supersedes historical counts below. The local worktree starts at
+`bed13fb9af76078b7d9eff8df1be8022b53fbd12` on `work`; workspace isolation,
+onboarding UI, tenant-scoped execution accounting, and the graphite/violet
+design system are additional uncommitted changes under verification. The
+additive D1 migration `0020_workspace_execution_isolation.sql` has **not**
+been applied to production yet. No live inference or active schedule was
+started during this continuation.
+
+The last production D1 refresh found 6 attempts, 50,732 conservatively
+accounted tokens, and 5 unknown-outcome attempts retaining 50,616 tokens.
+Three docs-assistance jobs remain `UNKNOWN_OUTCOME`; there are no completed
+measured profiles, verified production plans, schedules, or successful live
+run receipts. One partial profile with zero measured tokens and an unknown
+run remains explicitly incomplete; one signed receipt records an unknown
+outcome. The cumulative authorized project ceiling remains 30 attempts and
+100,000 accounted tokens; at that ledger snapshot, nominal remaining grant
+headroom was 24 attempts and 49,268 tokens. Unknown holds have not been
+released. Portal usage remains the dated owner-provided observation below,
+not current telemetry.
+
+Latest local checks before committing this continuation: 72 core tests and
+40 runner tests passed; all 7 control-plane math/credential-crypto tests
+passed; the production Next build passed; the full dual-browser Playwright
+suite passed 16 tests with 2 configured local-vertical skips, followed by a
+focused Chromium pass of the updated 4-width private-route screenshot suite.
+The separate browser-to-Next BFF-to-Worker/D1-to-fixture-runner-to-signed-
+receipt workflow passed in Chromium, with zero provider requests. The isolated
+runner lock audited with pip-audit in its patched OpenMinion 0.1.27 environment. The isolated local Worker/D1
+workspace test also passed, with zero provider calls. The public pages were
+checked at 390, 768, 1024, 1440, and 1920 pixels; workspace management was
+captured at those same widths. Axe reported no violations in the exercised
+Chromium and Firefox routes. These are local synthetic fixture results, not
+hosted production tenant-isolation or successful live OpenMinion evidence.
+
+The original matrix currently stands at 9 PASS, 40 IN_PROGRESS, 38 NOT_RUN,
+and 1 BLOCKED; status is tracked row-by-row in
+[`../ACCEPTANCE_MATRIX.csv`](../ACCEPTANCE_MATRIX.csv). The matrix does not
+count this local continuation's in-progress evidence until it is linked and
+verified. Gemma4 remains conditional and is not a required live test.
+
+## Historical checkpoints and evidence
+
+The last owner-identified completed CI checkpoint was `076fa015b2bd34bdc77c59b6f485c3fb42d54661` on `work`; exact GitHub Actions run [#35](https://github.com/ometere123/berth/actions/runs/50010202033) passed. It included 59 core tests, 35 runner tests, 3 profile regression tests, and 7 browser/vertical E2E tests. This is historical evidence, not CI for the current worktree.
 
 The last owner-identified completed CI checkpoint was `076fa015b2bd34bdc77c59b6f485c3fb42d54661` on `work`; exact GitHub Actions run [#35](https://github.com/ometere123/berth/actions/runs/50010202033) passed. It included 59 core tests, 35 runner tests, 3 profile regression tests, and 7 browser/vertical E2E tests. The resumed local branch is `3658fe36b531bb801a0721efececb695da9d696d`, with additional runner and deployment-observability changes under verification. `origin/work` was an ancestor of this local revision at resume; no newer remote changes were discarded.
 
-The original matrix has 88 rows: 9 PASS, 40 IN_PROGRESS, 38 NOT_RUN, and 1 BLOCKED after the hosted owner-login evidence was added. The owner login is now verified through the normal route; workspace roles and tenant isolation still need adversarial production checks. Unknown-outcome recovery and workload acceptance predicates remain incomplete. See [`../ACCEPTANCE_MATRIX.csv`](../ACCEPTANCE_MATRIX.csv). Gemma4 is conditional on coordination and is not a required live test.
+At that historical checkpoint, the matrix had 88 rows: 9 PASS, 40 IN_PROGRESS, 38 NOT_RUN, and 1 BLOCKED. Owner login was verified through the normal route; workspace roles and tenant isolation still required adversarial checks. See the current matrix for updated local tests and production verification gaps.
 
 Commit `e6066f8` adds an exact-request-ID Portal reconciliation migration and owner-only API. Its SQL, immutability, effective grant accounting, eligibility, and workflow-outcome behavior are covered by controlled tests. The D1 migration and Worker endpoint are deployed; the private UI is live on Vercel. The route rejects anonymous requests and is disabled in fixture mode. It signs an explicit `OWNER_PORTAL_DETAIL_ATTESTATION` envelope; this is BERTH's signed record of an owner attestation, not a provider-signed record. It never marks the OpenMinion workflow successful or releases an attempt count. Numeric token usage only replaces that specific D1 attempt's token hold when provider request ID and model exactly match. Missing numeric usage retains the entire hold. The four historical unknown attempts have no captured request IDs in D1, so none is eligible; the aggregate Portal figure is not used to settle them. Controlled test evidence: [`../evidence/local/portal-attempt-reconciliation-20261216.json`](../evidence/local/portal-attempt-reconciliation-20261216.json); hosted deployment and D1 evidence: [`../evidence/hosted/portal-attempt-reconciliation-deployment-20261216.json`](../evidence/hosted/portal-attempt-reconciliation-deployment-20261216.json).
 
@@ -14,8 +58,8 @@ Checkpoint CI run #35 reported browser/vertical E2E passed (7 tests). The resume
 
 ## Hosted deployment verification
 
-- Vercel project `berth-console` is READY at [`https://berth-console-eight.vercel.app`](https://berth-console-eight.vercel.app), deployment `dpl_GU3cMYc86eeRmeTWzbFgdMmLLmZz`, source revision `076fa01` at the time of owner-auth verification. Public root and showcase return 200. Normal owner login through the existing BFF succeeded; protected session and usage endpoints returned 200. See [`../evidence/hosted/owner-auth-and-migration-20261217.json`](../evidence/hosted/owner-auth-and-migration-20261217.json).
-- Cloudflare Worker `berth-control` is deployed as `7eca4461-2504-4cdf-aa1a-cee9a96ebdcd`, version `2d7af929-8cb3-47fb-930b-541e518afe30`, with the existing D1, execution and dead-letter queues, and `* * * * *` Cron. Observability logs/traces are enabled with query strings redacted. Additive migration `0019_workspace_memberships.sql` was applied; the grant ledger, unknown holds, workload and job history were unchanged. Evidence: [`../evidence/hosted/owner-auth-and-migration-20261217.json`](../evidence/hosted/owner-auth-and-migration-20261217.json).
+- Vercel project `berth-console` is READY at [`https://berth-console-eight.vercel.app`](https://berth-console-eight.vercel.app), deployment `dpl_GU3cMYc86eeRmeTWzbFgdMmLLmZz`, source revision `076fa01` at the time of owner-auth verification. Public root and showcase return 200. Normal owner login through the existing BFF succeeded; protected session and usage endpoints returned 200. This deployment predates the local workspace management and visual redesign changes; see [`../evidence/hosted/owner-auth-and-migration-20261217.json`](../evidence/hosted/owner-auth-and-migration-20261217.json).
+- Cloudflare Worker `berth-control` is deployed as `berth-control`, version `2d7af929-8cb3-47fb-930b-541e518afe30`, with the existing D1, execution and dead-letter queues, and `* * * * *` Cron. Observability logs/traces are enabled with query strings redacted. Migration `0019_workspace_memberships.sql` was applied historically; migration `0020_workspace_execution_isolation.sql` is a local additive change and remains undeployed. The owner grant history remains unchanged. Evidence: [`../evidence/hosted/owner-auth-and-migration-20261217.json`](../evidence/hosted/owner-auth-and-migration-20261217.json).
 - Render free service `berth-runner` is at [`https://berth-runner.onrender.com`](https://berth-runner.onrender.com). At resume it was serving an earlier source revision; the modified SDK runner still requires deployment and a hosted workflow check.
 - Anonymous `POST /api/v1/workflows/docs-assistance` returned 401 `authentication required`; it did not enqueue inference.
 - Combined deployment evidence is [`../evidence/hosted/async-timeout-deployment-20261216.json`](../evidence/hosted/async-timeout-deployment-20261216.json). Availability checks do not prove an authenticated job was run.
@@ -26,13 +70,13 @@ The owner-observed Portal snapshot from 2026-12-16 around 09:32 WAT showed Free 
 
 The owner-provided Portal request log records four successful `oss-20b` requests totaling 7,360 tokens at 17.1s, 34.2s, 72.4s and 81.8s, plus one failed request. This is genuine provider feedback. It supports the timeout-mismatch finding below but does not match those requests to individual D1 attempts or demonstrate a successful OpenMinion workflow. Evidence: [`../evidence/hosted/cortensor-portal-log-observation-20261216.json`](../evidence/hosted/cortensor-portal-log-observation-20261216.json).
 
-The immutable effective grant remains 30 requests / 100,000 conservative tokens. Latest production D1 read: five attempts, 42,142 conservatively accounted tokens, four `UNKNOWN` attempts holding 42,026 tokens, and zero active reservations. Nominal remaining grant is 25 attempts / 57,858 conservative tokens. No unknown hold was released. The Portal aggregate of 7,360 weekly tokens does not reconcile individual D1 rows. Evidence: [`../evidence/hosted/grant-extension-20261216.json`](../evidence/hosted/grant-extension-20261216.json), [`../evidence/hosted/d1-migration-0014-20261216.json`](../evidence/hosted/d1-migration-0014-20261216.json), and historical [`../evidence/live/openminion-timeout-001.json`](../evidence/live/openminion-timeout-001.json) / [`../evidence/live/openminion-sdk-002.json`](../evidence/live/openminion-sdk-002.json).
+The immutable effective grant remains 30 attempts / 100,000 conservative tokens. The older D1 read recorded five attempts, 42,142 accounted tokens, and four unknown attempts holding 42,026 tokens; its nominal headroom was 25 attempts / 57,858 tokens. The later D1 refresh in the current snapshot records six attempts, 50,732 accounted tokens, and five unknown attempts holding 50,616 tokens. No unknown hold was released. The Portal aggregate of 7,360 weekly tokens does not reconcile individual D1 rows. Historical source evidence: [`../evidence/hosted/grant-extension-20261216.json`](../evidence/hosted/grant-extension-20261216.json), [`../evidence/hosted/d1-migration-0014-20261216.json`](../evidence/hosted/d1-migration-0014-20261216.json), and [`../evidence/live/openminion-timeout-001.json`](../evidence/live/openminion-timeout-001.json) / [`../evidence/live/openminion-sdk-002.json`](../evidence/live/openminion-sdk-002.json).
 
 ## Timeout investigation and controls
 
 Earlier BERTH requests used a 45-second provider timeout. The owner-observed successful request latencies of 72.4s and 81.8s exceeded that bound, which supports a client/provider timeout mismatch. It does not explain the separate failed Portal request. The two historical OpenMinion jobs still have no typed result or provider request IDs; their D1 attempt rows remain unknown.
 
-The queue consumer uses a 420-second Worker-to-runner deadline and an eight-minute fenced D1 lease. The runner change under verification uses a 120-second provider request cap and a 390-second OpenMinion turn limit. Workflow submission returns 202 with a durable job ID; browser disconnection does not cancel queued work. The corrected fixture requires the reviewed OpenMinion tool callback as well as typed output. Hosted live execution is still required to verify this timeout hierarchy. Redirect following is disabled, LLMCTL automatic retries are set to zero, and every SDK-generated completion is intercepted by the same reservation boundary. Known acknowledged upstream failures can only be retried through a new reservation; timeouts, cancellation, missing usage, and uncertain settlement halt execution and retain the unknown hold.
+The queue consumer uses a 420-second Worker-to-runner deadline and an eight-minute fenced D1 lease. The local runner source now uses a 240-second provider request cap and a 390-second OpenMinion turn limit; the deployed runner has not yet been confirmed to use this updated cap. The latest hosted attempt ended after 120.414 seconds with HTTP 502 and no provider status, request ID, model, or usage, so provider outcome and latency root cause remain unknown. Workflow submission returns 202 with a durable job ID; browser disconnection does not cancel queued work. The corrected fixture requires the reviewed OpenMinion tool callback as well as typed output. Hosted live execution is still required to verify this timeout hierarchy. Redirect following is disabled, LLMCTL automatic retries are set to zero, and every SDK-generated completion is intercepted by the same reservation boundary. Known acknowledged upstream failures can only be retried through a new reservation; timeouts, cancellation, missing usage, and uncertain settlement halt execution and retain the unknown hold.
 
 An additive reconciliation route is deployed for future attempts that capture an exact provider request ID. The owner must confirm the request detail in the authenticated Portal, including model, outcome, latency, and numeric total-token usage if shown. Dated aggregate usage and truncated request IDs are insufficient. Reconciliation is append-only, exact-ID/model checked, separately labeled in the UI, and signed by BERTH as an owner-attested record.
 
@@ -44,6 +88,6 @@ The Portal-compatible endpoint is `https://api.cortensor.app/v1/chat/completions
 
 ## Limits and reproduction
 
-No successful authenticated production OpenMinion job, measured production workload profile, evidence-backed production forecast, approved recurring production job, or signed live run receipt has yet been independently verified. Owner authentication is now established through the normal `/api/v1/auth/login` path. Only the authorized `ADMIN_PASSWORD` was rotated; `SESSION_SECRET`, runner and signing secrets were preserved. An encrypted development-only Vercel environment secret stores the recovery copy; the app and client do not reference it. Anonymous protected routes continue to deny access.
+No successful authenticated production OpenMinion job, complete measured production workload profile, evidence-backed production forecast, approved recurring production job, or successful signed live run receipt has yet been independently verified. The only production receipt represents an unknown outcome. Owner authentication was established through the normal `/api/v1/auth/login` path. Only the authorized `ADMIN_PASSWORD` was rotated; `SESSION_SECRET`, runner and signing secrets were preserved. An encrypted development-only Vercel environment secret stores the recovery copy; the app and client do not reference it. Anonymous protected routes continue to deny access. Migration `0020` and the latest workspace UI are not yet deployed.
 
 For fixture-only OpenMinion tests, run `python -m unittest discover -s apps/runner/tests -v`. For the synthetic browser-to-Next.js-to-Worker/D1 vertical workflow and independently verifiable synthetic receipt, run `python scripts/run_local_vertical_e2e.py`. Neither command sends provider inference.

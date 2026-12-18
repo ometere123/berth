@@ -25,7 +25,7 @@ jobs:
       - run: npm ci --prefix apps/control-plane
       - run: npm audit --audit-level=high --prefix apps/control-plane
       - run: npm run check --prefix apps/control-plane
-      - run: node --experimental-strip-types --test apps/control-plane/tests/profile_math.test.mjs
+      - run: node --experimental-strip-types --test apps/control-plane/tests/profile_math.test.mjs apps/control-plane/tests/workspace_crypto.test.mjs
       - run: npx wrangler deploy --dry-run
         working-directory: apps/control-plane
       - run: npm ci --prefix apps/web
@@ -36,6 +36,7 @@ jobs:
       - run: python scripts/run_local_vertical_e2e.py
         env:
           BERTH_SKIP_BUILD: '1'
+      - run: python scripts/test_local_workspace_isolation.py
       - run: npm run e2e --prefix apps/web
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
@@ -44,7 +45,10 @@ jobs:
           path: |
             evidence/local/browser-local-worker-fixture-20261216.json
             evidence/local/browser-local-worker-fixture-receipt.json
+            evidence/local/workspace-isolation-fixture-20261218.json
             docs/screenshots/local-worker-fixture-desktop.png
             docs/screenshots/local-worker-fixture-mobile.png
+            docs/screenshots/berth-ui-redesign-20261218/*.png
+            apps/web/evidence/ui-review/*.png
           if-no-files-found: ignore
           retention-days: 14

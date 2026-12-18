@@ -41,7 +41,12 @@ class ProductionReservationQueryTests(unittest.TestCase):
     def tearDown(self): self.db.close()
 
     def reserve(self,ident,job='job-1',tokens=100):
-        values=(ident,'oss-20b',tokens,job,'workload-1','session-1',tokens,job,job,tokens,ident,job)
+        self.db.execute(
+            "INSERT OR IGNORE INTO jobs(id,workspace_id,kind,state,idempotency_key,created_at) "
+            "VALUES(?,'owner','docs-assistance','RUNNING',?,datetime('now'))",
+            (job,job),
+        )
+        values=(ident,'oss-20b',tokens,job,'workload-1','session-1',tokens,job,job,job,tokens,ident,job)
         cursor=self.db.execute(self.sql,values)
         self.db.commit()
         return cursor.rowcount

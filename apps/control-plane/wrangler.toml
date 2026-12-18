@@ -4,6 +4,9 @@ compatibility_date = "2026-12-16"
 workers_dev = true
 [vars]
 BERTH_DATA_MODE = "LIVE"
+WEB_ORIGIN = "https://berth-console-eight.vercel.app"
+RUNNER_URL = "https://berth-runner.onrender.com"
+RUNNER_CREDENTIAL_SCOPE = "workspace-v1"
 [observability]
 enabled = true
 redact_query_string = true

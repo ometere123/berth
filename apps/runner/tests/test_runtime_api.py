@@ -12,12 +12,15 @@ from berth_runner.main import app
 class RunnerApiTests(unittest.TestCase):
     def setUp(self):
         self.previous = os.environ.get('BERTH_RUNNER_TOKEN')
+        self.previous_credential_scope = os.environ.get('RUNNER_CREDENTIAL_SCOPE')
         os.environ['BERTH_RUNNER_TOKEN'] = 'fixture-runner-token'
         self.client = TestClient(app)
 
     def tearDown(self):
         if self.previous is None: os.environ.pop('BERTH_RUNNER_TOKEN', None)
         else: os.environ['BERTH_RUNNER_TOKEN'] = self.previous
+        if self.previous_credential_scope is None: os.environ.pop('RUNNER_CREDENTIAL_SCOPE', None)
+        else: os.environ['RUNNER_CREDENTIAL_SCOPE'] = self.previous_credential_scope
 
     def test_public_health_contains_no_provider_credentials(self):
         result = self.client.get('/healthz')
@@ -35,6 +38,24 @@ class RunnerApiTests(unittest.TestCase):
         })
         self.assertEqual(allowed.status_code, 200, allowed.text)
         self.assertTrue(allowed.json()['verified'])
+
+    def test_owner_provider_key_match_endpoint_is_internal_and_never_echoes_key(self):
+        owner_key = 'owner-fixture-provider-key-0123456789'
+        self.client.cookies.clear()
+        with patch.dict(os.environ, {'CORTENSOR_API_KEY': owner_key}):
+            body = {'api_key': owner_key}
+            denied = self.client.post('/internal/provider-credential-match', json=body)
+            self.assertEqual(denied.status_code, 401)
+            headers = {'Authorization': 'Bearer fixture-runner-token'}
+            response = self.client.post('/internal/provider-credential-match', headers=headers, json=body)
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json(), {'matches_owner_credential': True})
+            self.assertNotIn(owner_key, response.text)
+            other_key = 'workspace-fixture-provider-key-012345'
+            other = self.client.post('/internal/provider-credential-match', headers=headers, json={'api_key': other_key})
+            self.assertEqual(other.status_code, 200, other.text)
+            self.assertEqual(other.json(), {'matches_owner_credential': False})
+            self.assertNotIn(other_key, other.text)
 
     def test_simulation_is_authenticated_and_seeded(self):
         body = {'arrivals': [0, 1], 'servers': 1, 'duration': 2, 'deadline': 5, 'seed': 42, 'failure_probability': 0.0, 'retry_limit': 0, 'outage': []}
@@ -64,6 +85,43 @@ class RunnerApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 502)
         self.assertEqual(response.json()['detail'], 'OpenMinion execution failed: RuntimeError')
         self.assertNotIn('fixture secret', response.text)
+
+    def test_workspace_credential_is_service_authenticated_and_fails_closed_until_enabled(self):
+        body = {
+            'job_id': 'job-workspace', 'workload_id': 'workload-workspace',
+            'adapter_id': 'docs-assistance', 'question': 'Explain a bounded workspace budget',
+            'model': 'oss-20b', 'workload_intent': 'Explain isolated workspace reservations',
+            'acceptance_criteria': ['State the budget boundary'],
+        }
+        headers = {
+            'Authorization': 'Bearer fixture-runner-token',
+            'X-BERTH-WORKSPACE-ID': '12345678-1234-4234-8234-1234567890ab',
+            'X-BERTH-CORTENSOR-KEY': 'workspace-fixture-credential-123456',
+        }
+        with patch('berth_runner.main.run_workload') as execute:
+            denied = self.client.post('/internal/execute', headers=headers, json=body)
+            self.assertEqual(denied.status_code, 503)
+            execute.assert_not_called()
+            os.environ['RUNNER_CREDENTIAL_SCOPE'] = 'workspace-v1'
+            allowed = self.client.post('/internal/execute', headers=headers, json=body)
+        self.assertEqual(allowed.status_code, 200, allowed.text)
+        self.assertEqual(execute.call_args.kwargs['workspace_id'], headers['X-BERTH-WORKSPACE-ID'])
+        self.assertEqual(execute.call_args.kwargs['workspace_credential'], headers['X-BERTH-CORTENSOR-KEY'])
+        self.assertNotIn(headers['X-BERTH-CORTENSOR-KEY'], allowed.text)
+
+    def test_workspace_credential_headers_must_be_paired_and_internal_auth_is_still_required(self):
+        body = {
+            'job_id': 'job-workspace', 'workload_id': 'workload-workspace',
+            'adapter_id': 'docs-assistance', 'question': 'Explain a bounded workspace budget',
+            'model': 'oss-20b', 'workload_intent': 'Explain isolated workspace reservations',
+            'acceptance_criteria': ['State the budget boundary'],
+        }
+        headers = {'X-BERTH-WORKSPACE-ID': '12345678-1234-4234-8234-1234567890ab'}
+        denied_auth = self.client.post('/internal/execute', headers=headers, json=body)
+        self.assertEqual(denied_auth.status_code, 401)
+        headers['Authorization'] = 'Bearer fixture-runner-token'
+        partial = self.client.post('/internal/execute', headers=headers, json=body)
+        self.assertEqual(partial.status_code, 400)
 
 
 if __name__ == '__main__':

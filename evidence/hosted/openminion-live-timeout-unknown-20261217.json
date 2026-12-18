@@ -1,0 +1,89 @@
+{
+  "schema": "berth.hosted-live-execution-observation.v1",
+  "mode": "LIVE",
+  "observed_at": "2026-12-17T22:07:00Z",
+  "source_revision": "bed13fb9af76078b7d9eff8df1be8022b53fbd12",
+  "deployments": {
+    "frontend": {
+      "url": "https://berth-console-eight.vercel.app",
+      "revision": "bed13fb9af76078b7d9eff8df1be8022b53fbd12",
+      "deployment_id": "dpl_EzoDjLMspZx19ntBUgvNhqEfraTe",
+      "status": "READY"
+    },
+    "control_plane": {
+      "worker": "berth-control",
+      "deployment_id": "7b80f49dd8ea4a7fb7c67ae858a12f3a",
+      "version_tag": "2602a94878be46b68ad504dfcf54565e",
+      "bindings_verified": [
+        "WEB_ORIGIN",
+        "RUNNER_URL",
+        "RUNNER_TOKEN",
+        "SESSION_SECRET",
+        "ADMIN_PASSWORD",
+        "RECEIPT_PRIVATE_KEY",
+        "DB",
+        "EXECUTIONS"
+      ],
+      "cron": "* * * * *"
+    },
+    "runner": {
+      "url": "https://berth-runner.onrender.com",
+      "deployment_id": "dep-dci5ml5bedkc73al2n1g",
+      "revision": "bed13fb9af76078b7d9eff8df1be8022b53fbd12",
+      "status": "live",
+      "health": "ok",
+      "openminion_sdk": "0.1.27"
+    }
+  },
+  "authentication": {
+    "method": "normal_owner_login_with_session_and_csrf",
+    "workspace_id": "owner",
+    "workload_creation_status": 201
+  },
+  "workflow": {
+    "workload_id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c",
+    "workload_revision": 1,
+    "job_id": "5a0bcdff-ac40-4136-b862-3619359ea060",
+    "queue_dispatch": "CLOUDFLARE_QUEUE",
+    "job_created_at": "2026-12-17T22:04:14.263Z",
+    "final_state": "UNKNOWN_OUTCOME",
+    "error_code": "HTTP_502",
+    "typed_output": false,
+    "acceptance_predicates": "NOT_EVALUATED",
+    "profile_created": false,
+    "signed_receipt_created": false
+  },
+  "provider_attempt": {
+    "attempt_id": "0f9707f6-c521-4e8a-b26f-6d0f726be106",
+    "configured_model": "oss-20b",
+    "state": "UNKNOWN",
+    "settlement_source": "openminion_transport_error",
+    "reserved_tokens": 8590,
+    "provider_reported_tokens": null,
+    "http_status": null,
+    "actual_model": null,
+    "provider_request_id": null,
+    "provider_latency_ms": 120414,
+    "started_at": "2026-12-17 22:04:34",
+    "finished_at": "2026-12-17 22:06:35",
+    "retries_after_unknown": 0
+  },
+  "accounting_after_attempt": {
+    "cumulative_grant_attempt_limit": 30,
+    "cumulative_grant_token_limit": 100000,
+    "attempts": 6,
+    "conservatively_accounted_tokens": 50732,
+    "unknown_reservations": 5,
+    "unknown_reserved_tokens": 50616,
+    "nominal_attempt_headroom": 24,
+    "nominal_token_headroom": 49268,
+    "prior_holds_preserved": true
+  },
+  "diagnosis": {
+    "classification": "BERTH transport timeout threshold was insufficient for this live provider attempt",
+    "evidence": "The guarded request reached the 120-second timeout with no HTTP status, provider request ID, model identity, or usage. Render logged ProviderError; the OpenMinion follow-up after the unresolved outcome was denied by the BERTH guard.",
+    "upstream_root_cause_established": false,
+    "portal_aggregate_used_for_settlement": false,
+    "retry_policy": "No replay of this job; unknown reservation remains held. Next authorized attempt, if any, will have its own reservation and a longer bounded transport timeout."
+  }
+}

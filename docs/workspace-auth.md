@@ -14,22 +14,35 @@ workloads and consented demand; operators and workspace owners can execute
 within their workspace. Portal attempt reconciliation remains restricted to
 the original account owner.
 
-Workloads, jobs, profiles, plans, schedules, receipts and contracts are scoped
-by authenticated workspace ID. The cumulative Cortensor verification grant is
-shared across workspaces; a test identity does not create a new allowance.
-Member usage views expose shared grant totals and only their own attempt
-records. The owner Portal snapshot and other tenants' attempt details remain
-hidden. Anonymous visitors cannot sign in without a high-entropy credential.
+Workloads, jobs, profiles, plans, schedules, credentials, receipts and
+contracts are scoped by authenticated workspace ID. The account-owner
+verification grant is not shared with developer workspaces. Each workspace
+has an independent request/token budget that starts disabled at zero. Only the
+account owner can create workspaces, raise a workspace's allocated caps, or
+attest to its free-plan entitlement. A workspace owner can enable or disable
+execution within its existing allocation. An eligible Cortensor credential
+must be verified for that workspace before execution can be enabled. Credential material is AES-GCM encrypted with tenant-bound
+associated data and is never returned to the browser. Before storage, the
+Worker asks the token-protected runner whether the candidate matches the
+account owner's provider key; the runner returns only an equality result and
+does not log or echo either key. A keyed fingerprint is unique across tenant
+credentials, so a provider account cannot be copied into multiple independent
+workspace ledgers. Credential rotation disables that workspace budget until
+the account owner reapproves it. Revoking a credential erases its ciphertext
+and fingerprint and disables the workspace budget. The owner's Portal
+snapshot and other tenants' attempt details remain hidden. Anonymous visitors
+can use only public synthetic scenarios and cannot sign in or trigger
+inference.
 
-For an isolated hosted verification identity, run
-`python scripts/provision_isolated_workspace.py` in the Cloud workspace. It
-creates a private directory outside the repository with a mode-0600 access
-key and a separate SQL file containing only the digest. After migration 0019,
-apply the SQL using the already authenticated Cloudflare account connection.
-Do not print, commit, log, or upload the access key. Sign in using the private
-file, then disable the workspace or revoke the membership when verification
-finishes. The provisioned workspace has source `ISOLATED_TEST`; its demand is
-reported as test-origin demand and cannot be presented as customer adoption.
+For an isolated local verification identity, run
+`python scripts/test_local_workspace_isolation.py`. The fixture starts a
+disposable Worker/D1 environment with random local-only secrets and verifies
+two identities, invitation acceptance, cross-tenant denial, separate
+budgets, oversubscription denial, credential revocation, and membership
+revocation. It sends no provider calls and does not modify production D1 or
+the owner's inference grant. The hosted application still requires a dedicated
+production verification after migration `0020` is deployed; local fixture
+evidence is not presented as hosted tenant-isolation proof.
 
 Operator demand aggregates require at least five opted-in, active workspaces
 with five distinct founder principal IDs in the same source cohort. Duplicate

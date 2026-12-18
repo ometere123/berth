@@ -23,6 +23,10 @@ def evidence_class(path: str) -> str:
             return "HOSTED_OBSERVATION"
         if len(parts) > 1 and parts[1] == "local":
             return "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    if len(parts) > 2 and parts[:2] == ("docs", "screenshots") and any(
+        part.startswith("berth-ui-redesign-") for part in parts[2:]
+    ):
+        return "LOCAL_SYNTHETIC_UI"
     name = Path(path).name
     if name.startswith("local-worker-fixture-"):
         return "LOCAL_SYNTHETIC_INTEGRATION"

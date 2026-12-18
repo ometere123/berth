@@ -46,7 +46,7 @@ class AttemptTransportTelemetryTests(unittest.TestCase):
 
     def test_transport_settlement_is_bound_to_reserved_attempt(self):
         source = (ROOT / "apps/control-plane/src/index.ts").read_text()
-        self.assertIn("WHERE id=? AND state='RESERVED'", source)
+        self.assertIn("WHERE id=? AND workspace_id=? AND state='RESERVED'", source)
         for column in ("provider_request_id", "actual_model", "provider_latency_ms", "settlement_source"):
             self.assertIn(column, source)
 

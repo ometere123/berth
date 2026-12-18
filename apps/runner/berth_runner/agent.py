@@ -131,7 +131,7 @@ _GUARD_LOCK = threading.Lock()
 _RETRYABLE_HTTP_STATUSES = {502, 503, 504}
 _MAX_KNOWN_RETRIES_PER_COMPLETION = 1
 _MAX_PROVIDER_REQUESTS_PER_RUN = 8
-_PROVIDER_REQUEST_TIMEOUT_SECONDS = 120
+_PROVIDER_REQUEST_TIMEOUT_SECONDS = 240
 _MAX_PROVIDER_RESERVATION_TOKENS = 16000
 _MAX_PROVIDER_REQUEST_ID_LENGTH = 160
 
@@ -281,9 +281,30 @@ def install_transport_guard() -> None:
                 secret = os.environ.get("BERTH_RUNNER_TOKEN", "")
                 if not control or not secret:
                     raise RuntimeError("Authoritative reservation service unavailable")
-                if not os.environ.get("CORTENSOR_API_KEY", "").strip():
-                    raise RuntimeError("Cortensor credential unavailable")
                 run = _RUN_CONTEXT.get()
+                workspace_id = run.get("workspace_id")
+                workspace_credential = run.get("workspace_credential")
+                if workspace_credential:
+                    if (
+                        not workspace_id
+                        or os.environ.get("RUNNER_CREDENTIAL_SCOPE") != "workspace-v1"
+                        or not isinstance(workspace_credential, str)
+                        or len(workspace_credential) < 20
+                        or len(workspace_credential) > 512
+                    ):
+                        raise RuntimeError("Workspace Cortensor credential scope is invalid")
+                    # _resolve_api_key in the pinned SDK still reads the
+                    # protected owner env value. Replace only the outbound
+                    # per-request header before the one guarded HTTP send;
+                    # process environment and SDK config remain untouched.
+                    headers = dict(kwargs.get("headers") or {})
+                    headers["Authorization"] = f"Bearer {workspace_credential}"
+                    kwargs["headers"] = headers
+                elif workspace_id:
+                    raise RuntimeError("Workspace Cortensor credential is unavailable")
+                elif not os.environ.get("CORTENSOR_API_KEY", "").strip():
+                    raise RuntimeError("Cortensor credential unavailable")
+                workspace_scope = {"workspace_id": workspace_id} if workspace_id else {}
                 if run.get("provider_halted"):
                     raise LLMCtlError(
                         "POLICY_DENIED",
@@ -322,6 +343,7 @@ def install_transport_guard() -> None:
                             "job_id": run.get("job_id"),
                             "workload_id": run.get("workload_id"),
                             "session_id": run.get("session_id"),
+                            **workspace_scope,
                         },
                     )
                     if reserved.status_code != 200:
@@ -330,10 +352,10 @@ def install_transport_guard() -> None:
 
                 attempt_started = time.monotonic()
                 try:
-                    # Portal observations include completed requests through
-                    # 81.8 seconds. Bound a request at 120 seconds while the
-                    # enclosing OpenMinion turn and durable queue have wider
-                    # explicit limits.
+                    # A live BERTH attempt exceeded the previous 120-second
+                    # cap without a response or request ID. Preserve that
+                    # attempt as unknown and allow a bounded 240-second
+                    # response window inside the wider SDK and queue limits.
                     kwargs["timeout_seconds"] = min(
                         int(kwargs.get("timeout_seconds") or _PROVIDER_REQUEST_TIMEOUT_SECONDS),
                         _PROVIDER_REQUEST_TIMEOUT_SECONDS,
@@ -366,6 +388,7 @@ def install_transport_guard() -> None:
                                     "actual_model": None,
                                     "provider_latency_ms": provider_latency_ms,
                                     "settlement_source": "openminion_transport_error",
+                                    **workspace_scope,
                                 },
                             )
                             settlement_acknowledged = settled.status_code == 200
@@ -456,6 +479,7 @@ def install_transport_guard() -> None:
                                 "actual_model": actual_model,
                                 "provider_latency_ms": provider_latency_ms,
                                 "settlement_source": "openminion_provider_response" if complete else "openminion_response_missing_usage",
+                                **workspace_scope,
                             },
                         )
                         if settled.status_code != 200:
@@ -481,6 +505,7 @@ def install_transport_guard() -> None:
                                     "actual_model": actual_model,
                                     "provider_latency_ms": provider_latency_ms,
                                     "settlement_source": "settlement_acknowledgement_unknown",
+                                    **workspace_scope,
                                 },
                             )
                     except Exception:
@@ -526,6 +551,8 @@ def run_workload(
     workload_id: str = "builtin-docs:v1",
     workload_intent: str = "Answer from the reviewed BERTH reference corpus.",
     acceptance_criteria: list[str] | None = None,
+    workspace_id: str | None = None,
+    workspace_credential: str | None = None,
 ) -> dict[str, Any]:
     if model not in {"oss-20b", "qwen"}:
         raise ValueError("Model is not authorized")
@@ -573,6 +600,19 @@ def run_workload(
         "reported_models": [],
         "provider_attempts": [],
     }
+    if workspace_id is not None or workspace_credential is not None:
+        if (
+            not workspace_id
+            or not workspace_credential
+            or os.environ.get("RUNNER_CREDENTIAL_SCOPE") != "workspace-v1"
+            or not re.fullmatch(r"[0-9a-fA-F-]{36}", workspace_id)
+            or len(workspace_credential) < 20
+            or len(workspace_credential) > 512
+            or not re.fullmatch(r"[\x21-\x7e]+", workspace_credential)
+        ):
+            raise ValueError("Workspace Cortensor credential scope is invalid")
+        run_context["workspace_id"] = workspace_id
+        run_context["workspace_credential"] = workspace_credential
     context = _RUN_CONTEXT.set(run_context)
     tool_evidence: list[str] = []
     agent_runtime = None
@@ -732,6 +772,8 @@ def run_docs(
     workload_id: str = "builtin-docs:v1",
     workload_intent: str = "Answer with evidence from reviewed BERTH documentation.",
     acceptance_criteria: list[str] | None = None,
+    workspace_id: str | None = None,
+    workspace_credential: str | None = None,
 ) -> dict[str, Any]:
     """Backwards-compatible documentation workload entry point."""
     return run_workload(
@@ -742,4 +784,6 @@ def run_docs(
         workload_id,
         workload_intent,
         acceptance_criteria,
+        workspace_id,
+        workspace_credential,
     )

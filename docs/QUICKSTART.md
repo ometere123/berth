@@ -13,6 +13,7 @@ npm ci --prefix apps/web
 npm run check --prefix apps/control-plane
 npm run build --prefix apps/web
 .venv/bin/python scripts/run_local_vertical_e2e.py
+.venv/bin/python scripts/test_local_workspace_isolation.py
 ```
 
 The runner's pinned OpenMinion installation uses [`apps/runner/install_runtime.sh`](../apps/runner/install_runtime.sh). The [CI workflow](../.github/workflows/ci.yml) is the authoritative clean-install sequence, including dependency audits, Wrangler dry run, browser tests and evidence-manifest verification.

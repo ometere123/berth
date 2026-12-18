@@ -1,6 +1,8 @@
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
 from pathlib import Path
+import re
+import secrets
 import sys
 
 # Render starts the native service from the repository root but Uvicorn's
@@ -25,6 +27,9 @@ class WorkloadRequest(BaseModel):
  model:str=Field(pattern='^(oss-20b|qwen)$')
  workload_intent:str=Field(min_length=10,max_length=3000)
  acceptance_criteria:list[str]=Field(min_length=1,max_length=10)
+class CredentialMatchRequest(BaseModel):
+ model_config=ConfigDict(extra='forbid',strict=True)
+ api_key:str=Field(min_length=20,max_length=512,pattern=r'^[\x21-\x7e]+$')
 class JobInput(BaseModel):
  model_config=ConfigDict(extra='forbid',strict=True)
  id:str
@@ -62,10 +67,34 @@ class SimInput(BaseModel):
 def health():return {'ok':True,'service':'berth-runner','sdk':'0.1.27'}
 def require(token):
  if not os.environ.get('BERTH_RUNNER_TOKEN') or token!=f"Bearer {os.environ['BERTH_RUNNER_TOKEN']}":raise HTTPException(401,'unauthorized')
-@app.post('/internal/execute')
-def execute(body:WorkloadRequest,authorization:str|None=Header(default=None)):
+@app.post('/internal/provider-credential-match')
+def provider_credential_match(body:CredentialMatchRequest,authorization:str|None=Header(default=None)):
  require(authorization)
- try:return run_workload(body.adapter_id,body.question,body.model,body.job_id,body.workload_id,body.workload_intent,body.acceptance_criteria)
+ owner_key=os.environ.get('CORTENSOR_API_KEY')
+ if not owner_key:raise HTTPException(503,'owner provider credential comparison is unavailable')
+ # Return only an equality result. Never log or echo either credential.
+ return {'matches_owner_credential':secrets.compare_digest(body.api_key,owner_key)}
+@app.post('/internal/execute')
+def execute(
+ body:WorkloadRequest,
+ authorization:str|None=Header(default=None),
+ workspace_id:str|None=Header(default=None,alias='X-BERTH-WORKSPACE-ID'),
+ workspace_credential:str|None=Header(default=None,alias='X-BERTH-CORTENSOR-KEY'),
+):
+ require(authorization)
+ if (workspace_id is None)!=(workspace_credential is None):
+  raise HTTPException(400,'workspace credential scope is incomplete')
+ if workspace_id is not None:
+  if os.environ.get('RUNNER_CREDENTIAL_SCOPE')!='workspace-v1':
+   raise HTTPException(503,'workspace-scoped credentials are not enabled')
+  if not re.fullmatch(r'[0-9a-fA-F-]{36}',workspace_id) or len(workspace_credential or '')<20 or len(workspace_credential or '')>512 or not re.fullmatch(r'[\x21-\x7e]+',workspace_credential or ''):
+   raise HTTPException(422,'workspace credential scope is invalid')
+ try:
+  return run_workload(
+   body.adapter_id,body.question,body.model,body.job_id,body.workload_id,
+   body.workload_intent,body.acceptance_criteria,
+   workspace_id=workspace_id,workspace_credential=workspace_credential,
+  )
  except Exception as e:
   error_type=type(e).__name__
   logger.warning('OpenMinion execution failed exception_type=%s',error_type)

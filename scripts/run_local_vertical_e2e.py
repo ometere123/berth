@@ -24,6 +24,9 @@ from http.cookies import SimpleCookie
 from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.hashes import SHA256
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat
 
 
@@ -63,6 +66,26 @@ def query_json(output: str) -> list[dict[str, object]]:
         raise ValueError("Wrangler did not return D1 JSON results")
     result = json.loads(output[start:])
     return result[0]["results"]
+
+
+def sql_quote(value: str) -> str:
+    return "'" + value.replace("'", "''") + "'"
+
+
+def synthetic_workspace_credential(session_secret: str, workspace_id: str) -> dict[str, str]:
+    """Make a correctly encrypted local fixture key that is never sent upstream."""
+    salt, nonce = os.urandom(32), os.urandom(12)
+    key = HKDF(
+        algorithm=SHA256(), length=32, salt=salt,
+        info=b"BERTH workspace Cortensor credential AES-GCM v1",
+    ).derive(session_secret.encode())
+    aad = f"workspace:{workspace_id}:provider:cortensor:key:v1".encode()
+    ciphertext = AESGCM(key).encrypt(nonce, b"ct-fixture-only-no-provider", aad)
+    return {
+        "ciphertext_b64": base64.urlsafe_b64encode(ciphertext).decode().rstrip("="),
+        "nonce_b64": base64.urlsafe_b64encode(nonce).decode().rstrip("="),
+        "salt_b64": base64.urlsafe_b64encode(salt).decode().rstrip("="),
+    }
 
 
 def main() -> int:
@@ -273,6 +296,26 @@ def main() -> int:
         member_cookie = "; ".join(f"{name}={morsel.value}" for name, morsel in member_cookies.items())
         member_csrf = str(member_login["data"]["csrf"])
 
+        # New workspaces correctly start with zero budget and no credential.
+        # Seed a local-only, authenticated ciphertext and finite synthetic cap
+        # in this disposable D1 so the fixture runner can prove the durable
+        # tenant execution path. The fake key is ignored by the fixture runner
+        # and no credential verification or provider call is attempted.
+        synthetic_credential = synthetic_workspace_credential(session_secret, str(isolated["data"]["id"]))
+        seed_sql = (
+            "UPDATE workspace_execution_budgets SET request_cap=1,token_cap=12000,enabled=1,"
+            "provider_free_plan_confirmed=1,updated_at=datetime('now'),updated_by='local-fixture' "
+            f"WHERE workspace_id={sql_quote(str(isolated['data']['id']))};"
+            "INSERT INTO workspace_cortensor_credentials(workspace_id,provider,credential_fingerprint,ciphertext_b64,nonce_b64,salt_b64,key_version,eligible_models_json,verified_at,enabled,created_at,updated_at,revoked_at) VALUES("
+            f"{sql_quote(str(isolated['data']['id']))},'cortensor',{sql_quote('local-fixture:' + str(isolated['data']['id']))},{sql_quote(synthetic_credential['ciphertext_b64'])},"
+            f"{sql_quote(synthetic_credential['nonce_b64'])},{sql_quote(synthetic_credential['salt_b64'])},1,'[\"oss-20b\"]',"
+            "'SYNTHETIC_LOCAL_FIXTURE',1,datetime('now'),datetime('now'),NULL);"
+        )
+        run([
+            str(control_bin), "d1", "execute", "berth-control", "--local", "--persist-to", str(persist),
+            "--command", seed_sql,
+        ], cwd=CONTROL)
+
         def fixture_get(path: str, cookie_value: str) -> tuple[int, dict[str, object]]:
             request = urllib.request.Request("http://127.0.0.1:8787" + path, headers={"Cookie": cookie_value})
             try:
@@ -356,6 +399,13 @@ def main() -> int:
                                                "receipt_scoped": True, "owner_portal_snapshot_hidden": True,
                                                "consented_contract_scoped": True, "aggregation_suppressed_below_five": True,
                                                "viewer_write_denied": True, "revoked_session_denied": True}
+        plan_evidence["tenant_execution"] = {
+            "mode": "SYNTHETIC_FIXTURE",
+            "credential": "locally encrypted non-provider key; never sent upstream",
+            "budget": {"requests": 1, "tokens": 12000, "source": "disposable D1 seed"},
+            "provider_calls": 0,
+            "owner_grant_used": False,
+        }
         reservation_rows = ",".join(
             f"('{uuid.uuid4()}','oss-20b','RESERVED',16000,NULL,NULL,datetime('now'))"
             for _ in range(6)

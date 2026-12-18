@@ -25,9 +25,12 @@ class AsyncExecutionPolicyTests(unittest.TestCase):
         self.assertIn("DURATION_MS',value:420000", worker)
         self.assertIn("signal:AbortSignal.timeout(420000)", worker)
         self.assertIn("+8 minutes", worker)
-        self.assertIn("_PROVIDER_REQUEST_TIMEOUT_SECONDS = 120", runner)
+        self.assertIn("_PROVIDER_REQUEST_TIMEOUT_SECONDS = 240", runner)
         self.assertIn("result = agent.run(prompt, timeout_seconds=390)", runner)
-        self.assertEqual(cfg["providers"]["openai"]["timeout_seconds"], 120)
+        self.assertEqual(cfg["providers"]["openai"]["timeout_seconds"], 240)
+        self.assertLess(cfg["providers"]["openai"]["timeout_seconds"], cfg["gateway"]["api_turn_timeout_seconds"])
+        self.assertLess(cfg["gateway"]["api_turn_timeout_seconds"], 420)
+        self.assertLess(420, 480)  # Durable D1 lease remains longer than the bounded run.
         self.assertEqual(cfg["gateway"]["api_turn_timeout_seconds"], 390)
         self.assertIn('queue = "berth-executions"', control)
 

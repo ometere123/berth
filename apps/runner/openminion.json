@@ -44,7 +44,7 @@
               "transport_adapter": "openai_chat",
               "wire_protocol_family": "openai_chat_completions"
             },
-            "timeout_seconds": 120,
+            "timeout_seconds": 240,
             "tool_call_strategy": "fallback"
           }
         }
@@ -189,7 +189,7 @@
         "wire_protocol_family": "openai_chat_completions"
       },
       "temperature": 0.2,
-      "timeout_seconds": 120,
+      "timeout_seconds": 240,
       "tool_call_strategy": "fallback"
     },
     "openrouter": {

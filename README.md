@@ -10,6 +10,8 @@
 - **Private console:** workload studio, bounded execution, observed profiles, CP-SAT planning, seeded simulation, durable schedules, provider limits, capacity contracts, evidence, and operations.
 - **Public showcase:** [interactive capacity scenario](https://berth-console-eight.vercel.app/showcase) uses explicitly synthetic fixtures. It has no provider credentials and cannot run private inference.
 - **Reproducible capacity comparison:** [protocol](docs/benchmark-protocol-2026-12-16.md), [all synthetic results](evidence/local/benchmark-20261216.json), and [plain-language findings](docs/BENCHMARKS.md). This is not a measured production improvement claim.
+- **Visual system:** BERTH uses an original graphite/violet identity and evidence-labeled operational states; see the [design tokens and interaction rules](docs/UI_DESIGN_SYSTEM.md) and current [responsive UI captures](docs/screenshots/berth-ui-redesign-20261218/README.md).
+- **Workspace onboarding:** account owners provision isolated workspaces, invite developers, assign roles, configure verified workspace-specific Cortensor credentials and budgets, revoke access, and export or disable tenants. New workspaces have a zero execution budget and cannot draw from the account-owner verification grant. See [workspace authentication and isolation](docs/workspace-auth.md).
 - **Hosted public screenshots:** [desktop](docs/screenshots/production-showcase-desktop-20261217.png) and [mobile](docs/screenshots/production-showcase-mobile-20261217.png), with [verification notes](evidence/hosted/showcase-browser-20261217.json). The scenario shown is synthetic.
 - **Runner:** FastAPI, OpenMinion 0.1.27, OR-Tools, and SimPy on Render. A guarded OpenMinion HTTP adapter reserves every model request through the Worker before sending it to the Cortensor OpenAI-compatible text endpoint.
 
@@ -63,10 +65,14 @@ python -m unittest discover -s tests -v
 python -m unittest discover -s apps/runner/tests -v
 npm ci --prefix apps/control-plane
 npm run check --prefix apps/control-plane
+npm audit --audit-level=high --prefix apps/control-plane
 npm ci --prefix apps/web
 npm run build --prefix apps/web
+npm audit --audit-level=high --prefix apps/web
 npx playwright install chromium firefox
 npm run e2e --prefix apps/web
+python scripts/test_local_workspace_isolation.py
+python scripts/run_local_vertical_e2e.py
 ```
 
 The browser suite uses deterministic API fixtures, verifies all private navigation

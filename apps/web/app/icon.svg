@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="BERTH">
-  <rect width="64" height="64" rx="17" fill="#10382e"/>
-  <path d="M21 14h13c8 0 13 4 13 11 0 5-3 8-7 9 6 1 9 5 9 10 0 8-6 13-15 13H21V14zm11 16c4 0 6-2 6-5s-2-5-6-5h-3v10h3zm2 19c4 0 7-2 7-6 0-3-3-5-7-5h-5v11h5z" fill="#f6fbf8"/>
-  <circle cx="52" cy="52" r="7" fill="#67d8a2" stroke="#f6fbf8" stroke-width="3"/>
+  <rect width="64" height="64" rx="10" fill="#51408C"/>
+  <path d="M14 19h36M14 32h25M14 45h36" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="square"/>
+  <path d="M42 28v8l8 9" fill="none" stroke="#EAE6F2" stroke-width="4" stroke-linecap="square"/>
 </svg>
