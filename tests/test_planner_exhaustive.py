@@ -50,9 +50,14 @@ class ExhaustivePlannerTests(unittest.TestCase):
                 jobs.append(Job(str(i), release, deadline, rng.randint(1, deadline - release),
                                 {'requests': rng.randint(0, 2), 'tokens': rng.randint(0, 4)},
                                 rng.randint(1, 4), rng.choice([True, True, False])))
-            windows = tuple(Window(d, start, end, rng.randint(0, cap), rng.randint(0, 2))
-                            for d, cap in [('requests', 6), ('tokens', 10)]
-                            for start, end in [(0, 4), (0, 2), (1, 3), (2, 4)])
+            windows = []
+            for dimension, ceiling in [('requests', 6), ('tokens', 10)]:
+                for start, end in [(0, 4), (0, 2), (1, 3), (2, 4)]:
+                    used = rng.randint(0, 2)
+                    # Reserve a quarter of cases for already-overdrawn limits,
+                    # while ensuring the rest admit at least the empty plan.
+                    cap = rng.randint(0 if case < 25 else used, ceiling)
+                    windows.append(Window(dimension, start, end, cap, used))
             problem = Problem(horizon, rng.randint(0, 2), tuple(jobs), windows)
             with self.subTest(case=case):
                 optimum = brute_force(problem)

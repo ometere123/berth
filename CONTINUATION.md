@@ -20,7 +20,7 @@ Updated: 2026-12-18 17:24 UTC. Repository: `ometere123/berth`. Working branch: `
 
 ## Planner verification checkpoint
 
-- Added `tests/test_planner_exhaustive.py`: 100 reproducible synthetic four-job problems compared CP-SAT objective/status to an independently implemented exhaustive enumeration, including overlapping windows, already-used capacity, ineligible jobs, varied priority and concurrency. ` .venv/bin/python -m unittest tests.test_planner_exhaustive -v` passed. This finite local test does not establish rolling-window generation, hosted correctness, or complete M2.02/M7.01; matrix statuses remain unchanged.
+- Added `tests/test_planner_exhaustive.py`: 100 reproducible synthetic four-job problems (18 infeasible, 53 zero-optimum, 29 positive-optimum) compared CP-SAT objective/status to an independently implemented exhaustive enumeration, including overlapping windows, already-used capacity, ineligible jobs, varied priority and concurrency. ` .venv/bin/python -m unittest tests.test_planner_exhaustive -v` passed. This finite local test does not establish rolling-window generation, hosted correctness, or complete M2.02/M7.01; matrix statuses remain unchanged.
 - The local core suite before that addition passed 102 tests (`.venv/bin/python -m unittest discover -s tests -q`). The system Python lacked pytest; the project uses unittest and the existing virtual environment.
 - A read-only D1 schema query confirmed `auth_sessions` and both migration 0023 indexes exist; it returned no `d1_migrations` table. The official DoraHacks candidate URL returned an outbound proxy 403; authoritative submission requirements remain unverified.
 
