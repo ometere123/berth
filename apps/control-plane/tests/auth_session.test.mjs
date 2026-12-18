@@ -236,3 +236,105 @@ test('workspace export omits credential, invitation, raw job prompt and model-ou
     assert.ok(exported.body.data.omitted.includes('credential hashes'));
   } finally { db.close(); }
 });
+
+test('runner health requires a BERTH response and never forwards the execution token or error body', async () => {
+  const db = new SqliteD1();
+  const savedFetch = globalThis.fetch;
+  const auth = ownerAuth(signPayload(`owner:${Date.now() + 60000}`));
+  const url = '/api/v1/health';
+  let reply;
+  const probes = [];
+  globalThis.fetch = async (destination, init) => {
+    probes.push({ path: new URL(destination).pathname, auth: new Headers(init.headers).get('authorization'), redirect: init.redirect });
+    if (reply instanceof Error) throw reply;
+    return reply;
+  };
+  try {
+    reply = new Response('<html>not the runner</html>', { status: 200 });
+    let result = (await call(db, url, { auth })).body.data;
+    assert.equal(result.runner, 'UNAVAILABLE');
+    assert.equal(result.reason, 'UNEXPECTED_RESPONSE');
+    assert.equal(result.http_status, 200);
+    reply = new Response('upstream-canary-not-for-operator', { status: 502 });
+    result = (await call(db, url, { auth })).body.data;
+    assert.equal(result.runner, 'UNAVAILABLE');
+    assert.equal(result.reason, 'HTTP_ERROR');
+    assert.equal(result.http_status, 502);
+    assert.ok(!JSON.stringify(result).includes('upstream-canary'));
+    reply = new DOMException('timed out', 'TimeoutError');
+    result = (await call(db, url, { auth })).body.data;
+    assert.equal(result.runner, 'UNKNOWN_COLD_START_OR_NETWORK');
+    assert.equal(result.reason, 'TIMEOUT');
+    reply = Response.json({ ok: true, service: 'berth-fixture-runner', mode: 'FIXTURE' });
+    const live = await worker.fetch(request(url, { auth }), { ...env(db), BERTH_DATA_MODE: 'LIVE' }, { waitUntil() {} });
+    assert.equal((await live.json()).data.reason, 'UNEXPECTED_RESPONSE');
+    const revision = 'a'.repeat(40);
+    reply = Response.json({ ok: true, service: 'berth-runner', sdk: '0.1.27', source_revision: revision,
+      execution_policy: { sdk_completion_timeout_seconds: 240, llmctl_max_retries: 0, provider_fallback_enabled: false, unrelated: 'canary' },
+    });
+    result = (await call(db, url, { auth })).body.data;
+    assert.equal(result.runner, 'READY');
+    assert.equal(result.source_revision, revision);
+    assert.deepEqual(result.execution_policy, { sdk_completion_timeout_seconds: 240, llmctl_max_retries: 0, provider_fallback_enabled: false });
+    assert.equal(probes.length, 5);
+    assert.ok(probes.every(p => p.path === '/healthz' && p.auth === null && p.redirect === 'manual'));
+  } finally {
+    globalThis.fetch = savedFetch;
+    db.close();
+  }
+});
+
+test('planning routes handle cold start, invalid replies and explicit retry without side effects', async () => {
+  const db = new SqliteD1(), savedFetch = globalThis.fetch;
+  const auth = ownerAuth(signPayload(`owner:${Date.now() + 60000}`));
+  const manifest=JSON.stringify({max_resources:[{dimension:'REQUESTS',value:1},{dimension:'TOTAL_TOKENS',value:100}]});
+  db.sqlite.prepare(`INSERT INTO workloads(id,workspace_id,title,adapter_id,revision,manifest_json,created_at)
+    VALUES('fixture-demand','owner','Planning fixture','docs-assistance',1,?,datetime('now'))`).run(manifest);
+  db.sqlite.prepare(`INSERT INTO workload_profiles(id,workspace_id,workload_id,revision,version,status,updated_at,revision_hash,model,
+    sample_count,token_p95,request_count,run_count,successful_sample_count)
+    VALUES('profile-fixture','owner','fixture-demand',1,1,'MEASURED',datetime('now'),?,'oss-20b',1,90,1,1,1)`)
+    .run(createHash('sha256').update(manifest).digest('hex'));
+  const evidenceBody={model:'oss-20b',horizon:4,concurrency:1,workloads:[
+    {workload_id:'fixture-demand',quantity:1,deadline:4,priority:1,runs_per_day:1},
+  ]};
+  const pending = (table) => db.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
+  let reply, requested=[];
+  globalThis.fetch=async (url,init)=>{
+    requested.push(new URL(url).pathname);
+    assert.equal(init.redirect,'manual');
+    if(reply instanceof Error)throw reply;
+    return reply;
+  };
+  try{
+    for (const [response, route, body, code] of [
+      [new Response('<html>private-upstream-canary</html>',{status:502}),'/api/v1/plans',{},'RUNNER_HTTP_UNAVAILABLE'],
+      [new Response('<html>Loading free service</html>'),'/api/v1/evidence-plans',evidenceBody,'RUNNER_INVALID_RESPONSE'],
+      [new DOMException('timeout','TimeoutError'),'/api/v1/simulate',{},'RUNNER_TIMEOUT'],
+      [Response.json({solver_status:'OPTIMAL',verified:true,schedule:[]}),'/api/v1/evidence-plans',evidenceBody,'RUNNER_INVALID_RESPONSE'],
+      [Response.json({solver_status:'OPTIMAL',verified:true,schedule:{'fixture-demand:1':-1}}),'/api/v1/evidence-plans',evidenceBody,'RUNNER_INVALID_RESPONSE'],
+      [Response.json({solver_status:'OPTIMAL',verified:true,schedule:{'different-input-job':0}}),'/api/v1/evidence-plans',evidenceBody,'RUNNER_INVALID_RESPONSE'],
+    ]) {
+      reply=response;
+      const result=await call(db,route,{method:'POST',auth,body});
+      assert.equal(result.response.status,503,JSON.stringify(result.body));
+      assert.equal(result.body.code,code);
+      assert.equal(result.body.retryable,true);
+      assert.ok(!JSON.stringify(result.body).includes('private-upstream-canary'));
+      assert.equal(pending('verified_plans'),0);
+    }
+    assert.deepEqual(requested,['/internal/plan','/internal/plan','/internal/simulate','/internal/plan','/internal/plan','/internal/plan']);
+    reply=Response.json({detail:[{msg:'bad input',input:'do-not-echo'}]},{status:422});
+    const invalid=await call(db,'/api/v1/plans',{method:'POST',auth,body:{}});
+    assert.equal(invalid.response.status,422);
+    assert.equal(invalid.body.retryable,false);
+    assert.ok(!JSON.stringify(invalid.body).includes('do-not-echo'));
+    reply=Response.json({solver_status:'OPTIMAL',verified:true,schedule:{'fixture-demand:1':0}});
+    const retried=await call(db,'/api/v1/evidence-plans',{method:'POST',auth,body:evidenceBody});
+    assert.equal(retried.response.status,201,JSON.stringify(retried.body));
+    assert.equal(retried.body.data.state,'VERIFIED');
+    assert.equal(pending('verified_plans'),1);
+    assert.equal(pending('jobs'),0);
+    assert.equal(pending('schedules'),0);
+    assert.equal(pending('verification_attempts'),0);
+  }finally{globalThis.fetch=savedFetch;db.close()}
+});

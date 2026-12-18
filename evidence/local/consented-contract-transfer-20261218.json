@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "mode": "LOCAL_SOURCE_BUILD_AND_MIGRATED_SQLITE",
+  "frontend_build": "PASS",
+  "workspace_tenancy_tests_passed": 19,
+  "checks": {
+    "imported_contract_copy_does_not_count_as_independent_declared_demand": "PASS",
+    "observed_contract_missing_declared_provenance_does_not_count_in_declared_cohort": "PASS",
+    "five_workspace_and_principal_floor_preserved": "PASS"
+  },
+  "browser_fixture": "apps/web/e2e/contract-transfer.spec.ts",
+  "browser_fixture_verdict": "NOT_RUN_LOCALLY",
+  "browser_blocker": "Playwright browser archive returned HTTP 403; system Chromium is a wrapper without its target binary.",
+  "production_writes": 0,
+  "provider_calls": 0,
+  "limitations": [
+    "App compile and SQL checks are not end-to-end browser proof.",
+    "The API validates the downloaded signature and registered signing key; a browser fixture deliberately uses mock API responses.",
+    "No operator cohort is exposed in the private contract workspace screen.",
+    "A local withdrawal cannot recall a previously downloaded copy."
+  ]
+}

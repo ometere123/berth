@@ -27,7 +27,7 @@ class WorkspaceTenancyTests(unittest.TestCase):
     def tearDown(self):
         self.db.close()
 
-    def add_contract(self, workspace, number=1, *, opt_in=True, expired=False, withdrawn=False, source="ISOLATED_TEST", founder=None):
+    def add_contract(self, workspace, number=1, *, opt_in=True, expired=False, withdrawn=False, source="ISOLATED_TEST", founder=None, source_contract_id=None, demand_basis="DECLARED"):
         self.db.execute(
             "INSERT OR IGNORE INTO workspaces(id,label,founder_principal_id,source,created_at) VALUES(?,?,?,?,?)",
             (workspace, workspace, founder or f"principal-{workspace}", source, "2026-12-17"),
@@ -37,6 +37,8 @@ class WorkspaceTenancyTests(unittest.TestCase):
             # data mode is LIVE. The SQLite fixture is isolated; this flag is
             # only to exercise that production filter against local rows.
             "mode": "LIVE",
+            "contract_id": source_contract_id or f"{workspace}-{number}",
+            "demand_basis": demand_basis,
             "provider_constraints": ["cortensor"], "required_capabilities": ["text"],
             "consent_scope": "AGGREGATE_ONLY" if opt_in else "PRIVATE",
             "buckets": [{"requested_runs": 2, "resource_envelope": [
@@ -76,6 +78,16 @@ class WorkspaceTenancyTests(unittest.TestCase):
         self.assertEqual(self.db.execute(self.sql).fetchall(), [])
         self.db.execute("UPDATE workspaces SET founder_principal_id='principal-w5',source='OWNER_MANAGED' WHERE id='w5'")
         self.assertEqual(self.db.execute(self.sql).fetchall(), [])
+
+    def test_imported_copies_and_non_declared_data_cannot_create_an_eligible_cohort(self):
+        for n in range(1, 5):
+            self.add_contract(f"w{n}")
+        self.add_contract("copied", source_contract_id="w1-1")
+        self.add_contract("observed", demand_basis="OBSERVED")
+        self.assertEqual(self.db.execute(self.sql).fetchall(), [])
+        self.add_contract("w5")
+        self.assertEqual(self.db.execute(self.sql).fetchall(),
+                         [("ISOLATED_TEST", "cortensor", "text", 5, 5, 10, 30000)])
 
     def test_self_service_workspaces_do_not_count_as_independent_organizations(self):
         for n in range(1, 7):

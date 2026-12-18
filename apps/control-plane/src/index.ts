@@ -4,10 +4,13 @@ import { classifyRunnerOutcome } from './execution_outcome';
 import { verifyAgentResult } from './runner_result';
 import { decryptWorkspaceCredential, decryptOneTimeResponse, encryptOneTimeResponse, encryptWorkspaceCredential, fingerprintWorkspaceCredential } from './workspace_crypto';
 import { workloadResourceBounds } from './workload_manifest';
+import { requestPlanning } from './planning_transport';
 type QueueBody = { job_id?: string; schedule_id?: string; scheduled_for?: string; wake_at?: string };
 type Env = { DB: D1Database; SESSION_SECRET: string; ADMIN_PASSWORD: string; RUNNER_TOKEN?: string; RUNNER_URL?: string; RUNNER_CREDENTIAL_SCOPE?:string; CORTENSOR_FIXTURE_API_KEY?:string; CORTENSOR_FIXTURE_MODELS?:string; OWNER_CREDENTIAL_FIXTURE?:string; WEB_ORIGIN?: string; BERTH_DATA_MODE?: string; RECEIPT_PRIVATE_KEY?: string; RECEIPT_PUBLIC_KEY?: string; EXECUTIONS?:Queue<QueueBody> };
 function dataMode(env:Env):'LIVE'|'FIXTURE'{return env.BERTH_DATA_MODE==='FIXTURE'?'FIXTURE':'LIVE'}
 const json=(body:unknown,status=200,headers:HeadersInit={})=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store',...headers}});
+const planningFailure=(result:{error:string;code:string;retryable:boolean;status:number})=>
+ json({error:result.error,code:result.code,retryable:result.retryable},result.status);
 const encoder=new TextEncoder();
 const grantCapsSql=`SELECT g.request_cap+COALESCE(SUM(e.request_delta),0) AS request_cap,g.token_cap+COALESCE(SUM(e.token_delta),0) AS token_cap FROM verification_grant g LEFT JOIN verification_grant_extensions e ON e.grant_id=g.id WHERE g.id='initial-2026-12-16' GROUP BY g.id`;
 async function grantCaps(env:Env){return await env.DB.prepare(grantCapsSql).first<{request_cap:number;token_cap:number}>()??{request_cap:0,token_cap:0}}
@@ -771,7 +774,24 @@ const app = {
   if(!actor.legacyOwner&&(/\/workflows\//.test(path)||/\/schedules/.test(path))&&!await executionReady(env,workspace))return json({error:'workspace execution is disabled until its scoped credential, free-plan budget, and runner transport are verified'},409);
   if(!actor.legacyOwner&&(/\/attempts\/.*\/reconcil/.test(path)||path==='/api/v1/usage'&&req.method==='POST'))return json({error:'owner account permission required'},403);
   if(path==='/api/v1/health'&&req.method==='GET'){
-   if(!env.RUNNER_URL||!env.RUNNER_TOKEN)return json({data:{runner:'UNCONFIGURED',checked_at:new Date().toISOString()}});try{const r=await fetch(new URL('/healthz',env.RUNNER_URL),{headers:{authorization:`Bearer ${env.RUNNER_TOKEN}`},signal:AbortSignal.timeout(8000)});let runtime:any=null;try{runtime=await r.json()}catch{}return json({data:{runner:r.ok?'READY':'UNAVAILABLE',http_status:r.status,checked_at:new Date().toISOString(),sdk:runtime?.sdk??null,execution_policy:runtime?.execution_policy??null}})}catch{return json({data:{runner:'UNKNOWN_COLD_START_OR_NETWORK',checked_at:new Date().toISOString(),sdk:null,execution_policy:null}})}
+   const checked=(detail:Record<string,unknown>)=>json({data:{...detail,checked_at:new Date().toISOString()}});
+   if(!env.RUNNER_URL||!env.RUNNER_TOKEN)return checked({runner:'UNCONFIGURED',reason:'RUNNER_NOT_CONFIGURED'});
+   try{
+    // /healthz is public and does not need the internal execution token.
+    const r=await fetch(new URL('/healthz',env.RUNNER_URL),{redirect:'manual',signal:AbortSignal.timeout(8000)});
+    if(!r.ok)return checked({runner:'UNAVAILABLE',reason:'HTTP_ERROR',http_status:r.status});
+    let runtime:any=null;try{runtime=await r.json()}catch{}
+    const fixture=dataMode(env)==='FIXTURE'&&runtime?.service==='berth-fixture-runner'&&runtime?.mode==='FIXTURE';
+    const sdk=typeof runtime?.sdk==='string'&&/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(runtime.sdk)?runtime.sdk:null;
+    const real=runtime?.service==='berth-runner'&&sdk!==null;
+    if(runtime?.ok!==true||(!real&&!fixture))return checked({runner:'UNAVAILABLE',reason:'UNEXPECTED_RESPONSE',http_status:r.status});
+    const revision=real&&typeof runtime.source_revision==='string'&&/^[0-9a-f]{40}$/.test(runtime.source_revision)?runtime.source_revision:null;
+    const policy=real?runtime.execution_policy:null;
+    const validPolicy=policy&&Number.isSafeInteger(policy.sdk_completion_timeout_seconds)&&policy.sdk_completion_timeout_seconds>0&&policy.sdk_completion_timeout_seconds<=3600&&Number.isSafeInteger(policy.llmctl_max_retries)&&policy.llmctl_max_retries>=0&&policy.llmctl_max_retries<=10&&typeof policy.provider_fallback_enabled==='boolean';
+    return checked({runner:'READY',http_status:r.status,sdk,source_revision:revision,execution_policy:validPolicy?{
+     sdk_completion_timeout_seconds:policy.sdk_completion_timeout_seconds,llmctl_max_retries:policy.llmctl_max_retries,provider_fallback_enabled:policy.provider_fallback_enabled,
+    }:null});
+   }catch(error){return checked({runner:'UNKNOWN_COLD_START_OR_NETWORK',reason:(error as Error)?.name==='TimeoutError'?'TIMEOUT':'NETWORK_UNCONFIRMED'})}
   }
   const reconciliationPath=path.match(/^\/api\/v1\/attempts\/([0-9a-f-]{36})\/reconcile$/i);
   if(reconciliationPath&&req.method==='POST'){
@@ -856,14 +876,17 @@ const app = {
    return json({data:{job_id:job,state:'QUEUED',workload_id:workloadId,revision,model,dispatch,capacity_reservation:false},meta:{poll_url:`/api/v1/jobs/${job}`}},202)
   }
   if(path==='/api/v1/plans'&&req.method==='POST'){
-   if(!env.RUNNER_URL||!env.RUNNER_TOKEN)return json({error:'runner unavailable'},503);const b=await readJson(req);const response=await fetch(new URL('/internal/plan',env.RUNNER_URL),{method:'POST',headers:{'content-type':'application/json','authorization':`Bearer ${env.RUNNER_TOKEN}`},body:JSON.stringify(b),signal:AbortSignal.timeout(15000)});return new Response(response.body,{status:response.status,headers:{'content-type':'application/json','cache-control':'no-store'}})
+   let b:unknown;try{b=await readJson(req)}catch{return json({error:'invalid planning or simulation input'},400)}
+   const result=await requestPlanning(env,'/internal/plan',b);
+   return result.ok?json(result.payload):planningFailure(result);
   }
   if(path==='/api/v1/evidence-plans'&&req.method==='GET'){
    const rows=await env.DB.prepare('SELECT id,plan_hash,scope_json,state,created_at,expires_at,approved_at,result_json FROM verified_plans WHERE workspace_id=? ORDER BY created_at DESC LIMIT 50').bind(workspace).all();return json({data:(rows.results as any[]).map(r=>({...r,scope:JSON.parse(r.scope_json),result:JSON.parse(r.result_json),scope_json:undefined,result_json:undefined}))})
   }
   if(path==='/api/v1/evidence-plans'&&req.method==='POST'){
    if(!env.RUNNER_URL||!env.RUNNER_TOKEN)return json({error:'runner unavailable'},503);
-   const b=await readJson(req);if(!Array.isArray(b.workloads)||!b.workloads.length||b.workloads.length>10||!Number.isInteger(b.horizon)||b.horizon<1||b.horizon>24||!Number.isInteger(b.concurrency)||b.concurrency<1||b.concurrency>10||!['oss-20b','qwen'].includes(b.model))return json({error:'invalid evidence planning request'},422);
+   let b:any;try{b=await readJson(req)}catch{return json({error:'invalid evidence planning input'},400)}
+   if(!b||!Array.isArray(b.workloads)||!b.workloads.length||b.workloads.length>10||!Number.isInteger(b.horizon)||b.horizon<1||b.horizon>24||!Number.isInteger(b.concurrency)||b.concurrency<1||b.concurrency>10||!['oss-20b','qwen'].includes(b.model))return json({error:'invalid evidence planning request'},422);
    const cap=workspace==='owner'?await grantCaps(env):await workspaceBudget(env,workspace);if(!cap)return json({error:'workspace capacity budget is unavailable'},409);
    const ledger=await env.DB.prepare('SELECT COUNT(*) attempts,COALESCE(SUM(COALESCE(r.actual_tokens,a.actual_tokens,a.reserved_tokens)),0) accounted_tokens,COALESCE(SUM(CASE WHEN a.actual_tokens IS NULL AND r.actual_tokens IS NULL THEN a.reserved_tokens ELSE 0 END),0) unknown_holds FROM verification_attempts a LEFT JOIN verification_attempt_reconciliations r ON r.attempt_id=a.id WHERE a.workspace_id=?').bind(workspace).first<{attempts:number;accounted_tokens:number;unknown_holds:number}>();
    const jobs:any[]=[],scope:any[]=[];
@@ -882,8 +905,15 @@ const app = {
    }
    if(jobs.length>100)return json({error:'too many selected executions'},422);
    const input={horizon:b.horizon,concurrency:b.concurrency,jobs,windows:[{dimension:'total_tokens',start:0,end:b.horizon,cap:cap.token_cap,used:ledger?.accounted_tokens||0},{dimension:'requests',start:0,end:b.horizon,cap:cap.request_cap,used:ledger?.attempts||0}]};
-   const response=await fetch(new URL('/internal/plan',env.RUNNER_URL),{method:'POST',headers:{'content-type':'application/json','authorization':`Bearer ${env.RUNNER_TOKEN}`},body:JSON.stringify(input),signal:AbortSignal.timeout(15000)});if(!response.ok)return json({error:'deterministic planner rejected the selected inputs'},response.status>=500?503:422);
-   const result:any=await response.json();if(result.verified!==true||!result.schedule)return json({error:'plan could not be independently verified'},409);
+   const response=await requestPlanning(env,'/internal/plan',input);
+   if(!response.ok)return planningFailure(response);
+   const result=response.payload;
+   if(result.verified!==true||!result.schedule)return json({error:'plan could not be independently verified'},409);
+   const expectedJobs=new Map(jobs.map(j=>[j.id,j]));
+   if(!Object.entries(result.schedule).every(([id,at])=>{
+    const job=expectedJobs.get(id);
+    return job&&typeof at==='number'&&at>=job.release&&at+job.duration<=job.deadline;
+   }))return planningFailure({status:503,error:'The planner returned a schedule that does not match the request. Try again.',code:'RUNNER_INVALID_RESPONSE',retryable:true});
    const id=crypto.randomUUID(),now=new Date(),expires=new Date(now.getTime()+2*60*60000).toISOString(),ownerScope=workspace==='owner',context={scope,ledger:{workspace_id:workspace,attempts:ledger?.attempts||0,accounted_tokens:ledger?.accounted_tokens||0,unknown_holds:ledger?.unknown_holds||0},grant:ownerScope?cap:null,workspace_budget:ownerScope?null:cap,capacity_limit:{requests:cap.request_cap,tokens:cap.token_cap,source:ownerScope?'CUMULATIVE_OWNER_AUTHORIZATION':'WORKSPACE_SPECIFIC_BUDGET'},provider_snapshot:ownerScope?'HISTORICAL_OWNER_OBSERVED_NOT_CURRENT':'WORKSPACE_PROVIDER_SNAPSHOT_UNKNOWN',capacity_scope:ownerScope?'BERTH_CUMULATIVE_VERIFICATION_GRANT_ONLY':'BERTH_WORKSPACE_BUDGET_ONLY',provider_capacity:'UNKNOWN_NOT_RESERVED',provider_quota_freshness:ownerScope?'NO_CURRENT_READ_ONLY_TELEMETRY':'WORKSPACE_PROVIDER_QUOTA_UNKNOWN',admission_envelope:scope.some(x=>x.execution_question)?'MEASURED_P95_AND_GUARDED_PROVIDER_ATTEMPT_CEILING_WITH_RUNTIME_GRANT_GUARD':'DECLARED_POLICY_MAX'};
    const planHash=await digest(canonical({input,result,context}));try{await env.DB.prepare("INSERT INTO verified_plans(id,workspace_id,plan_hash,input_json,result_json,scope_json,state,created_at,expires_at) VALUES(?,?,?, ?,?,?,'VERIFIED',?,?)").bind(id,workspace,planHash,JSON.stringify(input),JSON.stringify(result),JSON.stringify(context),now.toISOString(),expires).run()}catch{const existing=await env.DB.prepare('SELECT id,state,expires_at FROM verified_plans WHERE workspace_id=? AND plan_hash=?').bind(workspace,planHash).first<{id:string;state:string;expires_at:string}>();if(existing)return json({data:{...existing,plan_hash:planHash,input,result,context,replayed:true}});return json({error:'plan persistence failed'},503)}return json({data:{id,plan_hash:planHash,input,result,context,state:'VERIFIED',expires_at:expires}},201)
   }
@@ -896,7 +926,9 @@ const app = {
    const updated=await env.DB.prepare("UPDATE verified_plans SET state='APPROVED',approved_at=datetime('now') WHERE workspace_id=? AND id=? AND plan_hash=? AND state='VERIFIED' AND julianday(expires_at)>julianday('now')").bind(workspace,planApproval[1],b.plan_hash).run();if(!updated.meta.changes)return json({error:'plan changed or approval expired'},409);return json({data:{id:planApproval[1],plan_hash:b.plan_hash,state:'APPROVED'}})
   }
   if(path==='/api/v1/simulate'&&req.method==='POST'){
-   if(!env.RUNNER_URL||!env.RUNNER_TOKEN)return json({error:'runner unavailable'},503);const b=await readJson(req);const response=await fetch(new URL('/internal/simulate',env.RUNNER_URL),{method:'POST',headers:{'content-type':'application/json','authorization':`Bearer ${env.RUNNER_TOKEN}`},body:JSON.stringify(b),signal:AbortSignal.timeout(15000)});return new Response(response.body,{status:response.status,headers:{'content-type':'application/json','cache-control':'no-store'}})
+   let b:unknown;try{b=await readJson(req)}catch{return json({error:'invalid planning or simulation input'},400)}
+   const result=await requestPlanning(env,'/internal/simulate',b);
+   return result.ok?json(result.payload):planningFailure(result);
   }
   if(path==='/api/v1/schedules'&&req.method==='GET'){
    const rows=await env.DB.prepare('SELECT id,workload_id,enabled,interval_minutes,next_run_at,last_run_at,created_at,withdrawn_at,verified_plan_id,verified_plan_hash,remaining_runs FROM schedules WHERE workspace_id=? ORDER BY created_at DESC').bind(workspace).all();return json({data:rows.results})
@@ -1029,6 +1061,8 @@ const app = {
     WHERE d.withdrawn_at IS NULL AND julianday(d.expires_at)>julianday('now')
       AND w.disabled_at IS NULL AND w.registration_mode<>'SELF_SERVICE'
       AND json_extract(d.body_json,'$.mode')='LIVE'
+      AND d.id=json_extract(d.body_json,'$.contract_id')
+      AND json_extract(d.body_json,'$.demand_basis')='DECLARED'
       AND json_extract(d.body_json,'$.consent_scope')='AGGREGATE_ONLY'
    ) SELECT source AS source_scope,provider,model_capability,
       COUNT(DISTINCT workspace_id) AS workspaces,

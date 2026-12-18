@@ -932,6 +932,11 @@
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
+      "path": "evidence/local/consented-contract-transfer-20261218.json",
+      "sha256": "5b18e42932f94da1052c255a23742e29c623216e3874ff59c8c4a1e9c5511cf5",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
       "path": "evidence/local/core-tests.log",
       "sha256": "d52297ce9a339fb187441ed88ff9bf2b256ed4e368c96f8fde11ec0b5db56ffe",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
