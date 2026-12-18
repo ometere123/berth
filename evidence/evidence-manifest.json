@@ -303,12 +303,12 @@
     },
     {
       "path": "docs/screenshots/local-worker-fixture-20261218/local-worker-fixture-desktop.png",
-      "sha256": "a728ca01caa91302e6bafe8fdc4e148789078f09fb54799b37958839ca46cd71",
+      "sha256": "569724f4f690712ed6cf39b65d2c820f734513c0af4bdae201568500b45d683e",
       "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
     },
     {
       "path": "docs/screenshots/local-worker-fixture-20261218/local-worker-fixture-mobile.png",
-      "sha256": "f3e7f50c6a62275c8868ab08901ea3017485fc37ebd8b0982c3b0a329d5bc34b",
+      "sha256": "fe4371f0b903bf6c78f3fa7c40b0da47df252b5019dfdd4da4f658ea1c8be853",
       "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
     },
     {
@@ -657,6 +657,11 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/pre-migration-quiescence-0023-20261218.json",
+      "sha256": "4b50b2a715f0eb30ace56a750e5c164e322f1c32b165ffbde237d4909e5f3f14",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/pre-migration-workspace-isolation-20261218.json",
       "sha256": "c458b22f15ff129b76be5f13afd021706ebfda221ce5541120c2480cf210b770",
       "evidence_class": "HOSTED_OBSERVATION"
@@ -739,6 +744,11 @@
     {
       "path": "evidence/hosted/vercel-39f-public-paths-20261218.json",
       "sha256": "9f5456b041fc1ae5049be22a6a904d5773723f51a1f591e0a0b80d7e19e7a129",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
+      "path": "evidence/hosted/vercel-843-public-paths-20261218.json",
+      "sha256": "4123d2f6f75bdb83535e4c3df62ed020d66733ca775c200a4e2cb64d482f1a1a",
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
@@ -868,12 +878,12 @@
     },
     {
       "path": "evidence/local/browser-local-worker-fixture-20261218-receipt.json",
-      "sha256": "68ebf39f7c2c79aca6c3cb14ab61026f5eb69e9af1f9d0c3f7bb329b5676ab0a",
+      "sha256": "a7761ec4bea0eba72ec1e4b4a9795c99a228f8742c54108d39bbb26a0a966315",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
       "path": "evidence/local/browser-local-worker-fixture-20261218.json",
-      "sha256": "87d240919aaebf1f75f9305e3639c3b61c432c57cbdefc95c53241992317569c",
+      "sha256": "bd73483887c4de521612b50f1b0248c099aca23a78cca78905eb352b1daf048f",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
@@ -884,6 +894,11 @@
     {
       "path": "evidence/local/cancel-revoke-regression-20261218.json",
       "sha256": "76bc0e4831d7cc1c72ba35abda27b80fa328d2fe250ea848a32cb8ce2767eec6",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/clean-clone-verification-843203f-20261218.json",
+      "sha256": "39ea566b754b6ee74d92440d25988ff770757a7df2fd76d493a860c434240f1d",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
@@ -974,6 +989,11 @@
     {
       "path": "evidence/local/secret-pattern-scan-20261218.json",
       "sha256": "589888824234ed8b2ff749540e037334baa704f889c345a74115734417ce5d29",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/session-lifecycle-0023-20261218.json",
+      "sha256": "b5a459b955ad3c38698acaa0a6fada0991fa39551647dcfdc103d7b72fb87b14",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {

@@ -485,6 +485,41 @@ test('public entry, authenticated vertical workflow, evidence export and respons
   expect(providerRequests).toBe(0);
 });
 
+test('private console renews an active session and returns to sign-in after absolute expiry', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-18T10:00:00.000Z') });
+  let renewals = 0;
+  const session = { role: 'owner', workspace_id: 'owner', csrf: 'renewal-fixture-csrf',
+    expires_at: '2026-12-18T18:00:00.000Z', absolute_expires_at: '2026-12-19T10:00:00.000Z' };
+  const usage = { mode: 'SYNTHETIC_FIXTURE', grant: { attempts: 30, tokens: 100000 },
+    usage: { attempts: 0, accounted_tokens: 0, unknown_attempts: 0 }, attempts: [], provider_snapshot: null };
+  await page.route('**/api/**', async (route) => {
+    const request = route.request();
+    const pathname = new URL(request.url()).pathname;
+    const path = pathname.slice(pathname.indexOf('/api/v1/'));
+    const json = (data: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ data }) });
+    if (path === '/api/v1/session') return json(session);
+    if (path === '/api/v1/auth/refresh' && request.method() === 'POST') {
+      renewals += 1;
+      expect(request.headers()['x-berth-csrf']).toBe(session.csrf);
+      const expiries = [null, '2026-12-19T01:00:00.000Z', '2026-12-19T08:00:00.000Z', '2026-12-19T10:00:00.000Z'];
+      return renewals <= 3 ? json({ ...session, expires_at: expiries[renewals], absolute_expires_at: '2026-12-19T10:00:00.000Z' }) : json({ error: 'session reached its absolute lifetime' }, 401);
+    }
+    if (path === '/api/v1/usage') return json(usage);
+    return json([]);
+  });
+  await page.goto('/app/overview');
+  await expect(page.getByRole('heading', { name: 'Inference operations' })).toBeVisible();
+  await page.clock.runFor(7 * 60 * 60 * 1000);
+  await expect.poll(() => renewals).toBe(1);
+  await page.clock.runFor(7 * 60 * 60 * 1000);
+  await expect.poll(() => renewals).toBe(2);
+  await page.clock.runFor(7 * 60 * 60 * 1000);
+  await expect.poll(() => renewals).toBe(3);
+  await page.clock.runFor(2 * 60 * 60 * 1000);
+  await expect.poll(() => renewals).toBe(4);
+  await expect(page.getByRole('heading', { name: 'Welcome back.' })).toBeVisible();
+});
+
 test('private workspace fails closed on anonymous access and controlled API outage', async ({ page }) => {
   let workflowCalls = 0;
   await page.route('**/api/**', async (route) => {

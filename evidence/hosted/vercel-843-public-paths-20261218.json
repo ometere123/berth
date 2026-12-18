@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "HOSTED_PUBLIC_ROUTE_SMOKE_NO_AUTHENTICATED_SESSION",
+  "observed_at": "2026-12-18T15:32:02Z",
+  "deployment": {
+    "platform": "Vercel",
+    "deployment_id": "dpl_GsfMWmT4G3JtK9cYySUsWSU7P2Dv",
+    "source_commit": "843203f3c1b4d4b62fdbd2fca30333be940041c6",
+    "state": "READY",
+    "production_alias": "https://berth-console-eight.vercel.app"
+  },
+  "routes": {
+    "/": {
+      "http_status": 200,
+      "content_type": "text/html; charset=utf-8"
+    },
+    "/register": {
+      "http_status": 200,
+      "content_type": "text/html; charset=utf-8"
+    },
+    "/recover": {
+      "http_status": 200,
+      "content_type": "text/html; charset=utf-8"
+    },
+    "/invitation": {
+      "http_status": 200,
+      "content_type": "text/html; charset=utf-8"
+    },
+    "/showcase": {
+      "http_status": 200,
+      "content_type": "text/html; charset=utf-8"
+    }
+  },
+  "anonymous_session": {
+    "http_status": 200,
+    "anonymous_identity": null
+  },
+  "side_effects": {
+    "authenticated_session_used": false,
+    "provider_calls": 0,
+    "jobs_created": 0,
+    "owner_grant_changed": false
+  },
+  "scope_limitations": [
+    "HTTP 200 confirms route availability only; it does not claim authenticated execution, a new provider run, or user-data access."
+  ]
+}

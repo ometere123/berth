@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "HOSTED_READ_ONLY_PRE_MIGRATION_CHECK",
+  "source": "Authenticated Cloudflare D1 Studio read-only queries",
+  "observed_at_epoch_ms": 1797610166593,
+  "database": {
+    "name": "berth-control",
+    "id": "f8db61c6-8eb3-4de9-805b-7a133db358c2",
+    "account_id": "ee6e81060aab737063fa178982e86d4f"
+  },
+  "quiescence": {
+    "owner_jobs_by_state": {
+      "FAILED": 2,
+      "SUCCEEDED": 3,
+      "UNKNOWN_OUTCOME": 5
+    },
+    "owner_dispatchable_jobs": 0,
+    "owner_enabled_schedules": 0,
+    "disabled_owner_schedule_records": 2,
+    "schedule_queue_events_by_state": {
+      "SENT": 2
+    },
+    "pending_or_sending_schedule_events": 0,
+    "unknown_outcome_jobs_are_preserved": true
+  },
+  "owner_grant": {
+    "cumulative_attempts": 14,
+    "provider_reported_tokens": 5746,
+    "unsettled_reservation_tokens": 70628,
+    "conservatively_accounted_tokens": 76374,
+    "authorized_ceiling_attempts": 30,
+    "authorized_ceiling_tokens": 100000,
+    "nominal_internal_attempt_headroom": 16,
+    "nominal_internal_token_headroom": 23626,
+    "provider_rolling_quota": "UNKNOWN",
+    "unknown_holds_released": false,
+    "attempt_states": {
+      "FAILED": 2,
+      "SUCCEEDED": 7,
+      "UNKNOWN": 5
+    }
+  },
+  "schema_state": {
+    "self_service_tables_present": true,
+    "lease_renewal_table_present": true,
+    "auth_sessions_table_present": false,
+    "d1_migration_history_table_query": "UNAVAILABLE: no such table: d1_migrations"
+  },
+  "writes": 0,
+  "inference_attempts": 0,
+  "limitations": [
+    "The 70,628-token unsettled exposure includes two FAILED and five UNKNOWN attempts whose provider usage was not settled; no aggregate Portal usage was assigned to an attempt.",
+    "The D1 Studio table did not expose a d1_migrations history table; schema presence was checked through sqlite_master and prior deployment evidence.",
+    "The owner grant is BERTH accounting and does not establish current provider quota.",
+    "No API request was made that could create a job, schedule, reservation, or inference attempt."
+  ]
+}

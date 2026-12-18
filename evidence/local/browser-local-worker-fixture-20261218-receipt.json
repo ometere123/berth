@@ -4,46 +4,46 @@
     "body": {
       "schema_version": "1.0",
       "mode": "FIXTURE",
-      "run_id": "43177fa2-c2a8-4581-912e-e81388918bf3",
-      "workload_id": "04561cfa-1de6-436d-aae6-23276fecbd54",
+      "run_id": "1dcc6cd5-56b2-42fc-8b20-27083377dca8",
+      "workload_id": "c36bf7e1-af4b-4f5f-a171-abdd1c851e65",
       "workload_revision": 1,
       "sdk_version": "0.1.27",
       "provider_adapter_version": "openminion@0.1.27:cortensor-openai-compat",
-      "input_fingerprint": "42a01d71df8594a8e7f2125bc9e4183cb4b8f643f2aeb15986601feb0f66902f",
-      "started_at": "2026-12-18T12:24:47.614Z",
-      "ended_at": "2026-12-18T12:24:47.619Z",
+      "input_fingerprint": "83174fe46e4ede3a15ab9f5d3f1060417a14f39d1a71912758420304059bb4ee",
+      "started_at": "2026-12-18T16:20:25.846Z",
+      "ended_at": "2026-12-18T16:20:25.849Z",
       "outcome": "SUCCEEDED",
       "attempts": [],
       "quality_checks": [
         {
           "check_id": "typed_output",
           "outcome": "PASS",
-          "evidence_ref": "job:43177fa2-c2a8-4581-912e-e81388918bf3"
+          "evidence_ref": "job:1dcc6cd5-56b2-42fc-8b20-27083377dca8"
         },
         {
           "check_id": "bundled_source_citation",
           "outcome": "PASS",
-          "evidence_ref": "job:43177fa2-c2a8-4581-912e-e81388918bf3"
+          "evidence_ref": "job:1dcc6cd5-56b2-42fc-8b20-27083377dca8"
         },
         {
           "check_id": "citation_is_in_reviewed_corpus",
           "outcome": "PASS",
-          "evidence_ref": "job:43177fa2-c2a8-4581-912e-e81388918bf3"
+          "evidence_ref": "job:1dcc6cd5-56b2-42fc-8b20-27083377dca8"
         },
         {
           "check_id": "user-criterion-1",
           "outcome": "PASS",
-          "evidence_ref": "job:43177fa2-c2a8-4581-912e-e81388918bf3"
+          "evidence_ref": "job:1dcc6cd5-56b2-42fc-8b20-27083377dca8"
         },
         {
           "check_id": "user-criterion-2",
           "outcome": "PASS",
-          "evidence_ref": "job:43177fa2-c2a8-4581-912e-e81388918bf3"
+          "evidence_ref": "job:1dcc6cd5-56b2-42fc-8b20-27083377dca8"
         },
         {
           "check_id": "user-criterion-3",
           "outcome": "PASS",
-          "evidence_ref": "job:43177fa2-c2a8-4581-912e-e81388918bf3"
+          "evidence_ref": "job:1dcc6cd5-56b2-42fc-8b20-27083377dca8"
         }
       ],
       "accounting_coverage": "FIXTURE",
@@ -51,21 +51,21 @@
         "Actual token usage is incomplete; 0 reserved tokens remain conservatively accounted."
       ],
       "artifact_refs": [
-        "job:43177fa2-c2a8-4581-912e-e81388918bf3",
-        "workload-revision:sha256:531196447fe478b94abbcb1f29d46f420589f65dc1c9eb5c446d282e2a22d57f"
+        "job:1dcc6cd5-56b2-42fc-8b20-27083377dca8",
+        "workload-revision:sha256:5b132337a5547ef2bf95e9848d14a438477fe856d504e8fbe8286175ab0ca1f9"
       ]
     },
     "canonicalization": "RFC8785",
-    "content_sha256": "c7292254b8431acecc9a7a80f11c49d2e03c39fb2f63ad0d87507c03b525f7e2",
+    "content_sha256": "18623d316d9edd370d0365f864928dfd48dd4403420362b67676c9204ccbb498",
     "signature_algorithm": "Ed25519",
-    "signature_base64": "VFaSiGyykC3eNAV8WgDjB+KI+Bi7sItgZQlMFMC9FlGG/MI1Cm/dd2FKoxkctL54r55ZE6BQCcCX5QHxHxMBCg==",
+    "signature_base64": "rm7LOrwT2ESWy6gZ2GtdoinocteQjUjQzxkxoSvk/+ZSFtFixaPoZgvYw+BPfZh1Bx/lP/gLKFjCJvx9l7AzBg==",
     "issuer_id": "berth-owner-workspace",
-    "key_id": "berth-ed25519-57b5cb51bf8ecfc4"
+    "key_id": "berth-ed25519-66c4170a686447a1"
   },
   "trust": {
     "issuer_id": "berth-owner-workspace",
-    "key_id": "berth-ed25519-57b5cb51bf8ecfc4",
+    "key_id": "berth-ed25519-66c4170a686447a1",
     "algorithm": "Ed25519",
-    "public_key_base64": "MCowBQYDK2VwAyEAIVLTxJfBP4wp85IR/Rh7YU5Gnl/KhPIJAduDlrq+8zs="
+    "public_key_base64": "MCowBQYDK2VwAyEA+7sM9Vc67VEBMPHVXqXmRfjO4yS5hPCIkAeNFRiA2B0="
   }
 }

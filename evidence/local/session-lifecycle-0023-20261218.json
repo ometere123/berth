@@ -1,0 +1,120 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "LOCAL_SESSION_LIFECYCLE_TESTS",
+  "base_revision": "843203f3c1b4d4b62fdbd2fca30333be940041c6",
+  "tested_tree": "local worktree with pending session-lifecycle implementation and tests",
+  "observed_at": "2026-12-18T16:21:50Z",
+  "environment": "Local Node.js Worker bundle with disposable SQLite D1, all repository migrations, and Chromium against the production-built Next.js application",
+  "provider_calls": 0,
+  "tests": {
+    "apps/control-plane/tests/auth_session.test.mjs": {
+      "command": "node --experimental-strip-types --test apps/control-plane/tests/profile_math.test.mjs apps/control-plane/tests/workspace_crypto.test.mjs apps/control-plane/tests/execution_outcome.test.mjs apps/control-plane/tests/runner_result.test.mjs apps/control-plane/tests/workload_manifest.test.mjs apps/control-plane/tests/lease_renewal.test.mjs apps/control-plane/tests/auth_session.test.mjs",
+      "passed": 4,
+      "failed": 0,
+      "covered": [
+        "CSRF and exact-origin guarded refresh",
+        "eight-hour idle and 24-hour absolute session bounds",
+        "registered token family revocation on logout",
+        "workspace and role preservation during refresh",
+        "membership revocation denial",
+        "expired legacy token denial and bounded legacy compatibility",
+        "legacy stateless session refresh and logout both create digest-only revocation markers"
+      ]
+    },
+    "tests/test_migrations.py": {
+      "command": "python -m unittest tests.test_migrations -v",
+      "passed": 12,
+      "failed": 0,
+      "migration": "0023_revocable_sessions.sql"
+    },
+    "apps/control-plane/typescript": {
+      "command": "npm run check --prefix apps/control-plane",
+      "passed": true
+    },
+    "apps/web/e2e/workspace.spec.ts": {
+      "command": "npx playwright test e2e/workspace.spec.ts --project=chromium --grep 'private console renews'",
+      "passed": 1,
+      "failed": 0,
+      "browser": "Chromium"
+    },
+    "scripts/test_local_workspace_isolation.py": {
+      "command": "python scripts/test_local_workspace_isolation.py",
+      "passed": true,
+      "provider_calls": 0,
+      "owner_grant_modified": false
+    },
+    "apps/control-plane/core-suite": {
+      "command": "node --experimental-strip-types --test apps/control-plane/tests/profile_math.test.mjs apps/control-plane/tests/workspace_crypto.test.mjs apps/control-plane/tests/execution_outcome.test.mjs apps/control-plane/tests/runner_result.test.mjs apps/control-plane/tests/workload_manifest.test.mjs apps/control-plane/tests/lease_renewal.test.mjs apps/control-plane/tests/auth_session.test.mjs",
+      "passed": 40,
+      "failed": 0
+    },
+    "apps/web/production-build": {
+      "command": "npm run build",
+      "passed": true,
+      "failed": false,
+      "routes": [
+        "/",
+        "/app",
+        "/app/[section]",
+        "/register",
+        "/recover",
+        "/invitation",
+        "/showcase",
+        "/sign-in"
+      ]
+    }
+  },
+  "production_status": "MIGRATION_0023_AND_WORKER_DEPLOYMENT_PENDING",
+  "limitations": [
+    "Disposable local database and browser fixtures do not establish hosted renewal or logout behavior.",
+    "The eight-hour idle and 24-hour absolute session limits require reauthentication after absolute expiry.",
+    "This evidence is local; the additive D1 migration and Worker deployment are still pending."
+  ],
+  "verification_results": {
+    "core_python": {
+      "command": "python -m unittest discover -s tests -v",
+      "passed": 102,
+      "failed": 0,
+      "repeat_after_transient_failure": true
+    },
+    "runner_python": {
+      "command": "python -m unittest discover -s apps/runner/tests -v",
+      "passed": 69,
+      "failed": 0
+    },
+    "demand_contract_lifecycle": {
+      "command": "python -m unittest tests.test_demand_contract_lifecycle -v",
+      "passed": 2,
+      "failed": 0
+    },
+    "migration_contracts": {
+      "command": "python -m unittest tests.test_migrations -v",
+      "passed": 12,
+      "failed": 0
+    },
+    "browser_e2e": {
+      "command": "npm run e2e --prefix apps/web",
+      "passed": 34,
+      "failed": 0,
+      "skipped": 2,
+      "browsers": [
+        "Chromium",
+        "Firefox"
+      ]
+    },
+    "local_vertical_e2e": {
+      "command": "python scripts/run_local_vertical_e2e.py",
+      "passed": 1,
+      "failed": 0,
+      "provider_requests": 0,
+      "receipt_integrity": true,
+      "receipt_authenticity": true
+    },
+    "provider_requests_during_this_verification": 0,
+    "new_production_schedules_created": 0
+  },
+  "verification_notes": [
+    "An initial concurrent test run reported one demand-contract conflict fixture as HTTP 422 instead of 409; the test passed in isolation and the complete 102-test core suite passed on a subsequent sequential rerun. Exact CI is still required.",
+    "The global Codex runtime contains an injected artifact_tool_v2 distribution that pip-audit cannot resolve from PyPI; the isolated lockfile resolver also reports a dependency conflict around the pinned OpenMinion/Pillow set. The prior exact CI passed its audit; the pending exact CI must establish the final result in a clean GitHub runner."
+  ]
+}

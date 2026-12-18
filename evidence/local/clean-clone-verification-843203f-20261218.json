@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "CLEAN_CLONE_KEYLESS_REPRODUCTION",
+  "source_revision": "843203f3c1b4d4b62fdbd2fca30333be940041c6",
+  "source_branch": "work",
+  "clone_source": "https://github.com/ometere123/berth.git",
+  "environment": {
+    "python": "3.12.14",
+    "node": "24.22.3",
+    "npm": "11.19.1",
+    "platform": "Linux x86_64"
+  },
+  "commands": [
+    "git clone --depth 1 --branch work <public repository> <clean directory>",
+    "python -m venv .venv",
+    "source .venv/bin/activate",
+    "bash apps/runner/install_runtime.sh",
+    "npm ci --prefix apps/control-plane",
+    "npm ci --prefix apps/web",
+    "python -m unittest discover -s tests -v",
+    "python -m unittest discover -s apps/runner/tests -v",
+    "npm run check --prefix apps/control-plane",
+    "npm run build --prefix apps/web",
+    "python -m berth verify-receipt evidence/live/openminion-scheduled-occurrence-5740470a-receipt.json --trust-store docs/BERTH_RECEIPT_TRUST.json",
+    "python -m berth verify-plan evidence/live/production-capacity-plan-rev3-20261218.json",
+    "python scripts/build_evidence_manifest.py --check"
+  ],
+  "installation": {
+    "openminion_version": "0.1.27",
+    "pip_check": "PASS_NO_BROKEN_REQUIREMENTS",
+    "control_plane_npm_ci": "PASS",
+    "web_npm_ci": "PASS",
+    "provider_calls": 0
+  },
+  "results": {
+    "core_python_tests": {"passed": 101, "failed": 0},
+    "runner_python_tests": {"passed": 69, "failed": 0},
+    "control_plane_typescript_check": "PASS",
+    "web_production_build": "PASS",
+    "production_receipt_cli": {"integrity": true, "authenticity": true},
+    "production_plan_cli": {
+      "independently_verified": true,
+      "provider_capacity": "UNKNOWN_NOT_RESERVED",
+      "provider_reservation_claimed": false,
+      "backend_plan_hash_recomputed": false
+    },
+    "evidence_manifest": {"verified_artifacts": 202, "result": "PASS"}
+  },
+  "limitations": [
+    "Offline clean-clone reproduction only; no new Cortensor request, schedule, or production write was made.",
+    "The sanitized plan export verifies disclosed constraints but cannot recompute the private backend canonical plan hash.",
+    "This reproduction does not establish hosted fault recovery or a separate tenant BYOK inference run."
+  ]
+}

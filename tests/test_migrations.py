@@ -20,7 +20,7 @@ class MigrationAndContractTests(unittest.TestCase):
 
     def test_all_control_plane_migrations_apply_in_order(self):
         tables = {row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        self.assertTrue({'workloads', 'workload_revisions', 'workload_profiles', 'verified_plans', 'schedules', 'schedule_queue_events', 'queue_dead_letters', 'demand_contracts', 'demand_contract_revisions', 'run_receipts', 'verification_attempts', 'verification_attempt_reconciliations', 'job_lease_renewals'} <= tables)
+        self.assertTrue({'workloads', 'workload_revisions', 'workload_profiles', 'verified_plans', 'schedules', 'schedule_queue_events', 'queue_dead_letters', 'demand_contracts', 'demand_contract_revisions', 'run_receipts', 'verification_attempts', 'verification_attempt_reconciliations', 'job_lease_renewals', 'auth_sessions'} <= tables)
         job_columns = {row[1] for row in self.db.execute('PRAGMA table_info(jobs)')}
         self.assertIn('lease_renewal_key', job_columns)
         columns = {row[1] for row in self.db.execute('PRAGMA table_info(workloads)')}
@@ -30,6 +30,22 @@ class MigrationAndContractTests(unittest.TestCase):
         indexes = {row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='index'")}
         self.assertIn('workload_revisions_workspace_idempotency', indexes)
         self.assertIn('schedules_workspace_idempotency', indexes)
+
+    def test_revocable_session_migration_bounds_lifetime_and_keeps_family_index(self):
+        columns = {row[1] for row in self.db.execute('PRAGMA table_info(auth_sessions)')}
+        self.assertTrue({'session_hash','family_id','workspace_id','membership_id','session_version',
+                         'issued_at_ms','expires_at_ms','absolute_expires_at_ms','revoked_at'} <= columns)
+        indexes = {row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='index'")}
+        self.assertIn('auth_sessions_family', indexes)
+        self.db.execute(
+            "INSERT INTO auth_sessions(session_hash,family_id,workspace_id,session_version,issued_at_ms,expires_at_ms,absolute_expires_at_ms,created_at) "
+            "VALUES('session-hash','family','owner',1,1000,2000,3000,'1970-01-01T00:00:01Z')"
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO auth_sessions(session_hash,family_id,workspace_id,session_version,issued_at_ms,expires_at_ms,absolute_expires_at_ms,created_at) "
+                "VALUES('invalid-session','family','owner',1,1000,4000,3000,'1970-01-01T00:00:01Z')"
+            )
 
     def test_profile_migration_preserves_ambiguous_historical_percentile(self):
         # A pre-0016 profile cannot be silently treated as a reservation.

@@ -1,7 +1,7 @@
 # Workspace authentication and tenant isolation
 
 BERTH retains the account-owner password, existing workspace access keys,
-signed eight-hour sessions, invitations, role changes, and membership
+signed sessions, invitations, role changes, and membership
 revocation. Self-service registration adds an independent workspace owner
 identity without granting platform-owner permissions.
 
@@ -49,9 +49,19 @@ unrecoverable workspace without a separately authorized account-level
 recovery process. BERTH has no hidden authentication bypass.
 
 All authenticated state-changing requests require exact `Origin` and
-`X-BERTH-CSRF`. Session cookies are Secure, HttpOnly, SameSite=Lax, and expire
-after eight hours. Session-version changes and membership revocation take
-effect on the next request.
+`X-BERTH-CSRF`. Current sessions have an eight-hour idle expiry and a
+24-hour absolute lifetime. `POST /api/v1/auth/refresh` requires the current
+valid signed session plus origin and CSRF checks; it does not revive an
+expired or revoked session. The console renews an active session before its
+idle expiry. Logout revokes all registered session tokens in that sign-in
+family server-side. Cookies are Secure, HttpOnly, SameSite=Lax, and never
+expose the session value to JavaScript. Legacy signed cookies issued before
+the session registry migration remain accepted only through their original
+expiry; refreshing or logging out writes a keyed-by-digest revocation marker,
+so the presented legacy token is denied on its next request. New logins and
+renewals use the registered, revocable format. Session-version changes,
+credential recovery, membership revocation, workspace disablement, and
+session-family logout take effect on the next request.
 
 ## BYOK execution and budgets
 
@@ -93,12 +103,14 @@ opt-in and subject to privacy suppression.
 
 ## Verification status
 
-Run `python scripts/test_local_workspace_isolation.py` to exercise the
-registration, CSRF, recovery, BYOK fixture, budget, tenant-isolation, and
-revocation paths against a disposable local Worker/D1 database. The provider
-fixture is synthetic, makes zero Cortensor requests, and cannot establish a
-live external tenant result. See
+Run `python scripts/test_local_workspace_isolation.py` and
+`node --experimental-strip-types --test apps/control-plane/tests/auth_session.test.mjs` to exercise
+registration, CSRF, recovery, BYOK fixture, budget, tenant isolation, session
+refresh, absolute expiry, and server-side logout revocation against disposable
+Worker/D1 fixtures. The provider fixture is synthetic, makes zero Cortensor
+requests, and cannot establish a live external tenant result. See
 `evidence/local/workspace-isolation-fixture-20261218.json` for the latest
-sanitized result. Applying the additive migration to production and verifying
-the deployed onboarding are separate release actions; local tests are not
-hosted-verification evidence.
+sanitized result and `evidence/local/session-lifecycle-0023-20261218.json`
+for the session lifecycle results. Migration `0023_revocable_sessions.sql`
+must be applied before deploying this code; local tests are not hosted
+verification evidence.

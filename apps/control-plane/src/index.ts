@@ -41,7 +41,22 @@ async function hmac(secret:string,value:string){const key=await crypto.subtle.im
 function safeEqual(a:string,b:string){const x=encoder.encode(a),y=encoder.encode(b);let diff=x.length^y.length;for(let i=0;i<Math.min(x.length,y.length);i++)diff|=x[i]^y[i];return diff===0}
 function b64(bytes:Uint8Array){return btoa(String.fromCharCode(...bytes)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_')}
 async function token(secret:string,payload:string){return `${b64(encoder.encode(payload))}.${b64(await hmac(secret,payload))}`}
-type Actor={workspaceId:string;principalId:string;role:'owner'|'operator'|'editor'|'viewer';legacyOwner:boolean;membershipId:string|null};
+const SESSION_IDLE_MS=8*60*60*1000,SESSION_ABSOLUTE_MS=24*60*60*1000;
+type Actor={workspaceId:string;principalId:string;role:'owner'|'operator'|'editor'|'viewer';legacyOwner:boolean;membershipId:string|null;sessionVersion?:number;sessionHash?:string;sessionFamilyId?:string;sessionIssuedAtMs?:number;sessionAbsoluteExpiresAtMs?:number;sessionExpiresAtMs?:number};
+type IssuedSession={signed:string;csrf:string;familyId:string;sessionHash:string;issuedAtMs:number;absoluteExpiresAtMs:number;expiresAtMs:number};
+async function issueSession(env:Env,actor:Actor,options:{now?:number;issuedAtMs?:number;absoluteExpiresAtMs?:number;familyId?:string;csrf?:string}={}):Promise<IssuedSession>{
+ const now=options.now??Date.now(),issuedAtMs=options.issuedAtMs??now,absoluteExpiresAtMs=options.absoluteExpiresAtMs??issuedAtMs+SESSION_ABSOLUTE_MS,expiresAtMs=Math.min(now+SESSION_IDLE_MS,absoluteExpiresAtMs);
+ if(!Number.isSafeInteger(issuedAtMs)||!Number.isSafeInteger(absoluteExpiresAtMs)||issuedAtMs>now+300000||absoluteExpiresAtMs<=now||absoluteExpiresAtMs>issuedAtMs+SESSION_ABSOLUTE_MS||expiresAtMs<=now)throw new Error('session lifetime is invalid');
+ const familyId=options.familyId??crypto.randomUUID(),jti=b64(crypto.getRandomValues(new Uint8Array(32))),version=actor.sessionVersion??1;
+ const payload=actor.legacyOwner?`owner:${jti}:${issuedAtMs}:${absoluteExpiresAtMs}:${expiresAtMs}`:`member:${actor.membershipId}:${actor.workspaceId}:${version}:${jti}:${issuedAtMs}:${absoluteExpiresAtMs}:${expiresAtMs}`;
+ const signed=await token(env.SESSION_SECRET,payload),sessionHash=await digest(`auth-session:v1:${jti}`),csrf=options.csrf??crypto.randomUUID()+crypto.randomUUID(),createdAt=new Date(now).toISOString(),statements=[] as D1PreparedStatement[];
+ await env.DB.prepare('DELETE FROM auth_sessions WHERE expires_at_ms<?').bind(now).run();
+ if(actor.sessionHash&&!actor.sessionFamilyId)statements.push(env.DB.prepare('INSERT OR REPLACE INTO auth_sessions(session_hash,family_id,workspace_id,membership_id,session_version,issued_at_ms,expires_at_ms,absolute_expires_at_ms,created_at,revoked_at) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(actor.sessionHash,`legacy:${actor.sessionHash}`,actor.workspaceId,actor.membershipId,version,actor.sessionIssuedAtMs??issuedAtMs,actor.sessionExpiresAtMs??expiresAtMs,actor.sessionAbsoluteExpiresAtMs??absoluteExpiresAtMs,createdAt,createdAt));
+ statements.push(env.DB.prepare('INSERT INTO auth_sessions(session_hash,family_id,workspace_id,membership_id,session_version,issued_at_ms,expires_at_ms,absolute_expires_at_ms,created_at) VALUES(?,?,?,?,?,?,?,?,?)').bind(sessionHash,familyId,actor.workspaceId,actor.membershipId,version,issuedAtMs,expiresAtMs,absoluteExpiresAtMs,createdAt));
+ await env.DB.batch(statements);
+ return{signed,csrf,familyId,sessionHash,issuedAtMs,absoluteExpiresAtMs,expiresAtMs};
+}
+function setSessionCookies(headers:Headers,session:IssuedSession){const maxAge=Math.max(1,Math.floor((session.expiresAtMs-Date.now())/1000));headers.append('set-cookie',`berth_session=${session.signed}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`);headers.append('set-cookie',`berth_csrf=${session.csrf}; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`)}
 async function validSession(req:Request,env:Env):Promise<Actor|null>{
  const raw=cookie(req,'berth_session');if(!raw)return null;const [p,s]=raw.split('.');if(!p||!s)return null;
  try{
@@ -49,13 +64,34 @@ async function validSession(req:Request,env:Env):Promise<Actor|null>{
   const payload=atob(encoded),expected=b64(await hmac(env.SESSION_SECRET,payload));let diff=s.length^expected.length;
   for(let i=0;i<Math.min(s.length,expected.length);i++)diff|=s.charCodeAt(i)^expected.charCodeAt(i);
   if(diff!==0)return null;
-  if(payload.startsWith('owner:')&&Number(payload.split(':')[1])>Date.now())return{workspaceId:'owner',principalId:'legacy-owner',role:'owner',legacyOwner:true,membershipId:null};
-  const parts=payload.split(':');if((parts.length!==4&&parts.length!==5)||parts[0]!=='member')return null;
-  const sessionVersion=parts.length===5?Number(parts[3]):1,expires=Number(parts.length===5?parts[4]:parts[3]);if(!Number.isInteger(sessionVersion)||sessionVersion<1||!Number.isFinite(expires)||expires<=Date.now())return null;
+  const now=Date.now(),parts=payload.split(':');
+  // Older signed cookies remain accepted only until their original expiry.
+  // New cookies use a registered jti, sliding idle expiry and a fixed absolute cap.
+  if(parts[0]==='owner'&&parts.length===2&&Number(parts[1])>now){const expires=Number(parts[1]),sessionHash=await digest(`auth-session-legacy:v1:${raw}`),revoked=await env.DB.prepare('SELECT revoked_at FROM auth_sessions WHERE session_hash=?').bind(sessionHash).first<{revoked_at:string|null}>();if(revoked?.revoked_at)return null;return{workspaceId:'owner',principalId:'legacy-owner',role:'owner',legacyOwner:true,membershipId:null,sessionVersion:1,sessionHash,sessionExpiresAtMs:expires,sessionIssuedAtMs:expires-SESSION_IDLE_MS,sessionAbsoluteExpiresAtMs:expires-SESSION_IDLE_MS+SESSION_ABSOLUTE_MS}}
+  if(parts[0]==='owner'&&parts.length===5){
+   const [,,issuedText,absoluteText,expiresText]=parts,issued=Number(issuedText),absolute=Number(absoluteText),expires=Number(expiresText);
+   if(!/^[A-Za-z0-9_-]{43}$/.test(parts[1])||!Number.isSafeInteger(issued)||!Number.isSafeInteger(absolute)||!Number.isSafeInteger(expires)||issued>now+300000||absolute>issued+SESSION_ABSOLUTE_MS||expires>absolute||expires<=now)return null;
+   const sessionHash=await digest(`auth-session:v1:${parts[1]}`),registered=await env.DB.prepare('SELECT family_id,workspace_id,membership_id,session_version,issued_at_ms,expires_at_ms,absolute_expires_at_ms FROM auth_sessions WHERE session_hash=? AND revoked_at IS NULL AND expires_at_ms>?').bind(sessionHash,now).first<any>();
+   if(!registered||registered.workspace_id!=='owner'||registered.membership_id!==null||registered.issued_at_ms!==issued||registered.expires_at_ms!==expires||registered.absolute_expires_at_ms!==absolute)return null;
+   return{workspaceId:'owner',principalId:'legacy-owner',role:'owner',legacyOwner:true,membershipId:null,sessionVersion:registered.session_version,sessionHash,sessionFamilyId:registered.family_id,sessionIssuedAtMs:issued,sessionAbsoluteExpiresAtMs:absolute,sessionExpiresAtMs:expires};
+  }
+  const oldMember=parts[0]==='member'&&(parts.length===4||parts.length===5);
+  const newMember=parts[0]==='member'&&parts.length===8;
+  if(!oldMember&&!newMember)return null;
+  const sessionVersion=parts.length===4?1:Number(parts[3]),expires=parts.length===4?Number(parts[3]):Number(parts[newMember?7:4]);if(!Number.isInteger(sessionVersion)||sessionVersion<1||!Number.isSafeInteger(expires)||expires<=now)return null;
+  let sessionHash:string|undefined,sessionFamilyId:string|undefined,issuedAtMs:number|undefined,absoluteExpiresAtMs:number|undefined;
+  if(newMember){
+   const jti=parts[4];issuedAtMs=Number(parts[5]);absoluteExpiresAtMs=Number(parts[6]);if(!/^[A-Za-z0-9_-]{43}$/.test(jti)||!Number.isSafeInteger(issuedAtMs)||!Number.isSafeInteger(absoluteExpiresAtMs)||issuedAtMs>now+300000||absoluteExpiresAtMs>issuedAtMs+SESSION_ABSOLUTE_MS||expires>absoluteExpiresAtMs)return null;
+   sessionHash=await digest(`auth-session:v1:${jti}`);const registered=await env.DB.prepare('SELECT family_id,workspace_id,membership_id,session_version,issued_at_ms,expires_at_ms,absolute_expires_at_ms FROM auth_sessions WHERE session_hash=? AND revoked_at IS NULL AND expires_at_ms>?').bind(sessionHash,now).first<any>();
+   if(!registered||registered.workspace_id!==parts[2]||registered.membership_id!==parts[1]||registered.session_version!==sessionVersion||registered.issued_at_ms!==issuedAtMs||registered.expires_at_ms!==expires||registered.absolute_expires_at_ms!==absoluteExpiresAtMs)return null;
+   sessionFamilyId=registered.family_id;
+  }else{
+   sessionHash=await digest(`auth-session-legacy:v1:${raw}`);const revoked=await env.DB.prepare('SELECT revoked_at FROM auth_sessions WHERE session_hash=?').bind(sessionHash).first<{revoked_at:string|null}>();if(revoked?.revoked_at)return null;
+  }
   const member=await env.DB.prepare("SELECT m.workspace_id,m.principal_id,m.role,m.session_version FROM workspace_memberships m JOIN workspaces w ON w.id=m.workspace_id WHERE m.id=? AND m.workspace_id=? AND m.revoked_at IS NULL AND w.disabled_at IS NULL").bind(parts[1],parts[2]).first<{workspace_id:string;principal_id:string;role:Actor['role'];session_version:number}>();
   // The legacy owner workspace is protected by the account-owner login. A
   // membership credential must never opt a new developer into that grant.
-  return member&&member.workspace_id!=='owner'&&member.session_version===sessionVersion?{workspaceId:member.workspace_id,principalId:member.principal_id,role:member.role,legacyOwner:false,membershipId:parts[1]}:null;
+  return member&&member.workspace_id!=='owner'&&member.session_version===sessionVersion?{workspaceId:member.workspace_id,principalId:member.principal_id,role:member.role,legacyOwner:false,membershipId:parts[1],sessionVersion,sessionHash,sessionFamilyId,sessionIssuedAtMs:issuedAtMs??expires-SESSION_IDLE_MS,sessionAbsoluteExpiresAtMs:absoluteExpiresAtMs??expires-SESSION_IDLE_MS+SESSION_ABSOLUTE_MS,sessionExpiresAtMs:expires}:null;
  }catch{return null}
 }
 function internal(req:Request,env:Env){const got=req.headers.get('authorization')||'';return !!env.RUNNER_TOKEN&&got===`Bearer ${env.RUNNER_TOKEN}`}
@@ -295,7 +331,7 @@ const app = {
      if(!prior.response_ciphertext_b64||!prior.response_nonce_b64||!prior.response_salt_b64||!prior.response_expires_at||Date.parse(prior.response_expires_at)<=Date.now())return json({error:'registration disclosure expired or was confirmed; credentials are never reissued'},409);
      const current=await env.DB.prepare("SELECT m.role,m.session_version,m.credential_confirmed_at,w.disabled_at,w.owner_key_confirmed_at FROM workspace_memberships m JOIN workspaces w ON w.id=m.workspace_id WHERE m.id=? AND m.workspace_id=? AND m.revoked_at IS NULL").bind(prior.membership_id,prior.workspace_id).first<any>();if(!current||current.role!=='owner'||current.session_version!==prior.session_version||current.disabled_at||current.owner_key_confirmed_at||current.credential_confirmed_at)return json({error:'registration disclosure is no longer current'},409);
      let data:any;try{const scope=`registration:${prior.workspace_id}:${prior.membership_id}:${idemHash}`;data=JSON.parse(await decryptOneTimeResponse(env.SESSION_SECRET,scope,{ciphertext_b64:prior.response_ciphertext_b64,nonce_b64:prior.response_nonce_b64,salt_b64:prior.response_salt_b64}))}catch{return json({error:'registration disclosure is unavailable'},503)}
-     const expires=Date.now()+8*60*60*1000,signed=await token(env.SESSION_SECRET,`member:${prior.membership_id}:${prior.workspace_id}:${prior.session_version}:${expires}`),csrf=crypto.randomUUID()+crypto.randomUUID();data.csrf=csrf;const headers=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store','vary':'Origin'});headers.append('set-cookie',`berth_session=${signed}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`);headers.append('set-cookie',`berth_csrf=${csrf}; Secure; SameSite=Lax; Path=/; Max-Age=28800`);return new Response(JSON.stringify({data,meta:{schema_version:'1.0',idempotent_replay:true}}),{status:200,headers});
+     const session=await issueSession(env,{workspaceId:prior.workspace_id,principalId:'self-service-owner',role:'owner',legacyOwner:false,membershipId:prior.membership_id,sessionVersion:prior.session_version}),headers=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store','vary':'Origin'});data.csrf=session.csrf;setSessionCookies(headers,session);return new Response(JSON.stringify({data,meta:{schema_version:'1.0',idempotent_replay:true}}),{status:200,headers});
     }
     try{await env.DB.prepare('INSERT INTO workspace_registration_rate_events(id,ip_hash,created_at) VALUES(?,?,?)').bind(crypto.randomUUID(),ipHash,new Date().toISOString()).run()}
     catch{const [recent,global]=await Promise.all([env.DB.prepare("SELECT COUNT(*) AS n FROM workspace_registration_rate_events WHERE ip_hash=? AND julianday(created_at)>julianday('now','-1 hour')").bind(ipHash).first<{n:number}>(),env.DB.prepare("SELECT COUNT(*) AS n FROM workspace_registration_rate_events WHERE julianday(created_at)>julianday('now','-1 hour')").first<{n:number}>()]);return Number(recent?.n||0)>=10||Number(global?.n||0)>=100?json({error:'workspace registration rate limit reached; try again later'},429):json({error:'registration is temporarily unavailable'},503)}
@@ -312,8 +348,8 @@ const app = {
      env.DB.prepare("INSERT INTO workspace_membership_recovery_codes(id,workspace_id,membership_id,code_hmac,created_at) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),workspaceId,memberId,recoveryHmac,now),
      env.DB.prepare("INSERT INTO workspace_identity_audit(id,workspace_id,membership_id,event_type,created_at) VALUES(?,?,?,'REGISTERED',?)").bind(crypto.randomUUID(),workspaceId,memberId,now)
     ])}catch{return json({error:'workspace registration conflicted or exceeded the per-source rate limit; use a new idempotency key'},409)}
-    const expires=Date.now()+8*60*60*1000,signed=await token(env.SESSION_SECRET,`member:${memberId}:${workspaceId}:1:${expires}`),csrf=crypto.randomUUID()+crypto.randomUUID(),headers=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store','vary':'Origin'});headers.append('set-cookie',`berth_session=${signed}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`);headers.append('set-cookie',`berth_csrf=${csrf}; Secure; SameSite=Lax; Path=/; Max-Age=28800`);
-    registrationData.csrf=csrf;
+    const session=await issueSession(env,{workspaceId:workspaceId,principalId,role:'owner',legacyOwner:false,membershipId:memberId,sessionVersion:1}),headers=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store','vary':'Origin'});setSessionCookies(headers,session);
+    registrationData.csrf=session.csrf;
     return new Response(JSON.stringify({data:registrationData,meta:{schema_version:'1.0'}}),{status:201,headers});
    }catch{return json({error:'registration is temporarily unavailable'},503)}
   }
@@ -329,7 +365,7 @@ const app = {
      if(!replay.response_ciphertext_b64||!replay.response_nonce_b64||!replay.response_salt_b64||!replay.response_expires_at||Date.parse(replay.response_expires_at)<=Date.now())return json({error:'recovery result has expired; replacement secrets are never disclosed again'},409);
      const current=await env.DB.prepare("SELECT m.role,m.session_version FROM workspace_memberships m JOIN workspaces w ON w.id=m.workspace_id WHERE m.id=? AND m.workspace_id=? AND m.revoked_at IS NULL AND w.disabled_at IS NULL").bind(replay.membership_id,replay.workspace_id).first<{role:string;session_version:number}>();if(!current||current.role!=='owner'||current.session_version!==replay.session_version)return json({error:'recovery result is no longer current'},409);
      let data:any;try{const scope=`recovery:${replay.workspace_id}:${replay.membership_id}:${idemHash}`;data=JSON.parse(await decryptOneTimeResponse(env.SESSION_SECRET,scope,{ciphertext_b64:replay.response_ciphertext_b64,nonce_b64:replay.response_nonce_b64,salt_b64:replay.response_salt_b64}))}catch{return json({error:'recovery result is unavailable'},503)}
-     const expires=Date.now()+8*60*60*1000,signed=await token(env.SESSION_SECRET,`member:${replay.membership_id}:${replay.workspace_id}:${current.session_version}:${expires}`),csrf=crypto.randomUUID()+crypto.randomUUID();data.csrf=csrf;const headers=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store'});headers.append('set-cookie',`berth_session=${signed}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`);headers.append('set-cookie',`berth_csrf=${csrf}; Secure; SameSite=Lax; Path=/; Max-Age=28800`);return new Response(JSON.stringify({data,meta:{schema_version:'1.0',idempotent_replay:true}}),{status:200,headers});
+     const session=await issueSession(env,{workspaceId:replay.workspace_id,principalId:'self-service-owner',role:'owner',legacyOwner:false,membershipId:replay.membership_id,sessionVersion:current.session_version}),headers=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store'});data.csrf=session.csrf;setSessionCookies(headers,session);return new Response(JSON.stringify({data,meta:{schema_version:'1.0',idempotent_replay:true}}),{status:200,headers});
     }
     try{await env.DB.prepare('INSERT INTO workspace_recovery_rate_events(id,ip_hash,created_at) VALUES(?,?,?)').bind(crypto.randomUUID(),ipHash,new Date().toISOString()).run()}
     catch{const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM workspace_recovery_rate_events WHERE ip_hash=? AND julianday(created_at)>julianday('now','-1 hour')").bind(ipHash).first<{n:number}>();return Number(recent?.n||0)>=10?json({error:'credential recovery rate limit reached; try again later'},429):json({error:'credential recovery is temporarily unavailable'},503)}
@@ -356,9 +392,9 @@ const app = {
      env.DB.prepare("INSERT INTO workspace_recovery_idempotency(id,ip_hash,idempotency_hash,workspace_id,membership_id,session_version,response_ciphertext_b64,response_nonce_b64,response_salt_b64,response_expires_at,created_at) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM workspace_memberships WHERE id=? AND workspace_id=? AND session_version=? AND credential_sha256=?) AND EXISTS(SELECT 1 FROM workspace_membership_recovery_codes WHERE membership_id=? AND consumed_by=?)").bind(crypto.randomUUID(),ipHash,idemHash,workspaceId,recoveryRow.membership_id,nextVersion,encryptedReplay.ciphertext_b64,encryptedReplay.nonce_b64,encryptedReplay.salt_b64,replayExpiresAt,now,recoveryRow.membership_id,workspaceId,nextVersion,credentialHash,recoveryRow.membership_id,consumedBy)
     ]);
     if(results[0].meta.changes!==1||results[1].meta.changes!==1||results[8].meta.changes!==1||results[10].meta.changes!==1)return json({error:'recovery code was already used or changed; no replacement secret was disclosed'},409);
-    const expires=Date.now()+8*60*60*1000,signed=await token(env.SESSION_SECRET,`member:${recoveryRow.membership_id}:${workspaceId}:${nextVersion}:${expires}`),csrf=crypto.randomUUID()+crypto.randomUUID(),headers=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store'});headers.append('set-cookie',`berth_session=${signed}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`);headers.append('set-cookie',`berth_csrf=${csrf}; Secure; SameSite=Lax; Path=/; Max-Age=28800`);
+    const session=await issueSession(env,{workspaceId,principalId:recoveryRow.principal_id,role:'owner',legacyOwner:false,membershipId:recoveryRow.membership_id,sessionVersion:nextVersion}),headers=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store'});setSessionCookies(headers,session);
     const budget=await workspaceBudget(env,workspaceId);
-    recoveryData.csrf=csrf;
+    recoveryData.csrf=session.csrf;
     return new Response(JSON.stringify({data:recoveryData,meta:{schema_version:'1.0'}}),{status:200,headers});
    }catch{return json({error:'credential recovery is temporarily unavailable'},503)}
   }
@@ -376,8 +412,7 @@ const app = {
     const ok=legacyOk||!!member;
     await env.DB.prepare("INSERT INTO auth_attempts(id,ip_hash,succeeded,created_at) VALUES(?,?,?,datetime('now'))").bind(crypto.randomUUID(),ipHash,ok?1:0).run();
     if(!ok)return json({error:'invalid credentials'},401);
-    const exp=Date.now()+8*60*60*1000,signed=await token(env.SESSION_SECRET,legacyOk?`owner:${exp}`:`member:${member!.id}:${member!.workspace_id}:${member!.session_version}:${exp}`),csrf=crypto.randomUUID()+crypto.randomUUID();
-    const headers=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store'});headers.append('set-cookie',`berth_session=${signed}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`);headers.append('set-cookie',`berth_csrf=${csrf}; Secure; SameSite=Lax; Path=/; Max-Age=28800`);return new Response(JSON.stringify({data:{role:legacyOk?'owner':member!.role,workspace_id:legacyOk?'owner':member!.workspace_id,membership_id:legacyOk?null:member!.id,csrf},meta:{schema_version:'1.0'}}),{status:200,headers})
+    const actor:Actor=legacyOk?{workspaceId:'owner',principalId:'legacy-owner',role:'owner',legacyOwner:true,membershipId:null,sessionVersion:1}:{workspaceId:member!.workspace_id,principalId:member!.principal_id,role:member!.role,legacyOwner:false,membershipId:member!.id,sessionVersion:member!.session_version};const session=await issueSession(env,actor),headers=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store'});setSessionCookies(headers,session);return new Response(JSON.stringify({data:{role:actor.role,workspace_id:actor.workspaceId,membership_id:actor.membershipId,csrf:session.csrf},meta:{schema_version:'1.0'}}),{status:200,headers})
    }catch{return json({error:'invalid request'},400)}
   }
   if(path==='/api/v1/auth/invitations/accept'&&req.method==='POST'){
@@ -397,7 +432,13 @@ const app = {
     return json({data:{accepted:true,workspace_id:invite.workspace_id,member_id:invite.membership_id,role:invite.role}},201)
    }catch{return json({error:'invitation could not be accepted'},400)}
   }
-   if(path==='/api/v1/auth/logout'&&req.method==='POST'){if(!originAllowed(req,env)||!cookie(req,'berth_csrf')||req.headers.get('x-berth-csrf')!==cookie(req,'berth_csrf'))return json({error:'origin or CSRF validation failed'},403);const h=new Headers({'content-type':'application/json'});h.append('set-cookie','berth_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0');h.append('set-cookie','berth_csrf=; Secure; SameSite=Lax; Path=/; Max-Age=0');return new Response(JSON.stringify({data:{logged_out:true}}),{headers:h})};
+   if(path==='/api/v1/auth/logout'&&req.method==='POST'){
+    if(!originAllowed(req,env)||!cookie(req,'berth_csrf')||req.headers.get('x-berth-csrf')!==cookie(req,'berth_csrf'))return json({error:'origin or CSRF validation failed'},403);
+    const current=await validSession(req,env),now=new Date().toISOString();
+    if(current?.sessionFamilyId)await env.DB.prepare('UPDATE auth_sessions SET revoked_at=? WHERE family_id=? AND workspace_id=? AND revoked_at IS NULL').bind(now,current.sessionFamilyId,current.workspaceId).run();
+    else if(current?.sessionHash)await env.DB.prepare('INSERT OR REPLACE INTO auth_sessions(session_hash,family_id,workspace_id,membership_id,session_version,issued_at_ms,expires_at_ms,absolute_expires_at_ms,created_at,revoked_at) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(current.sessionHash,`legacy:${current.sessionHash}`,current.workspaceId,current.membershipId,current.sessionVersion??1,current.sessionIssuedAtMs??Date.now()-SESSION_IDLE_MS,current.sessionExpiresAtMs??Date.now()+SESSION_IDLE_MS,current.sessionAbsoluteExpiresAtMs??Date.now()+SESSION_ABSOLUTE_MS,now,now).run();
+    const h=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store'});h.append('set-cookie','berth_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0');h.append('set-cookie','berth_csrf=; Secure; SameSite=Lax; Path=/; Max-Age=0');return new Response(JSON.stringify({data:{logged_out:true,server_session_revoked:!!current?.sessionHash}}),{headers:h})
+   };
   if(path.startsWith('/internal/')){
    if(!internal(req,env))return json({error:'unauthorized'},401);
    try{
@@ -504,7 +545,12 @@ const app = {
   const actor=await validSession(req,env);if(!actor)return json({error:'authentication required'},401);
   const workspace=actor.workspaceId;
   if(req.method!=='GET'&&req.method!=='HEAD'){if(!originAllowed(req,env))return json({error:'origin denied'},403);const csrfCookie=cookie(req,'berth_csrf');if(!csrfCookie||req.headers.get('x-berth-csrf')!==csrfCookie)return json({error:'CSRF validation failed'},403)}
-  if(path==='/api/v1/session'&&req.method==='GET')return json({data:{role:actor.role,workspace_id:workspace,fallback_enabled:false,csrf:cookie(req,'berth_csrf')||null},meta:{schema_version:'1.0'}});
+  if(path==='/api/v1/auth/refresh'&&req.method==='POST'){
+   const absolute=actor.sessionAbsoluteExpiresAtMs??Date.now()+SESSION_IDLE_MS;if(absolute<=Date.now())return json({error:'session reached its absolute lifetime; sign in again'},401);
+   const session=await issueSession(env,actor,{issuedAtMs:actor.sessionIssuedAtMs??Date.now(),absoluteExpiresAtMs:absolute,familyId:actor.sessionFamilyId,csrf:cookie(req,'berth_csrf')!}),headers=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store'});setSessionCookies(headers,session);
+   return new Response(JSON.stringify({data:{role:actor.role,workspace_id:workspace,expires_at:new Date(session.expiresAtMs).toISOString(),absolute_expires_at:new Date(session.absoluteExpiresAtMs).toISOString(),csrf:session.csrf},meta:{schema_version:'1.0'}}),{status:200,headers})
+  }
+  if(path==='/api/v1/session'&&req.method==='GET')return json({data:{role:actor.role,workspace_id:workspace,fallback_enabled:false,csrf:cookie(req,'berth_csrf')||null,expires_at:new Date(actor.sessionExpiresAtMs??Date.now()+SESSION_IDLE_MS).toISOString(),absolute_expires_at:new Date(actor.sessionAbsoluteExpiresAtMs??Date.now()+SESSION_ABSOLUTE_MS).toISOString()},meta:{schema_version:'1.0'}});
   if(path==='/api/v1/auth/credential/confirm'&&req.method==='POST'){
    if(actor.legacyOwner||actor.role!=='owner'||!actor.membershipId)return json({error:'workspace owner membership required'},403);
    let b:any;try{b=await readJson(req)}catch{return json({error:'credential confirmation is invalid'},400)}if(b?.confirmed!==true)return json({error:'confirm that the one-time access key is stored securely'},422);
@@ -534,14 +580,14 @@ const app = {
     env.DB.prepare("INSERT INTO workspace_identity_audit(id,workspace_id,membership_id,event_type,created_at) SELECT ?,?,?, 'KEY_ROTATED',? WHERE EXISTS(SELECT 1 FROM workspace_memberships WHERE id=? AND workspace_id=? AND session_version=? AND credential_sha256=?)").bind(crypto.randomUUID(),workspace,actor.membershipId,now,actor.membershipId,workspace,nextVersion,credentialHash)
    ]);
    if(results[0].meta.changes!==1)return json({error:'credential rotation conflicted; retry with a new request'},409);
-   const expires=Date.now()+8*60*60*1000,signed=await token(env.SESSION_SECRET,`member:${actor.membershipId}:${workspace}:${nextVersion}:${expires}`),csrf=crypto.randomUUID()+crypto.randomUUID(),headers=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store'});headers.append('set-cookie',`berth_session=${signed}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`);headers.append('set-cookie',`berth_csrf=${csrf}; Secure; SameSite=Lax; Path=/; Max-Age=28800`);
-   return new Response(JSON.stringify({data:{workspace_id:workspace,access_key:accessKey,access_key_disclosure:'ONCE',access_key_confirmed:false,recovery_code_status:'UNCHANGED',execution_enabled:false,csrf},meta:{schema_version:'1.0'}}),{status:200,headers});
+   const session=await issueSession(env,{...actor,sessionVersion:nextVersion}),headers=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store'});setSessionCookies(headers,session);
+   return new Response(JSON.stringify({data:{workspace_id:workspace,access_key:accessKey,access_key_disclosure:'ONCE',access_key_confirmed:false,recovery_code_status:'UNCHANGED',execution_enabled:false,csrf:session.csrf},meta:{schema_version:'1.0'}}),{status:200,headers});
   }
   if(path==='/api/v1/auth/switch-workspace'&&req.method==='POST'){
    if(!actor.legacyOwner)return json({error:'account owner permission required'},403);
    const b=await readJson(req);if(typeof b.workspace_id!=='string'||b.workspace_id==='owner')return json({error:'active owner-managed workspace is required'},422);
-   const member=await env.DB.prepare("SELECT m.id,m.workspace_id,m.role,m.session_version FROM workspace_memberships m JOIN workspaces w ON w.id=m.workspace_id WHERE m.workspace_id=? AND m.role='owner' AND m.revoked_at IS NULL AND w.disabled_at IS NULL ORDER BY m.created_at LIMIT 1").bind(b.workspace_id).first<{id:string;workspace_id:string;role:Actor['role'];session_version:number}>();if(!member)return json({error:'workspace unavailable'},404);
-   const exp=Date.now()+8*60*60*1000,signed=await token(env.SESSION_SECRET,`member:${member.id}:${member.workspace_id}:${member.session_version}:${exp}`),csrf=crypto.randomUUID()+crypto.randomUUID(),headers=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store'});headers.append('set-cookie',`berth_session=${signed}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`);headers.append('set-cookie',`berth_csrf=${csrf}; Secure; SameSite=Lax; Path=/; Max-Age=28800`);return new Response(JSON.stringify({data:{workspace_id:member.workspace_id,role:member.role,csrf}}),{status:200,headers});
+   const member=await env.DB.prepare("SELECT m.id,m.workspace_id,m.role,m.session_version,m.principal_id FROM workspace_memberships m JOIN workspaces w ON w.id=m.workspace_id WHERE m.workspace_id=? AND m.role='owner' AND m.revoked_at IS NULL AND w.disabled_at IS NULL ORDER BY m.created_at LIMIT 1").bind(b.workspace_id).first<{id:string;workspace_id:string;role:Actor['role'];session_version:number;principal_id:string}>();if(!member)return json({error:'workspace unavailable'},404);
+   const session=await issueSession(env,{workspaceId:member.workspace_id,principalId:member.principal_id,role:member.role,legacyOwner:false,membershipId:member.id,sessionVersion:member.session_version}),headers=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store'});setSessionCookies(headers,session);return new Response(JSON.stringify({data:{workspace_id:member.workspace_id,role:member.role,csrf:session.csrf}}),{status:200,headers});
   }
   if(path==='/api/v1/workspaces'&&req.method==='GET'){
    if(actor.legacyOwner){const rows=await env.DB.prepare('SELECT id,label,source,created_at,disabled_at FROM workspaces ORDER BY created_at DESC LIMIT 100').all();return json({data:rows.results});}
