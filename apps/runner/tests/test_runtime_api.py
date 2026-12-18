@@ -40,6 +40,17 @@ class RunnerApiTests(unittest.TestCase):
         })
         self.assertNotIn('api_key', result.text.lower())
 
+    def test_public_health_reports_only_a_valid_render_source_revision(self):
+        revision = 'a' * 40
+        with patch.dict(os.environ, {'RENDER_GIT_COMMIT': revision}):
+            valid = self.client.get('/healthz')
+        self.assertEqual(valid.status_code, 200)
+        self.assertEqual(valid.json()['source_revision'], revision)
+        with patch.dict(os.environ, {'RENDER_GIT_COMMIT': 'private-value-not-a-commit'}):
+            invalid = self.client.get('/healthz')
+        self.assertEqual(invalid.status_code, 200)
+        self.assertIsNone(invalid.json()['source_revision'])
+
     def test_execution_and_planning_require_runner_token(self):
         denied = self.client.post('/internal/plan', json={'horizon': 4, 'concurrency': 1, 'jobs': [], 'windows': []})
         self.assertEqual(denied.status_code, 401)

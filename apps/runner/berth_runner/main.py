@@ -64,10 +64,14 @@ class SimInput(BaseModel):
  backoff:int=Field(default=1,ge=0,le=100000)
  outage:list[list[int]]=Field(default_factory=list,max_length=100)
 @app.get('/healthz')
-def health():return {
+def health():
+ revision=os.environ.get('RENDER_GIT_COMMIT','')
+ if not re.fullmatch(r'[0-9a-f]{40}',revision):revision=None
+ return {
  'ok':True,
  'service':'berth-runner',
  'sdk':'0.1.27',
+ 'source_revision':revision,
  'execution_policy':{
   'provider_request_timeout_seconds':_PROVIDER_REQUEST_TIMEOUT_SECONDS,
   'sdk_completion_timeout_seconds':_PROVIDER_REQUEST_TIMEOUT_SECONDS,
