@@ -10,6 +10,14 @@ The completed job produced a revision-scoped measured profile with one successfu
 
 The signed receipt's outer run interval is 74.808 seconds because its start is recorded before the Worker sends the runner request. The provider-attempt interval is 56.730 seconds. The runner's elapsed measurement is 62.123 seconds. These are distinct scopes; the outer value includes Worker-to-runner setup and response handling.
 
+## Latest production attempt: provider success is not workload success
+
+A newer revision-3 run returned Cortensor HTTP 200 with 1,033 provider tokens, 61.742 seconds latency and `finish_reason=stop`. The registered tool executed, but BERTH rejected the output because the required `citation:berth:execution:v1` acceptance predicate failed. This shows why request-level success cannot be reported as accepted workload success. The response text was not retained; the failure is preserved in a sanitized receipt and observation.
+
+Offline replay of the exact submitted question found a BERTH source-selection defect: “reservation” wording did not select the execution reference. Commit `6e5164c` corrects the routing; the exact question and four predicates pass the fixture. GitHub Actions #49 passed on this commit, but Render still reports source `3ddcc2c`, so the fix is not hosted-verified. The earlier 690-token HTTP 200 followed by `ValueError` remains a separate unresolved historical failure because its response body was not retained. A pinned-SDK fixture exercises the same handling class without claiming to reproduce that lost response.
+
+The previously approved one-run schedule executed, but its older 512-token output limit truncated the response. Its 1,052 provider tokens were settled, the app failed, and the schedule disabled automatically. It is durable scheduled-failure evidence, not a successful scheduled workload.
+
 ## Actionable Cortensor observations
 
 Portal documentation identifies base gateway https://api.cortensor.app, OpenAI-compatible POST /v1/chat/completions, Anthropic-compatible POST /v1/messages and Bearer or x-api-key authentication. The OpenMinion SDK base URL is https://api.cortensor.app/v1; its adapter appends the route once. Portal documents text and SSE. Native function calling and multimodal inputs are not assumed.
@@ -57,7 +65,7 @@ A separate one-trace replay uses the signed successful run, profile and D1 ledge
 
 ## Reproduction
 
-Run the full exact-commit suite through GitHub Actions run [#44](https://github.com/ometere123/berth/actions/runs/50233148882). Verify the live receipt with:
+Run the full exact-commit suite through GitHub Actions run [#49](https://github.com/ometere123/berth/actions/runs/50253491911) on commit `6e5164c6815748620dc4604dd4bead663cb892fe`. Verify the live receipt with:
 
     python -m berth verify-receipt evidence/live/openminion-run-4e3be0b2-receipt.json --trust-store docs/BERTH_RECEIPT_TRUST.json
 
