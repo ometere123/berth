@@ -1,6 +1,7 @@
 import json
 import pathlib
 import sqlite3
+import tempfile
 import unittest
 import jsonschema
 
@@ -70,6 +71,81 @@ class MigrationAndContractTests(unittest.TestCase):
         # idempotency key; an old generation cannot be replayed as the new one.
         self.db.execute(insert, ('owner','renew',8,'renewal-idempotency-key-0002','2026-12-18T12:16:00.000Z','2026-12-18T12:08:00Z'))
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM job_lease_renewals WHERE job_id='renew'").fetchone()[0], 2)
+
+    def test_pre_0022_backup_restore_preserves_unknown_hold_and_migrates_forward(self):
+        # Exercise a recoverable pre-migration snapshot using disposable data.
+        # This tests fixture restore and backward-compatible additive DDL; it is
+        # not evidence of a hosted Cloudflare restore or a production backup.
+        original = sqlite3.connect(':memory:')
+        restored = None
+        try:
+            for migration in sorted((ROOT / 'apps/control-plane/migrations').glob('*.sql')):
+                if migration.name.startswith('0022_'):
+                    break
+                original.executescript(migration.read_text(encoding='utf-8'))
+            original.execute("INSERT INTO verification_grant(id,request_cap,token_cap,source) VALUES('initial-2026-12-16',30,50000,'ISOLATED_BACKUP_FIXTURE')")
+            original.execute(
+                "INSERT INTO verification_grant_extensions(id,grant_id,request_delta,token_delta,authorization_ref,created_at) "
+                "VALUES('owner-extension-2026-12-16','initial-2026-12-16',0,50000,?,'2026-12-16')",
+                ('Owner-authorized cumulative free-plan verification ceiling raised from 50000 to 100000 tokens; request ceiling remains 30.',),
+            )
+            original.execute(
+                "INSERT INTO jobs(id,workspace_id,kind,state,idempotency_key,created_at,fencing_token) "
+                "VALUES('backup-job','owner','docs-assistance','UNKNOWN_OUTCOME','backup-key','2026-12-18',4)"
+            )
+            original.execute(
+                "INSERT INTO verification_attempts(id,workspace_id,model,state,reserved_tokens,actual_tokens,http_status,started_at,finished_at,job_id,workload_id,session_id) "
+                "VALUES('backup-attempt','owner','oss-20b','RESERVED',70628,NULL,NULL,'2026-12-18T12:00:00Z',NULL,'backup-job','docs-assistance','backup-session')"
+            )
+            original.execute("UPDATE verification_attempts SET state='UNKNOWN' WHERE id='backup-attempt'")
+            before = original.execute(
+                "SELECT g.request_cap+COALESCE(SUM(e.request_delta),0), "
+                "g.token_cap+COALESCE(SUM(e.token_delta),0), "
+                "a.state,a.reserved_tokens,a.actual_tokens,j.state,j.fencing_token "
+                "FROM verification_grant g LEFT JOIN verification_grant_extensions e ON e.grant_id=g.id "
+                "JOIN verification_attempts a ON a.workspace_id='owner' AND a.id='backup-attempt' "
+                "JOIN jobs j ON j.id=a.job_id WHERE g.id='initial-2026-12-16' GROUP BY g.id"
+            ).fetchone()
+            self.assertEqual(before, (30,100000,'UNKNOWN',70628,None,'UNKNOWN_OUTCOME',4))
+            original.commit()
+
+            with tempfile.TemporaryDirectory(prefix='berth-d1-backup-') as directory:
+                backup_path = pathlib.Path(directory) / 'pre-0022.sqlite'
+                backup = sqlite3.connect(backup_path)
+                original.backup(backup)
+                backup.close()
+
+                # A rollback of application code to the pre-0022 query shape
+                # remains compatible because the migration only adds fields.
+                original.executescript((ROOT / 'apps/control-plane/migrations/0022_fenced_lease_renewals.sql').read_text())
+                self.assertIn('lease_renewal_key', {r[1] for r in original.execute('PRAGMA table_info(jobs)')})
+                self.assertEqual(original.execute("SELECT state,reserved_tokens,actual_tokens FROM verification_attempts WHERE id='backup-attempt'").fetchone(), ('UNKNOWN',70628,None))
+                old_query = "UPDATE jobs SET state='FAILED',error_code='RECOVERED_FIXTURE' WHERE id=? AND state='UNKNOWN_OUTCOME' AND fencing_token=?"
+                self.assertEqual(original.execute(old_query, ('backup-job',4)).rowcount, 1)
+                original.commit()
+
+                snapshot = sqlite3.connect(backup_path)
+                restored = sqlite3.connect(':memory:')
+                snapshot.backup(restored)
+                snapshot.close()
+                self.assertNotIn('lease_renewal_key', {r[1] for r in restored.execute('PRAGMA table_info(jobs)')})
+                self.assertEqual(restored.execute("SELECT state,reserved_tokens,actual_tokens FROM verification_attempts WHERE id='backup-attempt'").fetchone(), ('UNKNOWN',70628,None))
+                self.assertEqual(restored.execute("SELECT state,fencing_token FROM jobs WHERE id='backup-job'").fetchone(), ('UNKNOWN_OUTCOME',4))
+                restored.executescript((ROOT / 'apps/control-plane/migrations/0022_fenced_lease_renewals.sql').read_text())
+                self.assertIn('lease_renewal_key', {r[1] for r in restored.execute('PRAGMA table_info(jobs)')})
+                after = restored.execute(
+                    "SELECT g.request_cap+COALESCE(SUM(e.request_delta),0), "
+                    "g.token_cap+COALESCE(SUM(e.token_delta),0), "
+                    "a.state,a.reserved_tokens,a.actual_tokens,j.state,j.fencing_token "
+                    "FROM verification_grant g LEFT JOIN verification_grant_extensions e ON e.grant_id=g.id "
+                    "JOIN verification_attempts a ON a.workspace_id='owner' AND a.id='backup-attempt' "
+                    "JOIN jobs j ON j.id=a.job_id WHERE g.id='initial-2026-12-16' GROUP BY g.id"
+                ).fetchone()
+                self.assertEqual(after, before)
+        finally:
+            original.close()
+            if restored is not None:
+                restored.close()
 
     def test_approval_requires_exact_hash_and_can_be_used_only_once(self):
         self.db.execute("INSERT INTO verified_plans(id,workspace_id,plan_hash,input_json,result_json,scope_json,state,created_at,expires_at) VALUES('plan','owner','hash','{}','{}','{}','VERIFIED','2026-12-16','2099-01-01')")

@@ -1,0 +1,100 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "HOSTED_DEPLOYMENT_AND_MIGRATION_VERIFICATION",
+  "captured_at": "2026-12-18T12:52:47Z",
+  "repository": "ometere123/berth",
+  "branch": "work",
+  "source_revision": "d64c91a548a17210b22f0ef7b69db414ec5f9e8e",
+  "github_actions": {
+    "run_number": 53,
+    "run_id": 50297130131,
+    "workflow": "BERTH verification",
+    "event": "push",
+    "exact_source_revision": "d64c91a548a17210b22f0ef7b69db414ec5f9e8e",
+    "conclusion": "success"
+  },
+  "deployments": {
+    "vercel": {
+      "project": "berth-console",
+      "deployment_id": "dpl_8jbtN6QdMzsoztfkG1ZhEGThQHjC",
+      "state": "READY",
+      "source_revision": "d64c91a548a17210b22f0ef7b69db414ec5f9e8e",
+      "production_url": "https://berth-console-eight.vercel.app",
+      "route_checks": {
+        "/": 200,
+        "/showcase": 200,
+        "/register": 200,
+        "/recover": 200,
+        "/api/berth/api/v1/session": 200,
+        "/api/berth/api/v1/health": 401
+      },
+      "interpretation": "The anonymous session response is expected; the protected health route returns authentication-required without a session. Both demonstrate the deployed frontend BFF reaching its Worker origin."
+    },
+    "cloudflare_worker": {
+      "name": "berth-control",
+      "deployment_id": "220a1d8b-682b-48e9-9ef5-310152d714cf",
+      "version_id": "50b4d5f0-a286-414e-bcb4-1102a3ea3b39",
+      "version_traffic_percent": 100,
+      "source_revision": "d64c91a548a17210b22f0ef7b69db414ec5f9e8e",
+      "compatibility_date": "2026-12-16",
+      "d1_binding": "berth-control",
+      "queue_producer": "berth-executions",
+      "queue_consumers": ["berth-executions", "berth-executions-dead-letter"],
+      "cron": "* * * * *",
+      "observability": "enabled; query-string redaction enabled",
+      "preserved_secret_binding_names": ["ADMIN_PASSWORD", "RECEIPT_PRIVATE_KEY", "RUNNER_TOKEN", "SESSION_SECRET"],
+      "secret_values_read_or_returned": false
+    },
+    "render_runner": {
+      "service_id": "srv-dcgv95mk1f9s738nm4h0",
+      "deploy_id": "dep-dciilvcs728c738a33b0",
+      "status": "live",
+      "plan": "free",
+      "health_url": "https://berth-runner.onrender.com/healthz",
+      "health_status": 200,
+      "health_source_revision": "d64c91a548a17210b22f0ef7b69db414ec5f9e8e"
+    }
+  },
+  "d1_migration": {
+    "database": "berth-control",
+    "database_id": "f8db61c6-8eb3-4de9-805b-7a133db358c2",
+    "migration": "apps/control-plane/migrations/0022_fenced_lease_renewals.sql",
+    "preflight_at": "2026-12-18T12:47:21.521Z",
+    "preflight": "No active jobs or enabled schedules; five historical unknown jobs; no lease renewal column existed.",
+    "migration_api_result": "Cloudflare D1 query API success; all three additive statements returned success.",
+    "applied_before_schema_verification_at": "2026-12-18T12:48:45.473Z",
+    "postflight": {
+      "jobs_has_lease_renewal_key": true,
+      "renewal_history_table_exists": true,
+      "renewal_history_index_exists": true,
+      "nonterminal_jobs": 0,
+      "unknown_outcome_jobs": 5,
+      "enabled_schedules": 0,
+      "due_enabled_schedules": 0,
+      "reserved_attempts": 0
+    }
+  },
+  "owner_grant": {
+    "pre_migration_observed_at": "2026-12-18T12:48:20.517Z",
+    "post_migration_observed_at": "2026-12-18T12:48:45.872Z",
+    "request_cap": 30,
+    "token_cap": 100000,
+    "attempts": 14,
+    "conservatively_accounted_tokens": 76374,
+    "unresolved_token_holds": 70628,
+    "unresolved_holds_released": false,
+    "no_inference_or_schedule_created": true
+  },
+  "direct_worker_origin_check": {
+    "url": "https://berth-control.delealufejoel.workers.dev/healthz",
+    "status": 403,
+    "body": "error code: 1010",
+    "cause": "undetermined",
+    "same_origin_bff_check": "session route returned 200 with null anonymous session; protected health returned 401 as expected"
+  },
+  "limitations": [
+    "The new lease-renewal path is source-matched, migrated, deployed, and locally regression-tested. No new production inference or scheduled occurrence was created to exercise its heartbeat after deployment.",
+    "The prior successful one-use scheduled OpenMinion run remains valid evidence for the existing flow, but it predates this additive lease heartbeat release.",
+    "Five historical unknown provider outcomes and their holds remain unchanged. Current provider rolling quota remains UNKNOWN."
+  ]
+}

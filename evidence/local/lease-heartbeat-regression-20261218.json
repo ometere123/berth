@@ -1,11 +1,11 @@
 {
   "schema": "berth.lease-renewal-verification.v1",
   "evidence_class": "LOCAL_REGRESSION_TESTS",
-  "captured_at": "2026-12-18T12:38:45Z",
-  "base_commit": "b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6",
+  "captured_at": "2026-12-18T13:04:43Z",
+  "base_commit": "d64c91a548a17210b22f0ef7b69db414ec5f9e8e",
   "working_tree_changes": true,
   "migration": "apps/control-plane/migrations/0022_fenced_lease_renewals.sql",
-  "production_migration_applied": false,
+  "production_migration_applied": true,
   "production_deployment_performed": false,
   "inference_requests": 0,
   "checks": [
@@ -33,9 +33,9 @@
     {
       "command": "python -m unittest tests.test_migrations -v",
       "result": "PASS",
-      "passed": 10,
+      "passed": 11,
       "failed": 0,
-      "scope": "SQLite migration order, idempotent renewal history, schedule claims, and stale fencing"
+      "scope": "SQLite migration order, idempotent renewal history, schedule claims, stale fencing, and disposable pre-0022 backup/restore with unknown-hold preservation and forward migration"
     },
     {
       "command": "npm run check --prefix apps/control-plane",
@@ -49,8 +49,9 @@
     {
       "command": "python -m unittest discover -s tests -v",
       "result": "PASS",
-      "passed": 100,
-      "failed": 0
+      "passed": 101,
+      "failed": 0,
+      "scope": "Complete BERTH core suite including isolated migration backup/restore fixture regression"
     },
     {
       "command": "BERTH_SKIP_BUILD=1 python scripts/run_local_vertical_e2e.py",
@@ -58,7 +59,7 @@
       "passed": 1,
       "failed": 0,
       "provider_calls": 0,
-      "scope": "Browser → Next BFF → local Worker/D1 → fixture runner → signed receipt; synthetic plan/approval hash chain verified"
+      "scope": "Browser \u2192 Next BFF \u2192 local Worker/D1 \u2192 fixture runner \u2192 signed receipt; synthetic plan/approval hash chain verified"
     },
     {
       "command": "python scripts/test_local_workspace_isolation.py",
@@ -72,7 +73,10 @@
       "passed": 24,
       "skipped": 2,
       "failed": 0,
-      "browsers": ["Chromium", "Firefox"]
+      "browsers": [
+        "Chromium",
+        "Firefox"
+      ]
     },
     {
       "command": "npm audit --audit-level=high --prefix apps/control-plane && npm audit --audit-level=high --prefix apps/web",
@@ -80,5 +84,6 @@
       "known_vulnerabilities": 0
     }
   ],
-  "accounting_note": "No live provider call or D1 write was performed for these tests. Production unknown-attempt reservations remain untouched."
+  "accounting_note": "No live provider call or D1 write was performed for these tests. Production unknown-attempt reservations remain untouched.",
+  "production_migration_evidence": "evidence/hosted/lease-renewal-deployment-d64c91a-20261218.json"
 }

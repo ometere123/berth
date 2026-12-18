@@ -1,0 +1,38 @@
+{
+  "schema": "berth.migration-backup-restore-fixture.v1",
+  "evidence_class": "LOCAL_SQLITE_FIXTURE",
+  "captured_at": "2026-12-18T13:04:43Z",
+  "base_commit": "d64c91a548a17210b22f0ef7b69db414ec5f9e8e",
+  "working_tree_changes": true,
+  "test": "tests.test_migrations.MigrationAndContractTests.test_pre_0022_backup_restore_preserves_unknown_hold_and_migrates_forward",
+  "command": "python -m unittest tests.test_migrations -v",
+  "result": "PASS",
+  "test_suite_passed": 11,
+  "preserved_fixture_state": {
+    "owner_grant": {
+      "requests": 30,
+      "tokens": 100000
+    },
+    "attempt": {
+      "state": "UNKNOWN",
+      "reserved_tokens": 70628,
+      "actual_tokens": null
+    },
+    "job": {
+      "state": "UNKNOWN_OUTCOME",
+      "fencing_token": 4
+    }
+  },
+  "checks": [
+    "Created a disposable pre-0022 SQLite fixture with an unresolved attempt reservation and the authorized cumulative owner grant extension.",
+    "Backed up the fixture, restored it into a separate SQLite connection, and verified the unknown attempt hold, null actual usage, job state, and fencing token were preserved.",
+    "Applied additive migration 0022 to the restored fixture and verified the lease renewal schema appeared without altering existing grant or attempt state.",
+    "Applied migration 0022 to the source fixture and verified a pre-0022-shaped conditional job update still executes."
+  ],
+  "limitations": [
+    "This is an author-run local SQLite fixture test, not an independently operated restore.",
+    "It does not verify Cloudflare D1 point-in-time restore, backup retention, production rollback, or recovery of a hosted production database.",
+    "No production data, D1 write, provider request, or schedule was changed by this test."
+  ],
+  "related_hosted_migration": "evidence/hosted/lease-renewal-deployment-d64c91a-20261218.json"
+}

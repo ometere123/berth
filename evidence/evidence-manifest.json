@@ -597,6 +597,11 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/lease-renewal-deployment-d64c91a-20261218.json",
+      "sha256": "14b273988f6ab9c0e6a4a1316dc273f5ef14733d53ea03e4a8f78acfb085c025",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/openminion-live-timeout-unknown-20261217.json",
       "sha256": "fb8c04fbcdfe64092edca3b02272208ba8c073cc41e851203f7b2e7edd504ae0",
       "evidence_class": "HOSTED_OBSERVATION"
@@ -873,7 +878,7 @@
     },
     {
       "path": "evidence/local/lease-heartbeat-regression-20261218.json",
-      "sha256": "bfb88b3147c008a144ab4142fa2e53fe12e4ea99566bfc64ae2a943e5df4365d",
+      "sha256": "dda2974775e8e9c1e9a6464d7f96aed3311505d23908684552e15db01e95c825",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
@@ -904,6 +909,11 @@
     {
       "path": "evidence/local/portal-attempt-reconciliation-20261216.json",
       "sha256": "9091239d161434e8f4d5bdde65130cc9c126d419dabee219b596e358356b3f83",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/pre-0022-backup-restore-20261218.json",
+      "sha256": "e024a84e5341f878704de34a29582954339d0d21679204c1d7e1dbb7215fef7d",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
