@@ -907,6 +907,11 @@
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
+      "path": "evidence/local/openai-fallback-hard-deny-20261218.json",
+      "sha256": "a278fe7b8f1629772cfb7740dd5c83269a5a0eca6a7e5c4c8eb4403c870b0579",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
       "path": "evidence/local/openminion-completion-contract-20261218.json",
       "sha256": "ee8475bdaad14df4b8467c5ac9761816a93855d4488d20e550e5e8044a57e9db",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"

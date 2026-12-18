@@ -339,6 +339,37 @@ class TransportGuardTests(unittest.TestCase):
             call(**kwargs)
         self.assertEqual(FakeClient.events, [])
 
+    def test_paid_openai_fallback_stays_disabled_when_an_openai_key_is_present(self):
+        """The SDK's OpenAI adapter name is only a Cortensor wire adapter."""
+        import tempfile
+        import yaml
+
+        provider_urls = []
+        def paid_fallback_must_not_run(**kwargs):
+            provider_urls.append(kwargs['url'])
+            raise LLMCtlError('PROVIDER_ERROR', 'fixture provider failure', {'status_code': 503})
+
+        os.environ['OPENAI_API_KEY'] = 'fixture-paid-key-must-not-be-used'
+        call, kwargs = self.guarded(original=paid_fallback_must_not_run)
+        with self.assertRaises(LLMCtlError):
+            call(**kwargs)
+
+        self.assertEqual(provider_urls, ['https://api.cortensor.app/v1/chat/completions'])
+        reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
+        settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
+        self.assertEqual(len(reservations), 1)
+        self.assertEqual([body['state'] for body in settlements], ['FAILED'])
+        self.assertEqual(settlements[0]['http_status'], 503)
+
+        with tempfile.TemporaryDirectory() as root:
+            home = Path(root) / 'home'
+            agent._install_llmctl_policy(home, 'oss-20b')
+            config = yaml.safe_load((home / 'llmctl.yaml').read_text())
+        self.assertEqual(config['providers']['openai']['api_key_env'], 'CORTENSOR_API_KEY')
+        self.assertNotIn('fallbacks', config['llmctl'])
+        self.assertNotIn('OPENAI_API_KEY', json.dumps(config))
+        self.assertFalse(any('fixture-paid-key-must-not-be-used' in json.dumps(body) for _, body in FakeClient.events))
+
     def test_cancellation_and_transport_timeout_are_unknown_and_remain_reserved(self):
         call, kwargs = self.guarded(original=lambda **kw: (_ for _ in ()).throw(KeyboardInterrupt()))
         with self.assertRaises(KeyboardInterrupt): call(**kwargs)

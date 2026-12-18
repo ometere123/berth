@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "captured_at": "2026-12-18T14:45:19Z",
+  "evidence_type": "local deterministic paid-provider fallback policy fixture",
+  "acceptance_criterion": "M3.12",
+  "source_parent": "fb9522755a48679c249527ee5e1ad4751011b76c",
+  "test_command": "python -m unittest discover -s apps/runner/tests -p test_transport_guard.py -v",
+  "test_result": {
+    "passed": 31,
+    "failed": 0,
+    "duration_seconds": 18.451,
+    "includes_new_paid_fallback_fixture": true
+  },
+  "fixtures": [
+    "TransportGuardTests.test_paid_openai_fallback_stays_disabled_when_an_openai_key_is_present",
+    "TransportGuardTests.test_generated_llmctl_config_bounds_retries_and_keeps_credentials_external",
+    "TransportGuardTests.test_unsupported_model_and_endpoint_fail_closed_before_reservation",
+    "TransportGuardTests.test_provider_response_metadata_is_settled_per_request",
+    "TransportGuardTests.test_openminion_does_not_retry_unknown_provider_outcome",
+    "RunnerApiTests.test_public_health_contains_no_provider_credentials"
+  ],
+  "verified_behavior": {
+    "paid_openai_fallback": "disabled even when a fixture OPENAI_API_KEY is present",
+    "provider_adapter_route": "https://api.cortensor.app/v1/chat/completions only",
+    "credential_environment": "CORTENSOR_API_KEY",
+    "fallback_list_in_sdk_config": false,
+    "unsupported_models_denied_before_reservation": true,
+    "unsafe_unknown_outcome_retry": false,
+    "response_model_identity_recorded": true,
+    "output_token_cap": 768,
+    "per_workload_provider_call_cap": 1
+  },
+  "provenance_note": "The SDK uses an OpenAI-compatible adapter implementation for Cortensor's documented chat-completions route; this is not evidence of paid OpenAI inference. No provider request was made by these fixtures.",
+  "limitations": [
+    "No paid OpenAI key or live OpenAI service was used.",
+    "This verifies BERTH's hard-deny policy with deterministic fixtures, not a provider-side billing event."
+  ]
+}
