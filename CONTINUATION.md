@@ -1,0 +1,203 @@
+# BERTH continuation handover
+
+Updated: 2026-12-18 17:04 UTC. Repository: `ometere123/berth`. Working branch: `work`.
+
+## Exact revision and checkpoint status
+
+- Last verified implementation/deployment revision at session start: `a9437e1d5383313050190f59e50825929dbdf99c` (`Add revocable bounded session lifecycle`).
+- Local branch was based on the current default-branch commit and was two commits ahead of fetched `origin/work` (`origin/work` was `527515a2e95ccf254afbc5afff688ee4cb7f8ce3`; `origin/HEAD` was `843203f3c1b4d4b62fdbd2fca30333be940041c6`). Preserve history and fast-forward `work`; do not reset or force-push.
+- The privacy regression, evidence, matrix, and release-document changes described below are being checkpointed now. After push, replace this paragraph with the exact resulting implementation commit and exact continuation-note commit; `git rev-parse HEAD` identifies the current tip.
+- Product verdict: **incomplete**. Preserve the original 9 milestones and 88 acceptance criteria. Current matrix: **41 PASS, 30 IN_PROGRESS, 16 NOT_RUN, 1 BLOCKED**.
+
+## Current objective
+
+Urgently preserve resumable, pushed work while continuing final release and submission verification. Do not send another Cortensor request for a recording or routine proof. No production job or enabled owner schedule is active now. Existing completed live proof is historical and remains the sole successful scheduled OpenMinion run documented below.
+
+## Completed and newly checkpointed work
+
+- Existing production path: Vercel BFF → Cloudflare Worker/D1/Queue → Render FastAPI → OpenMinion 0.1.27 → Cortensor `oss-20b`; typed output, registered tool call, four acceptance predicates, settled accounting, signed receipt, measured provisional profile, exact verified plan and one-use schedule are preserved.
+- Additive D1 migration `0023_revocable_sessions.sql` is applied and directly verified. Do not claim a D1 migration-history table; none exists.
+- Hosted owner login/session/CSRF refresh/logout worked through normal endpoints. The two D1 session rows are revoked; no active owner session remains.
+- Local privacy canary regression: 5 control-plane export/session tests, 17 runner API tests, and 3 public evidence-bundle tests passed. Canaries were synthetic, absent from exported/logged outputs, and no provider request was sent. Evidence: `evidence/local/privacy-redaction-canary-20261218.json`. M1.11 was updated to PASS only for those tested paths, with limits stated.
+- Vercel project is Git-linked to `work` (the configured production branch). An ignored-build command now skips a `work` push only if the diff from Vercel's previous successful source has no changes in `apps/web`; frontend changes still build and other branches continue normal builds. Current checkpoint contains no frontend source changes. Verify on the next push that Vercel records an ignored build and that no deployment was created.
+
+## In-progress files / current checkpoint contents
+
+- `ACCEPTANCE_MATRIX.csv`, `STATUS.md`, `RELEASE.md`, `docs/implementation-evidence.md`, `docs/security-and-privacy.md`, `docs/SUBMISSION.md` — refreshed acceptance/evidence record.
+- `apps/control-plane/tests/auth_session.test.mjs` — added export redaction canaries.
+- `apps/runner/tests/test_runtime_api.py` — asserts private canaries do not appear in error logs or responses.
+- `evidence/local/privacy-redaction-canary-20261218.json` — no raw canary values.
+- Previously pending production evidence: `evidence/hosted/session-lifecycle-0023-20261218.json`; `evidence/hosted/d1-migration-0023-worker-deployment-20261218.json`.
+- Rebuild/check `evidence/evidence-manifest.json` before commit. Preserve all existing work and the user’s other changes.
+
+## Exact next implementation step
+
+After this checkpoint is pushed, confirm its exact GitHub Actions run and verify Vercel ignored the non-frontend change. Then continue with `M3.02` / `M3.10`: inspect `apps/control-plane/src/index.ts` queue/cron dispatch and existing queue tests; add deterministic duplicate-delivery and cold-start/restart recovery regression coverage; run those tests and update only the relevant evidence-backed matrix rows. Do not trigger a production schedule or fresh inference just to test these state transitions. Continue with the remaining criteria in the matrix immediately afterward.
+
+## Verification already executed
+
+- `node --experimental-strip-types --test apps/control-plane/tests/auth_session.test.mjs` — 5 passed, 0 failed.
+- `PYTHONPATH=apps/runner python -m unittest discover -s apps/runner/tests -p test_runtime_api.py -v` — 17 passed, 0 failed.
+- `python -m unittest discover -s tests -p test_public_evidence_bundle.py -v` — 3 passed, 0 failed.
+- Latest completed full CI before this checkpoint: GitHub Actions [run #65](https://github.com/ometere123/berth/actions/runs/50337453217), ID `50337453217`, success on exact commit `a9437e1d5383313050190f59e50825929dbdf99c`. It passed 102 core Python tests, 69 runner tests, 2 demand-contract tests, 40 Worker/D1 tests, dependency audits, TypeScript/Wrangler checks, web build, vertical/workspace checks and 34 browser tests (2 configured skips).
+- New targeted privacy tests are local until the next exact-commit CI completes. Never describe CI as passing for the new checkpoint until that workflow completes successfully.
+
+## Production deployments and database
+
+- Vercel: project `berth-console`; app `https://berth-console-eight.vercel.app`; showcase `https://berth-console-eight.vercel.app/showcase`. Latest production deployment `dpl_Fze4LtbwuQbxqhYtC4HAfKNqQY1L`, READY, branch `work`, exact source `a9437e1d5383313050190f59e50825929dbdf99c`.
+- Cloudflare Worker `berth-control`: code version `00119408-9591-422e-be7a-e93e68f6f6d0` from `a9437e1`. Owner-authorized secret-only release `5d28817f-b27c-4506-a710-9c984391cd82`, version `8af7aa2f-9ff1-4005-94cc-9b23cfb8b8de`, serving 100%.
+- D1: migration 0023 applied additively, schema verified; existing D1, Queue, DLQ and one-minute `* * * * *` Cron remain. No active owner schedule. No job is currently running; five historical jobs remain `UNKNOWN_OUTCOME`.
+- Render: service deployment `dep-dciilvcs728c738a33b0`, runner source `d64c91a`.
+- Do not deploy just to checkpoint docs or tests. Deploy the frontend only for a genuine frontend change/hosted verification, and the Worker/runner only for relevant production code changes after tests.
+
+## Cortensor authorization and ledger
+
+- Authorized cumulative owner grant: max 30 attempts and 100,000 conservative accounted tokens, free-plan only; eligible model `oss-20b`, `qwen` only when useful/eligible. Gemma4 conditional on documented team coordination. Paid OpenAI disabled.
+- Last read-only production D1 ledger: 14 cumulative attempts, 5,746 provider-confirmed tokens, 70,628 tokens held for unresolved attempts; 76,374 conservatively accounted. Nominal internal grant headroom: 16 attempts / 23,626 tokens.
+- Five owner jobs remain `UNKNOWN_OUTCOME`. Preserve all holds. Current provider rolling quota is `UNKNOWN`; the Free Plan/Portal snapshot is historical owner-reported evidence, not a live telemetry feed. Do not apportion aggregate Portal usage to specific requests.
+- The prior inference grant remains valid, but no fresh inference is needed for this checkpoint or for the next deterministic queue/recovery tests. Never retry unknown attempts blindly.
+
+## Authentication and secret binding names (values intentionally omitted)
+
+- Worker owner binding: `ADMIN_PASSWORD`.
+- Vercel encrypted development-only recovery escrow: `BERTH_OWNER_RECOVERY_PASSWORD` (not consumed by application code).
+- Runner/provider binding names include `RUNNER_TOKEN`, `CORTENSOR_API_KEY`, `CORTENSOR_BASE_URL`, and `CORTENSOR_MODEL`; `OPENAI_API_KEY` exists but paid fallback remains disabled. Never print, export, commit, or put values in evidence.
+- Normal production owner login, refresh, session lookup and logout were verified. Earlier malformed login probes must not be interpreted as proof the former password was invalid. Do not rotate or reset credentials again without a specific reason.
+
+## Live execution, profile, plan, schedule, and receipt evidence
+
+- Historical live job `5740470a-687d-41fd-9d9e-42e2119f45e8`, one-use schedule `b366f8f1-265e-4a1b-89b0-4077fafdf49c`.
+- OpenMinion 0.1.27 on Cortensor `oss-20b`; registered read-only tool `lookup_berth_reference`; typed output passed four workload acceptance predicates.
+- One provider attempt settled at 1,070 tokens; latency 184.781 seconds; end-to-end 188.338 seconds.
+- Signed receipt `5e60df3e-85ff-462f-b18c-5c2e1a4c91ca` independently verifies. The one-use schedule is disabled after completion.
+- Provisional profile `c3814908-0636-488a-bbbc-d82ea3080550`: 3 complete observations (2 accepted, 1 failed). Do not describe it as a high-confidence estimate.
+- Live artifacts: `evidence/live/openminion-run-af26ef07-observation.json`, `evidence/live/openminion-run-af26ef07-receipt.json`, plus evidence linked from `STATUS.md` and `docs/SUBMISSION.md`.
+
+## Demo / submission
+
+- Existing actual MP4: `evidence/hosted/berth-hackathon5-demo-20261218.mp4` (2:18.640), with `.vtt` captions and thumbnail/provenance. It is historical footage of public app/saved live evidence plus clearly labeled synthetic examples, not a fresh private run. No new inference was needed to record it.
+- `README.md`, `docs/QUICKSTART.md`, `docs/ARCHITECTURE.md`, `docs/JUDGE_GUIDE.md`, `docs/BUILDING_BLOCKS_TESTED.md`, `docs/WHAT_WE_LEARNED.md`, `docs/BENCHMARKS.md`, `docs/LIMITATIONS.md`, `docs/REPRODUCIBILITY.md`, `docs/SECURITY.md`, `docs/DEMO_SCRIPT.md`, and `docs/SUBMISSION.md` are present; verify current links and consistency.
+- Official Hackathon #5 submission destination/PR is unverified; no submission is claimed. `M8.07` remains NOT_RUN. Do not publish or claim an official submission without the actual authorized destination and successful confirmation.
+
+## Resume commands
+
+```sh
+git fetch origin work
+git status --short --branch
+git rev-parse HEAD origin/work
+python scripts/build_evidence_manifest.py --check
+python scripts/check_release_links.py
+node --experimental-strip-types --test apps/control-plane/tests/auth_session.test.mjs
+PYTHONPATH=apps/runner python -m unittest discover -s apps/runner/tests -p test_runtime_api.py -v
+python -m unittest discover -s tests -p test_public_evidence_bundle.py -v
+```
+
+Before each push, inspect `git diff --check`, run relevant tests, commit coherent work, push `work` without force, verify the remote SHA, then wait for GitHub Actions on that exact SHA. For frontend changes, run the frontend build and browser checks before production verification.
+
+## Known failure modes and actions not to repeat
+
+- A direct HTTP 200 from Cortensor is not a successful OpenMinion workload. Application output, predicates, settlement, durable job state, profile, plan, schedule and signed receipt must all be checked independently.
+- Five old owner jobs and their 70,628 unresolved tokens are not to be retried, released or reclassified without request-specific authoritative evidence.
+- Provider aggregate token/request counters cannot settle individual unknown attempts.
+- Never use a public auth/debug bypass, inherited owner key, paid fallback, or a new grant.
+- Do not classify all current provider quota as available; current rolling quota is `UNKNOWN`.
+- Do not mark `M3.02`, `M3.10`, `M5.01`, `M6.02`, `M8.07` or any other row PASS based only on source inspection or tests unrelated to its evidence requirement.
+- D1 has no `d1_migrations` ledger; do not claim that it does. Migration evidence is direct schema verification.
+- No enabled owner schedule exists; do not create a recurring one or call one-use historical schedule “active.”
+- Avoid Vercel production builds on documentation/test-only commits. The supported ignore step skips `work` only when `apps/web` is unchanged relative to the last successful deployment. Check the actual deployment list after push.
+- Do not use skip-CI markers, reset the repository, force-push, remove existing evidence, or expose secret values.
+
+## Full 88-criterion state
+
+The complete matrix below is generated from `ACCEPTANCE_MATRIX.csv` at handover time. Evidence references remain in that CSV.
+
+| ID | Requirement | Status | External/conditional |
+|---|---|---:|---|
+| M0.01 | Dedicated repository, architecture, threat model and baseline | **IN_PROGRESS** | no |
+| M0.02 | Pinned OpenMinion and compatible Python, native dependency lock | **PASS** | no |
+| M0.03 | Actual SDK agent with typed tools and capabilities; verified API | **PASS** | no |
+| M0.04 | Cortensor Portal discovery and base URL/auth mapping | **PASS** | Portal key/access |
+| M0.05 | Real authorized model-backed reference pack through SDK | **PASS** | authorized model credentials |
+| M0.06 | Gemma4 model testing | **BLOCKED** | Gemma4 team authorization/capacity |
+| M0.07 | Developer workflow runnable keyless from clean clone | **PASS** | no |
+| M1.01 | Versioned manifests, plans, receipts, capacity schemas | **IN_PROGRESS** | no |
+| M1.02 | Three real-purpose workload adapters with acceptance predicates | **PASS** | no |
+| M1.03 | Natural language to validated workload via SDK | **NOT_RUN** | no |
+| M1.04 | SDK tools/skills and genuine task/delegation/session/memory use where supported | **IN_PROGRESS** | no |
+| M1.05 | Typed permissions/grants and revoke path | **IN_PROGRESS** | no |
+| M1.06 | Model capability gating and configured vs actual identity | **IN_PROGRESS** | no |
+| M1.07 | Per-run and per-attempt stage timing, attribution and safe identifiers | **PASS** | no |
+| M1.08 | Token/usage capture, null and reason for unobservable counts | **PASS** | no |
+| M1.09 | Latency quantiles, success/quality, sample size and uncertainty | **PASS** | no |
+| M1.10 | Profile segmentation and staleness/invalidation | **IN_PROGRESS** | no |
+| M1.11 | Privacy redaction for telemetry/exports | **PASS** | no |
+| M1.12 | Real Portal usage/limit discovery where API grants it | **PASS** | Portal capability/access |
+| M2.01 | Forecast recurring demand with explicit horizon and source distinctions | **PASS** | no |
+| M2.02 | Calendar and rolling windows, UTC timezone/DST handling | **NOT_RUN** | no |
+| M2.03 | CP-SAT planner for requests, tokens, concurrency and budget | **PASS** | no |
+| M2.04 | Eligibility/hard-vs-flex deadlines, priority, availability and quality | **IN_PROGRESS** | no |
+| M2.05 | Independent deterministic verifier of every hard constraint | **PASS** | no |
+| M2.06 | Unknown capacity and UNKNOWN solver result never treated feasible/infeasible | **PASS** | no |
+| M2.07 | Counterfactual minimum-change proof/bounds | **NOT_RUN** | no |
+| M2.08 | Stable plan input hashes, revision invalidation and receipts | **IN_PROGRESS** | no |
+| M2.09 | Seeded event simulation for bursts, outage, degradation/retries | **IN_PROGRESS** | no |
+| M2.10 | Baseline vs scenario comparisons, backlog and missed deadlines | **PASS** | no |
+| M3.01 | Durable D1 source of truth and constraints | **PASS** | no |
+| M3.02 | Queue dispatch and bounded Cron recovery for actual due jobs | **IN_PROGRESS** | no |
+| M3.03 | Atomic claims, lease expiry, heartbeat and monotonically increasing fence | **IN_PROGRESS** | no |
+| M3.04 | Unknown remote outcomes held/reconciled, never blind retry | **IN_PROGRESS** | no |
+| M3.05 | Idempotent occurrence, attempt, callback and event identifiers | **IN_PROGRESS** | no |
+| M3.06 | Enforce usage reservations under concurrent jobs | **IN_PROGRESS** | no |
+| M3.07 | Quota and spend hard stops with bounded per-call worst case | **IN_PROGRESS** | no |
+| M3.08 | Retries with jitter/backoff for known retryable errors only | **IN_PROGRESS** | no |
+| M3.09 | Pause/revoke/cancel and reconcile actual remote state | **IN_PROGRESS** | no |
+| M3.10 | Cold start/restart safe runner dispatch | **NOT_RUN** | no |
+| M3.11 | Real recurrence from approved grant to live useful output | **PASS** | host deployment and model access |
+| M3.12 | OpenAI fallback policy with hard default zero-cost | **PASS** | no |
+| M3.13 | Actual paid OpenAI comparison/fallback | **NOT_RUN** | owner authorizes affordable cap and key |
+| M4.01 | Capacity contract creation with expiry, consent, revision | **PASS** | no |
+| M4.02 | Cross-runtime canonical hashes and Ed25519 signatures | **PASS** | no |
+| M4.03 | Evidence manifest links and provenance by mode | **PASS** | no |
+| M4.04 | Contract import dedupe and supersession | **PASS** | no |
+| M4.05 | Opt-in aggregation with minimum workspace count/suppression | **PASS** | no |
+| M4.06 | Operator views observed vs declared vs estimated vs simulated | **NOT_RUN** | no |
+| M4.07 | Explain minimum change and no actual capacity reservation | **NOT_RUN** | no |
+| M4.08 | User consent withdrawal/data retention/export | **PASS** | no |
+| M5.01 | Secure authentication and workspace RBAC | **IN_PROGRESS** | no |
+| M5.02 | Professional responsive design system and full nav | **PASS** | no |
+| M5.03 | Overview and provider connections screens | **PASS** | no |
+| M5.04 | Workload studio and approval summary | **IN_PROGRESS** | no |
+| M5.05 | Profiling lab with real observations/coverage | **IN_PROGRESS** | no |
+| M5.06 | Capacity plan, constraints, detailed reasons and alternatives | **IN_PROGRESS** | no |
+| M5.07 | Scenario explorer with interactive controls | **PASS** | no |
+| M5.08 | Job/schedule operations and event timeline | **IN_PROGRESS** | no |
+| M5.09 | Evidence ledger, receipt inspection and verify/download | **PASS** | no |
+| M5.10 | Capacity contract exchange and operator aggregate | **IN_PROGRESS** | no |
+| M5.11 | Settings, alerts, health and effective budget details | **NOT_RUN** | no |
+| M5.12 | Public no-key read-only judge showcase with interactive fixture mode | **PASS** | no |
+| M5.13 | Keyboard, focus, contrast, form/accessibility feedback | **PASS** | no |
+| M5.14 | Loading, empty, offline/error, stale, skeleton and unknown states | **IN_PROGRESS** | no |
+| M6.01 | One frontend and dedicated Cloudflare control plane free-tier config | **IN_PROGRESS** | no |
+| M6.02 | Hosted Worker/D1/Queue/Cron deployment and migration | **IN_PROGRESS** | no |
+| M6.03 | Native Python FastAPI Render deployment with SDK and OR-Tools | **PASS** | no |
+| M6.04 | Public frontend URL connects to production API | **PASS** | authorized frontend deployment |
+| M6.05 | No owner Docker, no paid resources, no artificial wake-ups | **NOT_RUN** | no |
+| M6.06 | Secrets separated by runtime/deployment, HMAC and nonce | **NOT_RUN** | no |
+| M6.07 | Resource bounds and operational runbooks | **NOT_RUN** | no |
+| M6.08 | Migration/rollback and backups verified | **IN_PROGRESS** | no |
+| M7.01 | Unit/property/contract/integration and static-analysis suites | **IN_PROGRESS** | no |
+| M7.02 | Browser E2E Chromium and Firefox desktop/mobile | **PASS** | no |
+| M7.03 | Negative security tests and dependency/license review | **IN_PROGRESS** | no |
+| M7.04 | Actual Cortensor provider profile and evidence | **PASS** | Portal access |
+| M7.05 | Second eligible model comparison | **NOT_RUN** | second model authorized/available |
+| M7.06 | Real/fake separation across storage and reports | **PASS** | no |
+| M7.07 | Independent single-command plan/receipt verification | **PASS** | no |
+| M7.08 | Hosted fault/recovery test with no unsolicited public stress testing | **NOT_RUN** | authorized staging service |
+| M8.01 | README and CLI setup with exact SDK workflow | **PASS** | no |
+| M8.02 | Building Blocks Tested and What We Learned | **PASS** | no |
+| M8.03 | Original bug report/fix if applicable | **NOT_RUN** | authorized, confirmed original issue and team scope |
+| M8.04 | Evidence manifest/checksums, CI exact source and actual links | **PASS** | no |
+| M8.05 | Video 1–5 min, honest real and synthetic sections | **PASS** | recording/upload permissions |
+| M8.06 | Final public source and submission materials | **IN_PROGRESS** | authorized public repo access |
+| M8.07 | Hackathon submission PR | **NOT_RUN** | submission authorization |
+| M8.08 | Final status full matrix, actual commits, blockers, no overclaim | **NOT_RUN** | no |

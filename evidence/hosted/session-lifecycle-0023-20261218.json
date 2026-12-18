@@ -1,0 +1,70 @@
+{
+  "schema": "berth.hosted-session-lifecycle.v1",
+  "observed_at_utc": "2026-12-18T16:46:11Z",
+  "source_commit": "a9437e1d5383313050190f59e50825929dbdf99c",
+  "frontend": {
+    "origin": "https://berth-console-eight.vercel.app",
+    "deployment_id": "dpl_Fze4LtbwuQbxqhYtC4HAfKNqQY1L",
+    "ready": true
+  },
+  "worker": {
+    "name": "berth-control",
+    "code_version": "00119408-9591-422e-be7a-e93e68f6f6d0",
+    "latest_secret_only_deployment_id": "5d28817f-b27c-4506-a710-9c984391cd82",
+    "latest_secret_only_version_id": "8af7aa2f-9ff1-4005-94cc-9b23cfb8b8de",
+    "secret_change_trigger": "secret",
+    "secret_values_disclosed": false
+  },
+  "session_migration": {
+    "migration": "apps/control-plane/migrations/0023_revocable_sessions.sql",
+    "production_table_present": true,
+    "production_session_registry_rows_before_test": 0,
+    "added_migration_history_table": false,
+    "production_migration_history_table_available": false
+  },
+  "authenticated_owner_flow": {
+    "login_http_status": 200,
+    "initial_session_http_status": 200,
+    "refresh_http_status": 200,
+    "refreshed_session_http_status": 200,
+    "logout_http_status": 200,
+    "post_logout_session_http_status": 200,
+    "post_logout_session_data_is_null": true,
+    "cookie_value_or_csrf_disclosed": false,
+    "verification_timestamp_utc": "2026-12-18T16:43:23Z"
+  },
+  "post_test_session_registry": {
+    "rows": 2,
+    "revoked_rows": 2,
+    "active_rows": 0
+  },
+  "credential_rotation": {
+    "authorized_by_owner_in_prior_instruction": true,
+    "cloudflare_binding": "ADMIN_PASSWORD",
+    "persistent_recovery_store": "Vercel encrypted development-only environment variable BERTH_OWNER_RECOVERY_PASSWORD",
+    "application_code_reads_recovery_store": false,
+    "codex_task_runtime_secret_binding_changed": false,
+    "secret_value_in_repository_or_evidence": false,
+    "note": "The initial login probe retained a terminal line ending and one probe received empty input after its non-interactive stdin closed. Those rejected probes did not establish that the original credential was invalid. A replacement was nevertheless rotated under the owner's explicit rotation authorization; the exact stored replacement then passed the production login, refresh, and logout flow."
+  },
+  "owner_execution_state": {
+    "attempts": 14,
+    "provider_confirmed_tokens": 5746,
+    "unsettled_reserved_tokens": 70628,
+    "conservatively_accounted_tokens": 76374,
+    "grant_attempt_ceiling": 30,
+    "grant_token_ceiling": 100000,
+    "nominal_internal_remaining_attempts": 16,
+    "nominal_internal_remaining_tokens": 23626,
+    "unknown_provider_rolling_quota": true,
+    "enabled_owner_schedules": 0,
+    "new_inference_attempts": 0,
+    "owner_ledger_changed": false
+  },
+  "anonymous_session_check": {
+    "http_status": 200,
+    "data_is_null": true,
+    "cache_control": "no-store"
+  },
+  "classification": "HOSTED_PRODUCTION_AUTHENTICATION_AND_SESSION_LIFECYCLE; no provider inference, schedule, or grant change"
+}

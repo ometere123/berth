@@ -1,0 +1,53 @@
+{
+  "schema": "berth.hosted-d1-migration-deployment.v1",
+  "observed_at_utc": "2026-12-18T16:46:11Z",
+  "source_commit": "a9437e1d5383313050190f59e50825929dbdf99c",
+  "migration": {
+    "file": "apps/control-plane/migrations/0023_revocable_sessions.sql",
+    "change_type": "additive D1 session registry and indexes",
+    "preflight": "evidence/hosted/pre-migration-quiescence-0023-20261218.json",
+    "applied": true,
+    "table": "auth_sessions",
+    "indexes": ["auth_sessions_family", "auth_sessions_workspace"],
+    "historical_sessions_synthesized": false,
+    "production_migration_history_table_available": false,
+    "migration_history_record_created": false
+  },
+  "pre_and_post_migration_safety": {
+    "active_owner_jobs_at_preflight": 0,
+    "enabled_owner_schedules_at_preflight": 0,
+    "queued_or_leased_owner_jobs_at_preflight": 0,
+    "historical_unknown_outcomes_preserved": true,
+    "provider_reservations_released": false,
+    "inference_started": false
+  },
+  "worker_deployment": {
+    "name": "berth-control",
+    "code_source_commit": "a9437e1d5383313050190f59e50825929dbdf99c",
+    "code_version_id": "00119408-9591-422e-be7a-e93e68f6f6d0",
+    "code_deployment_id": "03d8e5e1-804e-4bfb-91c7-b691bf9f971a",
+    "secret_only_version_id": "8af7aa2f-9ff1-4005-94cc-9b23cfb8b8de",
+    "secret_only_deployment_id": "5d28817f-b27c-4506-a710-9c984391cd82",
+    "secret_only_version_serving_percent": 100,
+    "secret_values_read": false,
+    "d1_binding_preserved": true,
+    "queue_binding_preserved": true,
+    "dead_letter_binding_preserved": true,
+    "cron": "* * * * *",
+    "cron_changed": false
+  },
+  "post_deployment_read_only_state": {
+    "auth_sessions_rows_before_hosted_auth_test": 0,
+    "owner_attempts": 14,
+    "owner_provider_confirmed_tokens": 5746,
+    "owner_unsettled_reserved_tokens": 70628,
+    "owner_conservatively_accounted_tokens": 76374,
+    "owner_unknown_outcome_jobs": 5,
+    "owner_enabled_schedules": 0
+  },
+  "limitations": [
+    "Production D1 has no d1_migrations table; the applied schema was verified directly rather than recorded in a migration ledger.",
+    "No production queue redelivery, scheduled dispatch, or new provider inference was initiated for this migration."
+  ],
+  "classification": "HOSTED_PRODUCTION_MIGRATION_AND_WORKER_DEPLOYMENT"
+}

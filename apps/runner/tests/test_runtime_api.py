@@ -97,22 +97,31 @@ class RunnerApiTests(unittest.TestCase):
         })
         self.assertEqual(response.status_code, 422)
 
-    def test_execution_failure_exposes_only_safe_error_class(self):
+    def test_execution_failure_logs_and_response_exclude_private_canaries(self):
+        private_canaries = (
+            'CT_PROVIDER_KEY_CANARY_4e59d5f1',
+            'PRIVATE_JOB_PROMPT_CANARY_9c230d45',
+            'PRIVATE_MODEL_OUTPUT_CANARY_0bb1b0ed',
+        )
         body = {
             'job_id': 'job-fixture', 'workload_id': 'workload-fixture',
             'adapter_id': 'docs-assistance', 'question': 'Explain the safe retry boundary',
             'model': 'oss-20b', 'workload_intent': 'Summarize bounded retry policy',
             'acceptance_criteria': ['State the retry rule'],
         }
-        with patch('berth_runner.main.run_workload', side_effect=RuntimeError('fixture secret must not escape')):
-            response = self.client.post('/internal/execute', headers={'Authorization': 'Bearer fixture-runner-token'}, json=body)
+        exception_text = 'internal failure ' + ' '.join(private_canaries)
+        with self.assertLogs('berth_runner.main', level='ERROR') as captured:
+            with patch('berth_runner.main.run_workload', side_effect=RuntimeError(exception_text)):
+                response = self.client.post('/internal/execute', headers={'Authorization': 'Bearer fixture-runner-token'}, json=body)
         self.assertEqual(response.status_code, 502)
         detail = response.json()['detail']
         self.assertEqual(detail['code'], 'UNEXPECTED_INTERNAL_EXCEPTION')
         self.assertEqual(detail['stage'], 'runner_entry')
         self.assertEqual(detail['diagnostics']['exception_type'], 'RuntimeError')
         self.assertGreater(detail['diagnostics']['exception_message_bytes'], 0)
-        self.assertNotIn('fixture secret', response.text)
+        for canary in private_canaries:
+            self.assertNotIn(canary, response.text)
+            self.assertNotIn(canary, '\n'.join(captured.output))
 
     def test_fenced_execution_starts_and_stops_lease_heartbeat(self):
         created = []

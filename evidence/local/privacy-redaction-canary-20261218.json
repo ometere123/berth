@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "evidence_class": "LOCAL_SYNTHETIC_REGRESSION_TESTS",
+  "recorded_at": "2026-12-18T17:00:21Z",
+  "source_checkpoint": "a9437e1d5383313050190f59e50825929dbdf99c plus checkpoint regression-test changes",
+  "provider_requests": 0,
+  "assertion": "Synthetic provider-key, invitation, session, prompt, and model-output canaries were absent from workspace export responses, runner failure responses, captured runner logs, and the public evidence bundle.",
+  "tests": [
+    {
+      "command": "node --experimental-strip-types --test apps/control-plane/tests/auth_session.test.mjs",
+      "passed": 5,
+      "failed": 0,
+      "scope": "Authenticated workspace export excludes encrypted credential plaintext, invitation token, raw job payload/output, access and recovery keys, cookies, and CSRF values."
+    },
+    {
+      "command": "PYTHONPATH=apps/runner python -m unittest discover -s apps/runner/tests -p test_runtime_api.py -v",
+      "passed": 17,
+      "failed": 0,
+      "scope": "Runner failure response and captured error logs exclude synthetic credential, prompt, and output canaries while retaining safe error classification."
+    },
+    {
+      "command": "python -m unittest discover -s tests -p test_public_evidence_bundle.py -v",
+      "passed": 3,
+      "failed": 0,
+      "scope": "Public evidence bundle is signed and sanitized and rejects sensitive fields and mixed local-fixture provenance."
+    }
+  ],
+  "limitations": [
+    "Local deterministic fixtures only; no external provider call or production data was used.",
+    "This evidence covers the tested export, runner logging, and public bundle paths; it is not a comprehensive independent security audit."
+  ],
+  "raw_canary_values_in_artifact": false
+}

@@ -4,6 +4,7 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { build } from 'esbuild';
+import { encryptWorkspaceCredential } from '../src/workspace_crypto.ts';
 
 const bundle = await build({
   entryPoints: [new URL('../src/index.ts', import.meta.url).pathname],
@@ -61,12 +62,13 @@ function env(db) {
     RUNNER_TOKEN: 'fixture-runner-token', RUNNER_URL: 'http://127.0.0.1:1',
     RUNNER_CREDENTIAL_SCOPE: 'workspace-v1', BERTH_DATA_MODE: 'FIXTURE' };
 }
-function request(path, { method = 'GET', body, auth, requestOrigin = origin, csrf = true, sourceIp = '192.0.2.12' } = {}) {
+function request(path, { method = 'GET', body, auth, requestOrigin = origin, csrf = true, sourceIp = '192.0.2.12', idempotencyKey } = {}) {
   const headers = { 'content-type': 'application/json', 'cf-connecting-ip': sourceIp };
   if (requestOrigin) headers.origin = requestOrigin;
   if (auth?.cookie) headers.cookie = auth.cookie;
   if (method !== 'GET' && auth?.csrf && csrf) headers['x-berth-csrf'] = auth.csrf;
   if (method === 'POST' && path.endsWith('/auth/register')) headers['idempotency-key'] = 'session-registration-test-key-01';
+  if (idempotencyKey) headers['idempotency-key'] = idempotencyKey;
   return new Request(`https://control.test${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
 }
 async function call(db, path, options = {}) {
@@ -178,5 +180,59 @@ test('legacy owner session refresh and logout revoke the stateless cookie server
     assert.equal(logout.response.status, 200);
     assert.equal(logout.body.data.server_session_revoked, true);
     assert.equal((await call(db, '/api/v1/session', { auth: newerAuth })).response.status, 401);
+  } finally { db.close(); }
+});
+
+test('workspace export omits credential, invitation, raw job prompt and model-output canaries', async () => {
+  const db = new SqliteD1();
+  try {
+    const registration = await call(db, '/api/v1/auth/register', { method: 'POST', body: { workspace_label: 'Export privacy fixture' } });
+    assert.equal(registration.response.status, 201, JSON.stringify(registration.body));
+    const workspaceId = registration.body.data.workspace.id;
+    const auth = authFrom(registration.response, registration.body.data);
+    const accessKey = registration.body.data.access_key;
+    const recoveryCode = registration.body.data.recovery_code;
+
+    const providerKey = 'CT_PROVIDER_KEY_CANARY_4e59d5f1';
+    const privatePrompt = 'PRIVATE_JOB_PROMPT_CANARY_9c230d45';
+    const privateOutput = 'PRIVATE_MODEL_OUTPUT_CANARY_0bb1b0ed';
+    const rawInvitation = 'berth_mem_INVITATION_CANARY_9c09e437';
+    const sealed = await encryptWorkspaceCredential(secret, workspaceId, providerKey);
+    db.sqlite.prepare(`INSERT INTO workspace_cortensor_credentials(
+      workspace_id,credential_fingerprint,ciphertext_b64,nonce_b64,salt_b64,
+      eligible_models_json,verified_at,enabled,created_at,updated_at
+    ) VALUES(?,?,?,?,?,'[]',NULL,0,?,?)`).run(
+      workspaceId, 'keyed-fingerprint-canary', sealed.ciphertext_b64,
+      sealed.nonce_b64, sealed.salt_b64, new Date().toISOString(), new Date().toISOString(),
+    );
+
+    const now = new Date().toISOString();
+    db.sqlite.prepare(`INSERT INTO workspace_invitations(
+      id,workspace_id,membership_id,principal_id,role,credential_sha256,
+      idempotency_key,invited_by,created_at,expires_at
+    ) VALUES(?,?,?,?,?,?,?,?,?,?)`).run(
+      'invite-fixture-id', workspaceId, 'invite-fixture-membership', 'invite-fixture-principal',
+      'viewer', createHash('sha256').update(`membership:v1:${rawInvitation}`).digest('hex'),
+      'privacy-fixture-invite', registration.body.data.membership.id, now,
+      new Date(Date.now() + 3600000).toISOString(),
+    );
+
+    db.sqlite.prepare(`INSERT INTO jobs(
+      id,workspace_id,kind,state,idempotency_key,created_at,output_json,payload_json
+    ) VALUES(?,?,'WORKFLOW','FAILED',?,?,?,?)`).run(
+      'job-export-privacy', workspaceId, 'privacy-export-run', now,
+      JSON.stringify({ answer: privateOutput }), JSON.stringify({ question: privatePrompt }),
+    );
+
+    const exported = await call(db, `/api/v1/workspaces/${workspaceId}/export`, { auth });
+    assert.equal(exported.response.status, 200, JSON.stringify(exported.body));
+    const serialized = JSON.stringify(exported.body);
+    for (const sensitive of [providerKey, privatePrompt, privateOutput, rawInvitation, accessKey, recoveryCode, auth.cookie, auth.csrf]) {
+      assert.ok(!serialized.includes(sensitive), `workspace export leaked protected value: ${sensitive.split('_')[0]}`);
+    }
+    assert.ok(exported.body.data.omitted.includes('provider credentials'));
+    assert.ok(exported.body.data.omitted.includes('invitation tokens'));
+    assert.ok(exported.body.data.omitted.includes('raw job payloads and prompts'));
+    assert.ok(exported.body.data.omitted.includes('credential hashes'));
   } finally { db.close(); }
 });

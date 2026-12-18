@@ -562,6 +562,11 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/d1-migration-0023-worker-deployment-20261218.json",
+      "sha256": "c64d8c43b31756636baead0effa2d7d514dfbd61cf19edaea078e8836ee9481e",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/d1-migration-precheck-0021-20261218.json",
       "sha256": "03847318c350dfe57734a8ea7dee640a2b9f210e3efa2148073574c112fa5951",
       "evidence_class": "HOSTED_OBSERVATION"
@@ -724,6 +729,11 @@
     {
       "path": "evidence/hosted/self-service-registration-browser-20261218.json",
       "sha256": "030c9eadddc452ce18d7a80d4ae81a3edfa26ce5c5aeb253b2b3a82e049e4f83",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
+      "path": "evidence/hosted/session-lifecycle-0023-20261218.json",
+      "sha256": "6fbfff31848166c9c48c91edb1ead90f3d06285f2e516d4c8406a29e7a2ece95",
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
@@ -969,6 +979,11 @@
     {
       "path": "evidence/local/pre-0022-backup-restore-20261218.json",
       "sha256": "e024a84e5341f878704de34a29582954339d0d21679204c1d7e1dbb7215fef7d",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/privacy-redaction-canary-20261218.json",
+      "sha256": "e341f131798c183fd0cd2448da3bf0adedff31e7c519e097f610134eaca791d1",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {

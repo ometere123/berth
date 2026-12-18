@@ -112,5 +112,18 @@ requests, and cannot establish a live external tenant result. See
 `evidence/local/workspace-isolation-fixture-20261218.json` for the latest
 sanitized result and `evidence/local/session-lifecycle-0023-20261218.json`
 for the session lifecycle results. Migration `0023_revocable_sessions.sql`
-must be applied before deploying this code; local tests are not hosted
-verification evidence.
+is applied in production. Hosted owner login, session lookup, refresh, renewed
+session lookup, and logout were verified through the same-origin Vercel BFF;
+two issued session records were revoked and none remain active. After logout,
+the anonymous session endpoint returns HTTP 200 with `data: null`. See
+`evidence/hosted/session-lifecycle-0023-20261218.json` and
+`evidence/hosted/d1-migration-0023-worker-deployment-20261218.json`. These
+checks establish the owner session lifecycle, not production verification of
+every workspace role or provider-key revocation path.
+
+The owner recovery password is retained as the encrypted, development-only
+Vercel environment variable `BERTH_OWNER_RECOVERY_PASSWORD`. It is not wired
+into application code or client bundles. Future authorized Codex sessions
+should retrieve it using the connected Vercel environment-variable tool;
+the task runtime's injected `ADMIN_PASSWORD` was not updated by this release.
+The secret value is deliberately absent from repository files and evidence.
