@@ -84,6 +84,10 @@ class SqliteD1 {
         provider_billing_acknowledged,execution_consent_at,execution_consent_id,
         provider_plan_attestation,provider_entitlement_status
       ) VALUES(?,2,10000,1,1,datetime('now'),'test',1,datetime('now'),'consent-test','FREE','USER_ATTESTED_NOT_INDEPENDENTLY_VERIFIED')`).run(workspaceId);
+      this.sqlite.prepare(`INSERT INTO workspace_provider_consents(
+        id,workspace_id,principal_id,request_cap,token_cap,provider_plan_attestation,
+        accepts_provider_billing_risk,consent_execution,consent_version,created_at
+      ) VALUES('consent-test',?,'tenant-principal',2,10000,'FREE',1,1,'fixture-v1',datetime('now'))`).run(workspaceId);
       this.sqlite.prepare(`INSERT INTO workspace_cortensor_credentials(
         workspace_id,credential_fingerprint,ciphertext_b64,nonce_b64,salt_b64,
         eligible_models_json,verified_at,enabled,created_at,updated_at
@@ -119,6 +123,45 @@ function request({ token = runnerToken, workspaceId = 'owner', fencingToken = 7,
 async function call(db, options) {
   const response = await worker.fetch(request(options), env(db), { waitUntil() {} });
   return { response, body: await response.json() };
+}
+
+function settlementRequest(body, token = runnerToken) {
+  return new Request('https://control.test/internal/settle', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+function reservationRequest(body, token = runnerToken) {
+  return new Request('https://control.test/internal/reserve', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+async function settle(db, body) {
+  const response = await worker.fetch(settlementRequest(body), env(db), { waitUntil() {} });
+  return { response, body: await response.json() };
+}
+
+async function reserve(db, body) {
+  const response = await worker.fetch(reservationRequest(body), env(db), { waitUntil() {} });
+  return { response, body: await response.json() };
+}
+
+function seedOwnerGrant(db) {
+  db.sqlite.prepare("INSERT INTO verification_grant(id,request_cap,token_cap,source) VALUES('initial-2026-12-16',30,50000,'FIXTURE')").run();
+  db.sqlite.prepare("INSERT INTO verification_grant_extensions(id,grant_id,request_delta,token_delta,authorization_ref,created_at) VALUES('owner-extension-2026-12-16','initial-2026-12-16',0,50000,'Owner-authorized cumulative free-plan verification ceiling raised from 50000 to 100000 tokens; request ceiling remains 30.','fixture')").run();
+}
+
+function seedOwnerAttempt(db, id, reservedTokens = 400) {
+  seedOwnerGrant(db);
+  db.sqlite.prepare(`INSERT INTO verification_attempts(
+    id,workspace_id,model,state,reserved_tokens,actual_tokens,http_status,started_at,job_id,workload_id,session_id
+  ) VALUES(?,'owner','oss-20b','RESERVED',?,NULL,NULL,datetime('now'),?,'docs-assistance','fixture-session')`)
+    .run(id, reservedTokens, jobId);
 }
 
 test('authenticated RUNNING job lease renews by no more than eight minutes in atomic SQLite batch', async () => {
@@ -219,6 +262,169 @@ test('concurrent retries with the same key settle one renewal and replay the sam
     assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM job_lease_renewals').get().n, 1);
     assert.equal(results[0].body.data.lease_expires_at, results[1].body.data.lease_expires_at);
     assert.ok(results.some((item) => item.body.data.replayed));
+  } finally { db.close(); }
+});
+
+test('settlement callback retry with identical terminal fields is idempotent and conflicting replay is rejected', async () => {
+  const db = new SqliteD1();
+  const attemptId = 'attempt-settlement-idempotency';
+  const callback = {
+    id: attemptId,
+    state: 'SUCCEEDED',
+    actual_tokens: 128,
+    http_status: 200,
+    provider_request_id: 'gw-fixture-123',
+    actual_model: 'oss-20b',
+    provider_latency_ms: 12000,
+    settlement_source: 'openminion_provider_response',
+  };
+  try {
+    seedOwnerAttempt(db, attemptId);
+    const first = await settle(db, callback);
+    assert.equal(first.response.status, 200, JSON.stringify(first.body));
+    assert.equal(first.body.data.replayed, false);
+    const persisted = db.sqlite.prepare('SELECT state,actual_tokens,http_status,finished_at,provider_request_id,actual_model,provider_latency_ms,settlement_source FROM verification_attempts WHERE id=?').get(attemptId);
+    assert.deepEqual([persisted.state,persisted.actual_tokens,persisted.http_status,persisted.provider_request_id,persisted.actual_model,persisted.provider_latency_ms,persisted.settlement_source],
+      ['SUCCEEDED',128,200,'gw-fixture-123','oss-20b',12000,'openminion_provider_response']);
+
+    const replay = await settle(db, callback);
+    assert.equal(replay.response.status, 200, JSON.stringify(replay.body));
+    assert.equal(replay.body.data.replayed, true);
+    assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM verification_attempts WHERE id=?').get(attemptId).n, 1);
+    assert.equal(db.sqlite.prepare('SELECT finished_at FROM verification_attempts WHERE id=?').get(attemptId).finished_at, persisted.finished_at,
+      'a replay must not rewrite settlement time or accounting');
+
+    const conflict = await settle(db, { ...callback, actual_tokens: 129 });
+    assert.equal(conflict.response.status, 409);
+    const unchanged = db.sqlite.prepare('SELECT state,actual_tokens,http_status,provider_request_id FROM verification_attempts WHERE id=?').get(attemptId);
+    assert.deepEqual({ ...unchanged }, { state:'SUCCEEDED',actual_tokens:128,http_status:200,provider_request_id:'gw-fixture-123' });
+  } finally { db.close(); }
+});
+
+test('concurrent identical settlement callbacks commit once and late success cannot clear unknown hold', async () => {
+  const concurrent = new SqliteD1();
+  const attemptId = 'attempt-settlement-concurrent';
+  const callback = {
+    id: attemptId, state: 'SUCCEEDED', actual_tokens: 97,
+    http_status: 200, provider_request_id: 'gw-concurrent-123', actual_model: 'oss-20b',
+    provider_latency_ms: 8000, settlement_source: 'openminion_provider_response',
+  };
+  try {
+    seedOwnerAttempt(concurrent, attemptId);
+    const results = await Promise.all([settle(concurrent, callback), settle(concurrent, callback)]);
+    assert.deepEqual(results.map((item) => item.response.status).sort(), [200, 200]);
+    assert.equal(results.filter((item) => item.body.data.replayed).length, 1);
+    assert.equal(concurrent.sqlite.prepare('SELECT COUNT(*) AS n FROM verification_attempts WHERE id=?').get(attemptId).n, 1);
+    assert.equal(concurrent.sqlite.prepare('SELECT actual_tokens FROM verification_attempts WHERE id=?').get(attemptId).actual_tokens, 97);
+  } finally { concurrent.close(); }
+
+  const unknown = new SqliteD1();
+  const unknownId = 'attempt-settlement-unknown';
+  try {
+    seedOwnerAttempt(unknown, unknownId, 2400);
+    const timeout = await settle(unknown, {
+      id: unknownId, state: 'UNKNOWN', actual_tokens: null,
+      http_status: null, provider_request_id: 'gw-timeout-unknown', actual_model: null,
+      provider_latency_ms: null, settlement_source: 'settlement_acknowledgement_unknown',
+    });
+    assert.equal(timeout.response.status, 200, JSON.stringify(timeout.body));
+    const lateSuccess = await settle(unknown, {
+      id: unknownId, state: 'SUCCEEDED', actual_tokens: 34,
+      http_status: 200, provider_request_id: 'gw-timeout-unknown', actual_model: 'oss-20b',
+      provider_latency_ms: 9000, settlement_source: 'openminion_provider_response',
+    });
+    assert.equal(lateSuccess.response.status, 409);
+    assert.deepEqual({ ...unknown.sqlite.prepare('SELECT state,actual_tokens,reserved_tokens FROM verification_attempts WHERE id=?').get(unknownId) },
+      { state:'UNKNOWN',actual_tokens:null,reserved_tokens:2400 });
+  } finally { unknown.close(); }
+});
+
+test('exact reservation retry replays one held attempt; conflicting, settled, and unknown reuse fail closed', async () => {
+  const db = new SqliteD1();
+  const attemptId = 'attempt-reservation-idempotency';
+  const body = { id:attemptId,model:'oss-20b',reserve_tokens:1024,job_id:jobId,workload_id:'docs-assistance',session_id:'reservation-session' };
+  try {
+    seedOwnerGrant(db);
+    db.seedJob();
+    const first = await reserve(db, body);
+    assert.equal(first.response.status, 200, JSON.stringify(first.body));
+    assert.equal(first.body.data.reserved, true);
+    assert.equal(first.body.data.replayed, false);
+    assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM verification_attempts WHERE id=?').get(attemptId).n, 1);
+    assert.equal(db.sqlite.prepare('SELECT SUM(reserved_tokens) AS n FROM verification_attempts WHERE job_id=?').get(jobId).n, 1024);
+
+    const retry = await reserve(db, body);
+    assert.equal(retry.response.status, 200, JSON.stringify(retry.body));
+    assert.equal(retry.body.data.replayed, true);
+    assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM verification_attempts WHERE id=?').get(attemptId).n, 1);
+    assert.equal(db.sqlite.prepare('SELECT SUM(reserved_tokens) AS n FROM verification_attempts WHERE job_id=?').get(jobId).n, 1024,
+      'a lost reserve acknowledgment must not create a second hold');
+
+    const otherJobId = '77777777-7777-4777-8777-777777777777';
+    db.sqlite.prepare("INSERT INTO jobs(id,workspace_id,kind,state,idempotency_key,created_at) VALUES(?,'owner','docs-assistance','RUNNING','reservation-other-job',datetime('now'))").run(otherJobId);
+    for (const changed of [
+      { reserve_tokens:2048 }, { model:'qwen' }, { job_id:otherJobId },
+      { workload_id:'different-workload' }, { session_id:'different-session' },
+    ]) {
+      const conflict = await reserve(db, { ...body, ...changed });
+      assert.equal(conflict.response.status, 409, `changed reservation binding must conflict: ${JSON.stringify(changed)}`);
+    }
+    assert.equal((await reserve(db, { ...body, workspace_id:tenantWorkspace })).response.status, 403,
+      'a workspace mismatch must be rejected before disclosing or replaying the attempt');
+    assert.equal(db.sqlite.prepare('SELECT reserved_tokens FROM verification_attempts WHERE id=?').get(attemptId).reserved_tokens, 1024);
+
+    db.sqlite.prepare("UPDATE verification_attempts SET state='UNKNOWN' WHERE id=?").run(attemptId);
+    const unknownReuse = await reserve(db, body);
+    assert.equal(unknownReuse.response.status, 409);
+    assert.deepEqual({ ...db.sqlite.prepare('SELECT state,actual_tokens,reserved_tokens FROM verification_attempts WHERE id=?').get(attemptId) },
+      { state:'UNKNOWN',actual_tokens:null,reserved_tokens:1024 });
+
+    const settledId = 'attempt-reservation-settled';
+    const settledJobId = '66666666-6666-4666-8666-666666666666';
+    db.sqlite.prepare("INSERT INTO jobs(id,workspace_id,kind,state,idempotency_key,created_at) VALUES(?,'owner','docs-assistance','RUNNING','reservation-settled-job',datetime('now'))").run(settledJobId);
+    const settledBody = { ...body, id:settledId, job_id:settledJobId };
+    assert.equal((await reserve(db, settledBody)).response.status, 200);
+    db.sqlite.prepare("UPDATE verification_attempts SET state='SUCCEEDED',actual_tokens=90,http_status=200 WHERE id=?").run(settledId);
+    assert.equal((await reserve(db, settledBody)).response.status, 409,
+      'a terminal attempt ID must not authorize another provider request');
+    assert.equal(db.sqlite.prepare('SELECT actual_tokens FROM verification_attempts WHERE id=?').get(settledId).actual_tokens, 90);
+  } finally { db.close(); }
+});
+
+test('concurrent exact reservation retries create one committed attempt and share its result', async () => {
+  const db = new SqliteD1();
+  const attemptId = 'attempt-reservation-concurrent';
+  const body = { id:attemptId,model:'oss-20b',reserve_tokens:777,job_id:jobId,workload_id:'docs-assistance',session_id:'concurrent-reservation-session' };
+  try {
+    seedOwnerGrant(db);
+    db.seedJob();
+    const results = await Promise.all([reserve(db, body), reserve(db, body)]);
+    assert.deepEqual(results.map((item) => item.response.status).sort(), [200,200]);
+    assert.equal(results.filter((item) => item.body.data.replayed).length, 1);
+    assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM verification_attempts WHERE id=?').get(attemptId).n, 1);
+    assert.equal(db.sqlite.prepare('SELECT SUM(reserved_tokens) AS n FROM verification_attempts WHERE job_id=?').get(jobId).n, 777);
+  } finally { db.close(); }
+});
+
+test('tenant reservation replay remains isolated and is denied after credential revocation', async () => {
+  const db = new SqliteD1();
+  const tenantAttemptId = 'attempt-tenant-reservation-idempotency';
+  const body = { id:tenantAttemptId,workspace_id:tenantWorkspace,model:'oss-20b',reserve_tokens:640,job_id:jobId,workload_id:'docs-assistance',session_id:'tenant-reservation-session' };
+  try {
+    db.seedJob({ workspaceId:tenantWorkspace });
+    const first = await reserve(db, body);
+    assert.equal(first.response.status, 200, JSON.stringify(first.body));
+    assert.equal(first.body.data.accounting_scope, 'WORKSPACE_ONLY');
+    const replay = await reserve(db, body);
+    assert.equal(replay.response.status, 200, JSON.stringify(replay.body));
+    assert.equal(replay.body.data.replayed, true);
+    assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM verification_attempts WHERE workspace_id=? AND id=?").get(tenantWorkspace,tenantAttemptId).n, 1);
+    assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM verification_attempts WHERE workspace_id='owner'").get().n, 0);
+
+    db.sqlite.prepare("UPDATE workspace_cortensor_credentials SET enabled=0,revoked_at=datetime('now') WHERE workspace_id=?").run(tenantWorkspace);
+    const afterRevocation = await reserve(db, body);
+    assert.equal(afterRevocation.response.status, 409);
+    assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM verification_attempts WHERE workspace_id=? AND id=?").get(tenantWorkspace,tenantAttemptId).n, 1);
   } finally { db.close(); }
 });
 

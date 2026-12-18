@@ -22,6 +22,12 @@ A provider HTTP 200 is not a successful workload. One revision-3 completion sett
 
 BERTH now publishes only safe failure metadata: validation stage, response shape/presence/length, finish reason when available, and token usage. Prompts, model text, reasoning content, and unrestricted exception bodies remain excluded. If provider usage is settled while the application rejects output, accounting records the tokens but does not mark the workload successful. Unknown outcomes retain reservations.
 
+## BERTH control-plane idempotency defect
+
+**Classification: BERTH implementation defect; not an established OpenMinion or Cortensor defect.** Before the current local fix, a second `/internal/reserve` request using the exact attempt ID after D1 had committed the first reservation returned a denial, and an identical `/internal/settle` callback after a lost success response returned a conflict. A retry of the control-plane acknowledgment could therefore lose a successful settlement response or remain uncertain even though the underlying row was already durable. The provider request itself must never be blindly repeated to solve that problem.
+
+The Worker now replays success only when the persisted attempt identity and reservation scope match exactly and the reservation is still active. Terminal settlement retries replay only when every persisted outcome field matches; conflicting callbacks fail closed, and an `UNKNOWN` hold cannot be cleared by a late success. Local SQLite/Worker fixtures cover concurrent duplicate reservations and settlements, changed fields, tenant credential revocation, and unknown-hold preservation (11 Worker tests; 30 across the complete control-plane Node suite). These tests make no provider call. Exact-commit CI and hosted duplicate-delivery behavior remain separate verification gates; no upstream issue is claimed or filed.
+
 ## Cortensor and OpenMinion integration feedback
 
 Cortensor Portal documentation provides the OpenAI-compatible text route and Bearer auth, and lists `oss-20b` and `qwen` as eligible in the historical account view. Native function calling is not established by this route. BERTH uses OpenMinion 0.1.27 with a registered local lookup tool executed through the SDK, then one guarded SDK completion; it does not claim Cortensor-native tool execution.

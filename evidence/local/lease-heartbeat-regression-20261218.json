@@ -1,8 +1,8 @@
 {
   "schema": "berth.lease-renewal-verification.v1",
   "evidence_class": "LOCAL_REGRESSION_TESTS",
-  "captured_at": "2026-12-18T13:04:43Z",
-  "base_commit": "d64c91a548a17210b22f0ef7b69db414ec5f9e8e",
+  "captured_at": "2026-12-18T13:22:50Z",
+  "base_commit": "2f3f6119efc344ad02edc0146e78ccca4719565f",
   "working_tree_changes": true,
   "migration": "apps/control-plane/migrations/0022_fenced_lease_renewals.sql",
   "production_migration_applied": true,
@@ -12,16 +12,16 @@
     {
       "command": "node --experimental-strip-types --test apps/control-plane/tests/lease_renewal.test.mjs",
       "result": "PASS",
-      "passed": 6,
+      "passed": 11,
       "failed": 0,
-      "scope": "Actual Worker handler with all D1 migrations on node:sqlite; renewal cap, expiry, fencing, revocation, tenant scope, authentication, idempotency and concurrent replay"
+      "scope": "Worker/D1 immediate fenced lease renewal, idempotent exact reservation replay, idempotent exact terminal settlement replay, concurrent replay, conflict rejection, revoked tenant denial, and UNKNOWN hold preservation"
     },
     {
       "command": "node --experimental-strip-types --test apps/control-plane/tests/profile_math.test.mjs apps/control-plane/tests/workspace_crypto.test.mjs apps/control-plane/tests/execution_outcome.test.mjs apps/control-plane/tests/runner_result.test.mjs apps/control-plane/tests/workload_manifest.test.mjs apps/control-plane/tests/lease_renewal.test.mjs",
       "result": "PASS",
-      "passed": 25,
+      "passed": 30,
       "failed": 0,
-      "scope": "Control-plane contract and Worker integration regressions"
+      "scope": "Complete control-plane Node fixture suite, including exact reservation and settlement idempotency and fenced lease regressions"
     },
     {
       "command": "python -m unittest discover -s apps/runner/tests -v",

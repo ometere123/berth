@@ -1,0 +1,44 @@
+{
+  "schema": "berth.idempotency-regression.v1",
+  "evidence_class": "LOCAL_WORKER_D1_FIXTURE",
+  "captured_at": "2026-12-18T13:22:50Z",
+  "base_commit": "2f3f6119efc344ad02edc0146e78ccca4719565f",
+  "working_tree_changes": true,
+  "source_under_test": "apps/control-plane/src/index.ts",
+  "test_file": "apps/control-plane/tests/lease_renewal.test.mjs",
+  "commands": [
+    {
+      "command": "node --experimental-strip-types --test apps/control-plane/tests/lease_renewal.test.mjs",
+      "result": "PASS",
+      "passed": 11,
+      "failed": 0
+    },
+    {
+      "command": "node --experimental-strip-types --test apps/control-plane/tests/profile_math.test.mjs apps/control-plane/tests/workspace_crypto.test.mjs apps/control-plane/tests/execution_outcome.test.mjs apps/control-plane/tests/runner_result.test.mjs apps/control-plane/tests/workload_manifest.test.mjs apps/control-plane/tests/lease_renewal.test.mjs",
+      "result": "PASS",
+      "passed": 30,
+      "failed": 0
+    },
+    {
+      "command": "npm run check --prefix apps/control-plane",
+      "result": "PASS"
+    }
+  ],
+  "behaviors": [
+    "Exact same attempt ID and identical workspace/model/token/job/workload/session replay returns success without a second attempt row or extra reservation.",
+    "A reservation ID bound to different token amount, model, job, workload, session, or workspace is rejected.",
+    "Attempt IDs in UNKNOWN or terminal state cannot authorize another provider request.",
+    "Concurrent exact reservation retries persist one row and one conservative hold.",
+    "Tenant replay remains within the tenant ledger and fails after provider credential revocation.",
+    "Exact terminal settlement callback replay returns success without rewriting settlement time or usage; conflicting callback content is rejected.",
+    "Concurrent identical settlements commit once; a late success cannot clear an UNKNOWN attempt or release its hold.",
+    "D1 migration constraints cover schedule+UTC-occurrence outbox uniqueness, duplicate wakeup/claim suppression, and dead-letter message idempotency (tests/test_migrations.py)."
+  ],
+  "provider_requests": 0,
+  "production_writes": 0,
+  "limitations": [
+    "These are local SQLite/Worker fixtures; Cloudflare Queue redelivery and callback retries were not exercised against a hosted deployment.",
+    "The provider offers no tested idempotency key here; BERTH cannot guarantee prevention of a duplicate upstream request after an ambiguous provider send.",
+    "The current run of exact-commit CI #54 passed on the base commit only; the worktree changes still require CI and deployment verification."
+  ]
+}

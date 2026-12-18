@@ -1,10 +1,14 @@
 {
   "schema_version": "1.0",
   "evidence_class": "LOCAL_WORKER_D1_INTEGRATION_TEST",
-  "verified_at": "2026-12-18",
+  "verified_at": "2026-12-18T13:13:36Z",
   "command": "python -m unittest tests.test_demand_contract_lifecycle -v",
   "result": "PASS",
-  "tests": { "passed": 2, "failed": 0, "skipped": 0 },
+  "tests": {
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0
+  },
   "behaviors": [
     "consented contract creation with expiry",
     "replay-safe idempotent creation",
@@ -35,5 +39,13 @@
     "source-side revocation after import requires a separately supplied signed revision or revocation feed; no external revocation feed is implemented",
     "verification accepts only signing keys already present in the D1 receipt_signing_keys trust registry; trust-on-first-use is disabled",
     "fixture-mode source contracts were used; no production contract import was performed"
-  ]
+  ],
+  "commit_under_test": "2f3f6119efc344ad02edc0146e78ccca4719565f",
+  "github_actions": {
+    "run_number": 54,
+    "run_id": 50301562696,
+    "exact_commit": "2f3f6119efc344ad02edc0146e78ccca4719565f",
+    "conclusion": "success",
+    "url": "https://github.com/ometere123/berth/actions/runs/50301562696"
+  }
 }

@@ -868,7 +868,12 @@
     },
     {
       "path": "evidence/local/demand-contract-lifecycle-20261218.json",
-      "sha256": "89ebd922092bd6120d95d9a54428e432e413cacaff6e5e48d510d708fb592024",
+      "sha256": "ab8962f430d376712023c26276e31ed1b7b70fd0ef2f8646c2ee4cdfc36f1018",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/idempotency-regression-20261218.json",
+      "sha256": "c03c3e32676e6750707020ad0a87a790be2446c82f75b9291e1dc99ca6bd8516",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
@@ -878,7 +883,7 @@
     },
     {
       "path": "evidence/local/lease-heartbeat-regression-20261218.json",
-      "sha256": "dda2974775e8e9c1e9a6464d7f96aed3311505d23908684552e15db01e95c825",
+      "sha256": "9f95f0ec9523d6e849795eaa213cff1988a8c04fc6bb6ff89000ebab319151ef",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
