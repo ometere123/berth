@@ -114,7 +114,7 @@ def _reference_key(question: str) -> str:
         key = "release"
     elif any(word in query for word in ("privacy", "contract", "operator", "consent")):
         key = "privacy"
-    elif any(word in query for word in ("retry", "timeout", "unknown", "duplicate", "execution", "queue")):
+    elif any(word in query for word in ("retry", "timeout", "unknown", "duplicate", "execution", "queue", "reservation")):
         key = "execution"
     elif any(word in query for word in ("receipt", "evidence", "signature", "provenance")):
         key = "evidence"

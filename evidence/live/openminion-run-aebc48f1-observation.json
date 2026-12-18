@@ -1,0 +1,157 @@
+{
+  "acceptance_checks": [
+    {
+      "check_id": "user-criterion-1",
+      "criterion": "citation:berth:execution:v1",
+      "outcome": "FAIL"
+    },
+    {
+      "check_id": "user-criterion-2",
+      "criterion": "field:answer:present",
+      "outcome": "PASS"
+    },
+    {
+      "check_id": "user-criterion-3",
+      "criterion": "text:contains:reservation",
+      "outcome": "PASS"
+    },
+    {
+      "check_id": "user-criterion-4",
+      "criterion": "uncertainty:explicit",
+      "outcome": "PASS"
+    }
+  ],
+  "after": {
+    "accounted_tokens": 74489,
+    "attempts": 12,
+    "unknown_attempts": 5
+  },
+  "application": "https://berth-console-eight.vercel.app",
+  "application_error_code": "ACCEPTANCE_CRITERIA_FAILED",
+  "application_state": "FAILED",
+  "before": {
+    "accounted_tokens": 73456,
+    "attempts": 11,
+    "unknown_holds": 70628
+  },
+  "completion_diagnostics": {
+    "content_present": true,
+    "finish_reason": "stop",
+    "normalized_output_bytes": 1215,
+    "output_bytes": 1215,
+    "provider_response_shapes": [
+      {
+        "choice_count": 1,
+        "choice_fields": [
+          "finish_reason",
+          "index",
+          "message"
+        ],
+        "content_bytes": 1215,
+        "content_present": true,
+        "finish_reason": "stop",
+        "message_fields": [
+          "content",
+          "reasoning",
+          "role"
+        ],
+        "provider_fields": [
+          "choices",
+          "created",
+          "id",
+          "model",
+          "object",
+          "system_fingerprint",
+          "usage"
+        ],
+        "reasoning_present": true,
+        "token_usage": {
+          "input_tokens": 519,
+          "output_tokens": 514,
+          "total_tokens": 1033
+        }
+      }
+    ],
+    "reasoning_present": true,
+    "stage": "acceptance_predicates",
+    "token_usage": {
+      "input_tokens": 519,
+      "output_tokens": 514,
+      "reasoning_tokens": null,
+      "total_source": "provider",
+      "total_tokens": 1033
+    },
+    "validation_stage": "acceptance_predicates"
+  },
+  "criteria_count": 4,
+  "criteria_passed": false,
+  "criteria_results": [
+    "FAIL",
+    "PASS",
+    "PASS",
+    "PASS"
+  ],
+  "diagnostic_notes": [
+    "Run outcome: FAILED.",
+    "Application workflow result: ACCEPTANCE_CRITERIA_FAILED.",
+    "Application stage: acceptance_predicates.",
+    "Application completion classification: ACCEPTANCE_CRITERIA_FAILED.",
+    "Application validation stage: acceptance_predicates."
+  ],
+  "evidence_class": "LIVE",
+  "job_id": "aebc48f1-03d7-4b3d-9032-f74a13faafa4",
+  "model": "oss-20b",
+  "observed_at": "2026-12-18T07:59:02.488866+00:00",
+  "profile": {
+    "complete_run_count": 1,
+    "id": "8649c2fb-1775-46ae-84d3-19c00d3a2074",
+    "latency_ms_p95": null,
+    "observed_from": "2026-12-18T07:57:39.616Z",
+    "observed_to": "2026-12-18T07:57:39.616Z",
+    "run_count": 1,
+    "sample_count": 1,
+    "status": "FAILED_ONLY",
+    "successful_sample_count": 0,
+    "successful_token_p95": null,
+    "token_p95": 1033,
+    "updated_at": "2026-12-18T07:58:57.756Z",
+    "version": 1
+  },
+  "provider_attempts": [
+    {
+      "actual_model": "oss-20b",
+      "actual_tokens": 1033,
+      "http_status": 200,
+      "id": "88c30481-35f5-4eb5-8fd7-501bc5f28ea0",
+      "provider_latency_ms": 61742,
+      "provider_request_id": "gw-e7b90303-b293-4b9f-b8a7-bbe7da5e708d",
+      "reserved_tokens": 3155,
+      "state": "SUCCEEDED"
+    }
+  ],
+  "receipt": {
+    "bundle_sha256": "c87fb941886d289359f380db1101a5daaed5b1768e657fa09fc0733672c12c6e",
+    "path": "evidence/live/openminion-run-aebc48f1-receipt.json",
+    "receipt_body_sha256": "0bf9dbb80392b098d4004ed6be484f79c8c6d1ce3687c23222e25584be165bc6",
+    "receipt_id": "ee7a951e-65d2-40e9-a8cf-202160ebde1e"
+  },
+  "revision": 3,
+  "schema": "berth.live-run-observation.v1",
+  "sensitive_content_included": false,
+  "source_selection_assessment": {
+    "classification": "INFERRED_FROM_RUNNER_SOURCE_AND_REQUEST_TEXT",
+    "correction": "Treat reservation wording as execution context; regression fixture uses the exact submitted question and all four saved acceptance predicates.",
+    "output_source_id": "NOT_RETAINED; no citation value is reconstructed from aggregate diagnostics.",
+    "pre_fix_rule": "The question contained reservation/provider response wording but no execution selector keyword, so the pinned runner source-selection helper fell through to its scope reference.",
+    "workload_requirement": "citation:berth:execution:v1"
+  },
+  "tool_execution": {
+    "evidence_source": "signed receipt quality_check openminion_registered_tool_invocation",
+    "exact_source_id": "NOT_RETAINED_IN_SANITIZED_RECEIPT",
+    "invocation_count": 1,
+    "outcome": "PASS",
+    "registered_tool": "lookup_berth_reference"
+  },
+  "workflow": "owner login \u2192 durable D1 job \u2192 Cloudflare Queue \u2192 Render \u2192 OpenMinion 0.1.27 \u2192 Cortensor",
+  "workload_id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c"
+}

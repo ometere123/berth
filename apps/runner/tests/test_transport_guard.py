@@ -452,7 +452,7 @@ class TransportGuardTests(unittest.TestCase):
     def test_docs_pack_accepts_the_reviewed_source_selected_for_the_question(self):
         import tempfile
 
-        question = 'What happens when a request times out after the provider may have accepted it?'
+        question = 'Use the reviewed BERTH reference to give one concise recommendation about safe provider response and reservation handling. Cite the source and explicitly state any uncertainty. Include this exact required phrase: reservation.'
         wire_calls = []
 
         def provider(**kwargs):
@@ -468,8 +468,16 @@ class TransportGuardTests(unittest.TestCase):
             os.environ['CORTENSOR_API_KEY'] = 'fixture-only'
             os.environ['BERTH_OPENMINION_HOME'] = root + '/home'
             os.environ['BERTH_OPENMINION_DATA'] = root + '/data'
-            result = agent.run_docs(question, 'oss-20b', 'docs-execution-fixture', 'docs-workload-fixture')
+            result = agent.run_docs(
+                question, 'oss-20b', 'docs-execution-fixture', 'docs-workload-fixture',
+                acceptance_criteria=[
+                    'citation:berth:execution:v1', 'field:answer:present',
+                    'text:contains:reservation', 'uncertainty:explicit',
+                ],
+            )
         self.assertEqual(result['output']['citations'], ['berth:execution:v1'])
+        self.assertEqual(result['tool_execution']['source_id'], 'berth:execution:v1')
+        self.assertEqual([item['outcome'] for item in result['acceptance_criteria_checks']], ['PASS'] * 4)
         self.assertEqual(result['actual_model'], 'oss-20b')
         self.assertEqual(result['actual_model_source'], 'PROVIDER_RESPONSE')
         self.assertEqual(len(wire_calls), 1)

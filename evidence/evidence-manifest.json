@@ -592,6 +592,16 @@
       "evidence_class": "CORTENSOR_LIVE"
     },
     {
+      "path": "evidence/live/openminion-run-aebc48f1-observation.json",
+      "sha256": "7cf2133a3a2d005eec9488a904a412f566a6262dd16edae31f795b9dc68cf1a5",
+      "evidence_class": "CORTENSOR_LIVE"
+    },
+    {
+      "path": "evidence/live/openminion-run-aebc48f1-receipt.json",
+      "sha256": "c87fb941886d289359f380db1101a5daaed5b1768e657fa09fc0733672c12c6e",
+      "evidence_class": "CORTENSOR_LIVE"
+    },
+    {
       "path": "evidence/live/openminion-sdk-002.json",
       "sha256": "971d95da1a7648a147a5acd64962dc1261a749dae69eb58e60e3fc3d6ac4ad4f",
       "evidence_class": "CORTENSOR_LIVE"

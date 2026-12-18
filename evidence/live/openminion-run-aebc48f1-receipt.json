@@ -1,0 +1,230 @@
+{
+  "envelope": {
+    "body": {
+      "accounting_coverage": "COMPLETE_OBSERVED",
+      "artifact_refs": [
+        "job:aebc48f1-03d7-4b3d-9032-f74a13faafa4",
+        "workload-revision:sha256:ac149ba9a49cc0eeed3397045f3cde6a39b7d40ad8d96af3c61484183065209e"
+      ],
+      "attempts": [
+        {
+          "actual_model": "oss-20b",
+          "attempt_id": "88c30481-35f5-4eb5-8fd7-501bc5f28ea0",
+          "call_id": "88c30481-35f5-4eb5-8fd7-501bc5f28ea0",
+          "configured_model": "oss-20b",
+          "elapsed_ms": 61742,
+          "error_code": null,
+          "finished_at": "2026-12-18T07:58:56.000Z",
+          "metrics": [
+            {
+              "dimension": "REQUESTS",
+              "evidence_refs": [
+                "attempt:88c30481-35f5-4eb5-8fd7-501bc5f28ea0:http-status"
+              ],
+              "missing_reason": null,
+              "source": "OBSERVED",
+              "value": 1
+            },
+            {
+              "dimension": "INPUT_TOKENS",
+              "evidence_refs": [],
+              "missing_reason": "BERTH settlement records total tokens only; input/output split was not returned.",
+              "source": "UNKNOWN",
+              "value": null
+            },
+            {
+              "dimension": "OUTPUT_TOKENS",
+              "evidence_refs": [],
+              "missing_reason": "BERTH settlement records total tokens only; input/output split was not returned.",
+              "source": "UNKNOWN",
+              "value": null
+            },
+            {
+              "dimension": "TOTAL_TOKENS",
+              "evidence_refs": [
+                "attempt:88c30481-35f5-4eb5-8fd7-501bc5f28ea0:provider-usage"
+              ],
+              "missing_reason": null,
+              "source": "OBSERVED",
+              "value": 1033
+            }
+          ],
+          "provider": "cortensor",
+          "purpose": "openminion:docs-assistance",
+          "safe_request_id": "gw-e7b90303-b293-4b9f-b8a7-bbe7da5e708d",
+          "start_at": "2026-12-18T07:57:54.000Z",
+          "state": "SUCCEEDED"
+        }
+      ],
+      "diagnostic_notes": [
+        "Run outcome: FAILED.",
+        "Application workflow result: ACCEPTANCE_CRITERIA_FAILED.",
+        "Application stage: acceptance_predicates.",
+        "Application completion classification: ACCEPTANCE_CRITERIA_FAILED.",
+        "Application validation stage: acceptance_predicates."
+      ],
+      "ended_at": "2026-12-18T07:58:56.464Z",
+      "execution_diagnostics": {
+        "code": "ACCEPTANCE_CRITERIA_FAILED",
+        "content_present": true,
+        "exception_category": null,
+        "exception_message_bytes": null,
+        "exception_module": null,
+        "exception_type": null,
+        "finish_reason": "stop",
+        "normalized_output_bytes": 1215,
+        "output_bytes": 1215,
+        "provider_response_shapes": [
+          {
+            "choice_count": 1,
+            "choice_fields": [
+              "finish_reason",
+              "index",
+              "message"
+            ],
+            "content_bytes": 1215,
+            "content_present": true,
+            "finish_reason": "stop",
+            "message_fields": [
+              "content",
+              "reasoning",
+              "role"
+            ],
+            "provider_fields": [
+              "choices",
+              "created",
+              "id",
+              "model",
+              "object",
+              "system_fingerprint",
+              "usage"
+            ],
+            "reasoning_present": true,
+            "token_usage": {
+              "input_tokens": 519,
+              "output_tokens": 514,
+              "total_tokens": 1033
+            }
+          }
+        ],
+        "reasoning_present": true,
+        "response_shape": {
+          "choice_fields": [],
+          "message_fields": [],
+          "normalized_fields": [
+            "assistant_messages",
+            "confident_complete",
+            "cost_source",
+            "cost_usd",
+            "delegation_context",
+            "delegation_result_summary",
+            "empty_payload_recovered",
+            "error",
+            "finalization_status",
+            "finish_reason",
+            "goal_declaration",
+            "goal_revision",
+            "latency_ms",
+            "memory_consolidation",
+            "meta_rule_preference",
+            "model",
+            "ok",
+            "output_text",
+            "pending_turn_context",
+            "provider",
+            "provider_raw",
+            "session_work_summary",
+            "task_plan",
+            "task_plan_abandoned",
+            "task_plan_revision",
+            "task_plan_step_blocked",
+            "task_plan_step_completed",
+            "thinking",
+            "tool_calls",
+            "usage",
+            "watch_outcome",
+            "workflow_learning"
+          ],
+          "provider_fields": [],
+          "raw_final_content_present": false
+        },
+        "sdk_error_code": null,
+        "stage": "acceptance_predicates",
+        "token_usage": {
+          "input_tokens": 519,
+          "output_tokens": 514,
+          "reasoning_tokens": null,
+          "total_source": "provider",
+          "total_tokens": 1033
+        },
+        "tool_invocation_count": 1,
+        "validation_stage": "acceptance_predicates"
+      },
+      "input_fingerprint": "329fe10401af40ee20f63c33342b31357b7cd0ad1e6511471daedd65fb91659f",
+      "mode": "LIVE",
+      "outcome": "FAILED",
+      "provider_adapter_version": "openminion@0.1.27:cortensor-openai-compat",
+      "quality_checks": [
+        {
+          "check_id": "typed_output",
+          "evidence_ref": "job:aebc48f1-03d7-4b3d-9032-f74a13faafa4",
+          "outcome": "PASS"
+        },
+        {
+          "check_id": "bundled_source_citation",
+          "evidence_ref": "job:aebc48f1-03d7-4b3d-9032-f74a13faafa4",
+          "outcome": "PASS"
+        },
+        {
+          "check_id": "citation_is_in_reviewed_corpus",
+          "evidence_ref": "job:aebc48f1-03d7-4b3d-9032-f74a13faafa4",
+          "outcome": "PASS"
+        },
+        {
+          "check_id": "openminion_registered_tool_invocation",
+          "evidence_ref": "job:aebc48f1-03d7-4b3d-9032-f74a13faafa4",
+          "outcome": "PASS"
+        },
+        {
+          "check_id": "user-criterion-1",
+          "evidence_ref": "job:aebc48f1-03d7-4b3d-9032-f74a13faafa4",
+          "outcome": "FAIL"
+        },
+        {
+          "check_id": "user-criterion-2",
+          "evidence_ref": "job:aebc48f1-03d7-4b3d-9032-f74a13faafa4",
+          "outcome": "PASS"
+        },
+        {
+          "check_id": "user-criterion-3",
+          "evidence_ref": "job:aebc48f1-03d7-4b3d-9032-f74a13faafa4",
+          "outcome": "PASS"
+        },
+        {
+          "check_id": "user-criterion-4",
+          "evidence_ref": "job:aebc48f1-03d7-4b3d-9032-f74a13faafa4",
+          "outcome": "PASS"
+        }
+      ],
+      "run_id": "aebc48f1-03d7-4b3d-9032-f74a13faafa4",
+      "schema_version": "1.0",
+      "sdk_version": "unknown",
+      "started_at": "2026-12-18T07:57:41.448Z",
+      "workload_id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c",
+      "workload_revision": 3
+    },
+    "canonicalization": "RFC8785",
+    "content_sha256": "0bf9dbb80392b098d4004ed6be484f79c8c6d1ce3687c23222e25584be165bc6",
+    "issuer_id": "berth-owner-workspace",
+    "key_id": "berth-ed25519-6453b2f10d147d42",
+    "schema_version": "1.0",
+    "signature_algorithm": "Ed25519",
+    "signature_base64": "JBy8zO7Rvv8YjbMyt0WbXWxrhcfHkD3Z6caH9pZZPnbJilQCWQ3WtFM2BwGAtpnqc3UKVWch3RFdCK4HlUWJAg=="
+  },
+  "trust": {
+    "algorithm": "Ed25519",
+    "issuer_id": "berth-owner-workspace",
+    "key_id": "berth-ed25519-6453b2f10d147d42",
+    "public_key_base64": "MCowBQYDK2VwAyEABsnMgMi3Mrsn1P+yYcUGGnY4O25H0XaG2DS/dhI+b54="
+  }
+}
