@@ -592,6 +592,11 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/idempotent-attempt-acknowledgment-deploy-046bd23-20261218.json",
+      "sha256": "6c82b469f30f29caa159d66b6e1e2cbd3bd4748de1bfbec49c6c02a8ae6ab87f",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/latency-timeout-release-verification-20261216.json",
       "sha256": "0e96b829ca1d481c6db9dbb544bf299ecb000b677b4e8a9806de6286e9f97a8c",
       "evidence_class": "HOSTED_OBSERVATION"

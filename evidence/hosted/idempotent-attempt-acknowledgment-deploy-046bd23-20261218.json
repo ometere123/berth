@@ -1,0 +1,105 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "HOSTED_CODE_DEPLOYMENT_AND_READ_ONLY_VERIFICATION",
+  "captured_at": "2026-12-18T13:36:12Z",
+  "repository": "ometere123/berth",
+  "branch": "work",
+  "source_revision": "046bd23115a51400cb771e29f6814d1ab82661db",
+  "github_actions": {
+    "run_number": 55,
+    "run_id": 50304477908,
+    "workflow": "BERTH verification",
+    "event": "push",
+    "exact_source_revision": "046bd23115a51400cb771e29f6814d1ab82661db",
+    "conclusion": "success",
+    "url": "https://github.com/ometere123/berth/actions/runs/50304477908",
+    "checks": [
+      "core Python tests",
+      "runner Python tests",
+      "strict dependency audits",
+      "control-plane type check and Node tests",
+      "Wrangler dry-run",
+      "production web build",
+      "local vertical workflow",
+      "workspace isolation",
+      "browser end-to-end tests"
+    ]
+  },
+  "deployments": {
+    "vercel": {
+      "project": "berth-console",
+      "deployment_id": "dpl_9KJpgHK4YrtXJzhMZ3q7uQybi55e",
+      "state": "READY",
+      "source_revision": "046bd23115a51400cb771e29f6814d1ab82661db",
+      "production_url": "https://berth-console-eight.vercel.app",
+      "routes": {
+        "/": 200,
+        "/register": 200,
+        "/showcase": 200,
+        "/api/berth/api/v1/session": 200
+      },
+      "anonymous_session_body": "{\"data\":null}"
+    },
+    "cloudflare_worker": {
+      "name": "berth-control",
+      "deployment_id": "73048728-2c10-4eb1-82be-679e8cfb9129",
+      "version_id": "e0d03ea4-5a1f-4d74-9a68-e2cf89246395",
+      "version_number": 38,
+      "version_traffic_percent": 100,
+      "source_revision": "046bd23115a51400cb771e29f6814d1ab82661db",
+      "compatibility_date": "2026-12-16",
+      "d1_binding": "berth-control",
+      "queue_producer": "berth-executions",
+      "cron": "* * * * *",
+      "preserved_secret_binding_names": [
+        "ADMIN_PASSWORD",
+        "RECEIPT_PRIVATE_KEY",
+        "RUNNER_TOKEN",
+        "SESSION_SECRET"
+      ],
+      "secret_values_read_or_returned": false
+    },
+    "render_runner": {
+      "service_id": "srv-dcgv95mk1f9s738nm4h0",
+      "deploy_id": "dep-dciilvcs728c738a33b0",
+      "status": "live",
+      "source_revision": "d64c91a548a17210b22f0ef7b69db414ec5f9e8e",
+      "source_unchanged_in_release_revision": true,
+      "health_url": "https://berth-runner.onrender.com/healthz",
+      "prior_verified_health_status": 200
+    }
+  },
+  "production_d1_observation": {
+    "database": "berth-control",
+    "database_id": "f8db61c6-8eb3-4de9-805b-7a133db358c2",
+    "observed_at": "2026-12-18T13:33:20Z",
+    "active_jobs": 0,
+    "enabled_schedules": 0,
+    "owner_grant": {
+      "request_cap": 30,
+      "token_cap": 100000,
+      "attempts": 14,
+      "provider_confirmed_tokens": 5746,
+      "unresolved_reserved_tokens": 70628,
+      "conservatively_accounted_tokens": 76374,
+      "nominal_remaining_attempts": 16,
+      "nominal_remaining_tokens": 23626,
+      "unresolved_holds_released": false
+    },
+    "migration_changed": false
+  },
+  "changes_and_non_actions": {
+    "provider_inference_requests": 0,
+    "production_jobs_created": 0,
+    "schedules_created": 0,
+    "d1_rows_written_by_verification": 0,
+    "queue_and_cron_configuration_changed": false,
+    "owner_budget_or_credentials_changed": false,
+    "release_scope": "Worker code version only; exact idempotent reserve and settlement replay handling from source revision 046bd23."
+  },
+  "verification_limits": [
+    "Local Worker/D1 fixtures cover exact reservation and settlement replay, conflicting payload rejection, concurrent deduplication, credential revocation, and preservation of UNKNOWN holds.",
+    "The production code is deployed, but no hosted queue-redelivery, internal callback replay, or provider-idempotency test was performed.",
+    "No provider inference was performed during release verification; current provider rolling quota remains UNKNOWN."
+  ]
+}
