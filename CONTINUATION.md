@@ -2,6 +2,13 @@
 
 Updated: 2026-12-18 17:24 UTC. Repository: `ometere123/berth`. Working branch: `work`.
 
+## Latest takeover checkpoint
+
+- Fetched all remote refs and fast-forwarded clean `work` to `812547b766963d0603b553919c941d326d823138`; no other remote branches were advertised. This paragraph records the parent of the handover-only commit containing it.
+- Exact GitHub Actions [run 50362668955](https://github.com/ometere123/berth/actions/runs/50362668955) succeeded for that commit. Existing counts remain 41 PASS, 31 IN_PROGRESS, 15 NOT_RUN, 1 BLOCKED; no criteria were reclassified.
+- The earlier queue-recovery instructions below are historical and already completed. Next: independently verify the official submission route and current provider deployments, then address outstanding acceptance criteria with deterministic tests. The submission remains unconfirmed. No inference or database changes were made during this checkpoint.
+- Vercel ignore behavior and hosted D1 ledger were last verified in the earlier records below; refresh before relying on them. No current provider status is asserted by this update.
+
 ## Takeover update (2026-12-18)
 
 - Remote `work` and the clean checkout were verified at `84ce2e25cf2888684adf733cf4c82762eb4fea5d`. The queue-recovery work described below as uncommitted was committed in that revision; those older statements are historical and superseded here.
