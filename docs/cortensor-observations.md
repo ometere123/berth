@@ -67,4 +67,4 @@ python -m berth verify-plan evidence/live/production-capacity-plan-rev3-20261218
 python scripts/replay_corrected_live_trace.py
 ```
 
-The replay is offline and makes no provider call. The scheduled run is complete; exact-final-commit CI, production onboarding deployment and matrix reconciliation remain required before release completion.
+The replay is offline and makes no provider call. The scheduled run and production no-provider onboarding are complete and remain labeled as previously recorded evidence. Current CI, deployments, and matrix counts are tracked in [STATUS.md](../STATUS.md); 52 other acceptance criteria remain open, and the official submission destination is still unverified. No additional inference is needed to capture the existing demo footage.

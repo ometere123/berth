@@ -8,7 +8,7 @@
 
 ## Product paths
 
-- **Live console:** [`https://berth-console-eight.vercel.app`](https://berth-console-eight.vercel.app), Vercel deployment `dpl_ByLGKvsKxRBQLevCZQzmNFfnhYTC` from source `39f1821`. The landing, registration, recovery, invitation and showcase routes returned HTTP 200; the anonymous session endpoint returned `{"data":null}`. Cloudflare Worker source remains `25c001e`, and Render runner source remains `d64c91a`. Private actions require the owner workspace session.
+- **Live console:** [`https://berth-console-eight.vercel.app`](https://berth-console-eight.vercel.app). The production console, registration, recovery, invitation and showcase routes have returned HTTP 200; an anonymous session request returned `{"data":null}`. See [timestamped deployment status](STATUS.md) for verified revisions. Private actions require the owner workspace session.
 - **Private console:** workload studio, bounded execution, observed profiles, CP-SAT planning, seeded simulation, durable schedules, provider limits, capacity contracts, evidence, and operations.
 - **Public showcase:** [interactive capacity scenario](https://berth-console-eight.vercel.app/showcase) uses explicitly synthetic fixtures. It has no provider credentials and cannot run private inference.
 - **Reproducible capacity comparison:** [protocol](docs/benchmark-protocol-2026-12-16.md), [all synthetic results](evidence/local/benchmark-20261216.json), and [plain-language findings](docs/BENCHMARKS.md). This is not a measured production improvement claim.
