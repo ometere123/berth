@@ -318,12 +318,23 @@ def main() -> int:
         # tenant execution path. The fake key is ignored by the fixture runner
         # and no credential verification or provider call is attempted.
         synthetic_credential = synthetic_workspace_credential(session_secret, str(isolated["data"]["id"]))
+        fixture_workspace_id = str(isolated["data"]["id"])
+        fixture_consent_id = "local-fixture-consent-" + fixture_workspace_id
         seed_sql = (
             "UPDATE workspace_execution_budgets SET request_cap=1,token_cap=12000,enabled=1,"
-            "provider_free_plan_confirmed=1,updated_at=datetime('now'),updated_by='local-fixture' "
-            f"WHERE workspace_id={sql_quote(str(isolated['data']['id']))};"
+            "provider_free_plan_confirmed=1,provider_billing_acknowledged=1,"
+            "execution_consent_at=datetime('now'),"
+            f"execution_consent_id={sql_quote(fixture_consent_id)},"
+            "provider_plan_attestation='FREE',"
+            "provider_entitlement_status='USER_ATTESTED_NOT_INDEPENDENTLY_VERIFIED',"
+            "updated_at=datetime('now'),updated_by='local-fixture' "
+            f"WHERE workspace_id={sql_quote(fixture_workspace_id)};"
+            "INSERT INTO workspace_provider_consents(id,workspace_id,principal_id,request_cap,token_cap,"
+            "provider_plan_attestation,accepts_provider_billing_risk,consent_execution,consent_version,created_at) VALUES("
+            f"{sql_quote(fixture_consent_id)},{sql_quote(fixture_workspace_id)},'local-fixture',1,12000,"
+            "'FREE',1,1,'local-vertical-fixture-v1',datetime('now'));"
             "INSERT INTO workspace_cortensor_credentials(workspace_id,provider,credential_fingerprint,ciphertext_b64,nonce_b64,salt_b64,key_version,eligible_models_json,verified_at,enabled,created_at,updated_at,revoked_at) VALUES("
-            f"{sql_quote(str(isolated['data']['id']))},'cortensor',{sql_quote('local-fixture:' + str(isolated['data']['id']))},{sql_quote(synthetic_credential['ciphertext_b64'])},"
+            f"{sql_quote(fixture_workspace_id)},'cortensor',{sql_quote('local-fixture:' + fixture_workspace_id)},{sql_quote(synthetic_credential['ciphertext_b64'])},"
             f"{sql_quote(synthetic_credential['nonce_b64'])},{sql_quote(synthetic_credential['salt_b64'])},1,'[\"oss-20b\"]',"
             "'SYNTHETIC_LOCAL_FIXTURE',1,datetime('now'),datetime('now'),NULL);"
         )

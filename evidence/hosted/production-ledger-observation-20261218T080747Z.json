@@ -1,0 +1,37 @@
+{
+  "schema": "berth.production-ledger-observation.v1",
+  "evidence_class": "LIVE",
+  "source": "Read-only Cloudflare D1 Studio query",
+  "observed_at": "2026-12-18T08:07:47.274Z",
+  "database": "berth-control",
+  "scope": "legacy owner verification grant",
+  "query": "SELECT g.request_cap + COALESCE((SELECT SUM(request_delta) FROM verification_grant_extensions WHERE grant_id=g.id),0) AS authorized_attempt_cap, g.token_cap + COALESCE((SELECT SUM(token_delta) FROM verification_grant_extensions WHERE grant_id=g.id),0) AS authorized_token_cap, COUNT(a.id) AS cumulative_attempts, SUM(COALESCE(r.actual_tokens,a.actual_tokens,0)) AS confirmed_provider_tokens, SUM(CASE WHEN COALESCE(r.actual_tokens,a.actual_tokens) IS NULL THEN a.reserved_tokens ELSE 0 END) AS unresolved_reserved_tokens, SUM(COALESCE(r.actual_tokens,a.actual_tokens,a.reserved_tokens)) AS conservatively_accounted_tokens, SUM(CASE WHEN a.state='RESERVED' THEN 1 ELSE 0 END) AS reserved_attempts, SUM(CASE WHEN COALESCE(r.actual_tokens,a.actual_tokens) IS NULL THEN 1 ELSE 0 END) AS unresolved_attempts FROM verification_grant g LEFT JOIN verification_attempts a ON a.workspace_id='owner' LEFT JOIN verification_attempt_reconciliations r ON r.attempt_id=a.id WHERE g.id='initial-2026-12-16' GROUP BY g.id",
+  "grant": {
+    "authorized_attempt_cap": 30,
+    "authorized_token_cap": 100000,
+    "cumulative_attempts": 12,
+    "confirmed_provider_tokens": 3861,
+    "unresolved_reserved_tokens": 70628,
+    "conservatively_accounted_tokens": 74489,
+    "remaining_attempts": 18,
+    "nominal_remaining_tokens": 25511,
+    "reserved_attempts": 0,
+    "unresolved_attempts": 7
+  },
+  "application_state": {
+    "nonterminal_jobs": 0,
+    "active_schedules": 0,
+    "profiles": 6,
+    "approved_plans": 1,
+    "receipts": 6,
+    "successful_jobs": 1,
+    "failed_jobs": 2
+  },
+  "reconciliation_policy": "No unknown reservation was released. Owner-observed aggregate Portal usage was not allocated to individual attempts.",
+  "provider_quota": "UNKNOWN_CURRENT_TELEMETRY",
+  "limitations": [
+    "This is a point-in-time D1 snapshot, not live provider quota telemetry.",
+    "An approved plan in the database may be expired; plan eligibility requires a fresh runtime check.",
+    "Successful and failed application outcomes are distinct from provider request settlement."
+  ]
+}

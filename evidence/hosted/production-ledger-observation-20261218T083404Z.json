@@ -1,0 +1,98 @@
+{
+  "schema": "berth.production-ledger-observation.v1",
+  "evidence_class": "LIVE",
+  "source": "Read-only Cloudflare D1 Studio queries",
+  "database": "berth-control",
+  "scope": "legacy owner verification grant",
+  "observations": {
+    "grant_ledger_at": "2026-12-18T08:34:04.412Z",
+    "plan_schedule_at": "2026-12-18T08:34:04.693Z",
+    "workload_counts_at": "2026-12-18T08:34:30.621Z",
+    "profile_row_at": "2026-12-18T08:34:30.967Z",
+    "job_attempt_states_at": "2026-12-18T08:34:55.718Z"
+  },
+  "grant": {
+    "authorized_attempt_cap": 30,
+    "authorized_token_cap": 100000,
+    "cumulative_attempts": 13,
+    "confirmed_provider_tokens": 4676,
+    "unresolved_reserved_tokens": 70628,
+    "conservatively_accounted_tokens": 75304,
+    "reserved_attempts": 0,
+    "unresolved_attempts": 7,
+    "nominal_remaining_attempts": 17,
+    "nominal_remaining_tokens": 24696
+  },
+  "application_state": {
+    "workloads": 3,
+    "jobs": 9,
+    "job_states": {
+      "SUCCEEDED": 2,
+      "FAILED": 2,
+      "UNKNOWN_OUTCOME": 5
+    },
+    "provider_attempt_states": {
+      "SUCCEEDED": 6,
+      "FAILED": 2,
+      "UNKNOWN": 5
+    },
+    "profiles": 7,
+    "receipts": 7,
+    "enabled_schedules": 1
+  },
+  "latest_live_success": {
+    "job_id": "af26ef07-9bf7-4770-b490-4f55104aef33",
+    "workload_id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c",
+    "revision": 3,
+    "model": "oss-20b",
+    "provider_attempt_id": "cd0688ea-e9c4-4cb8-a132-2916d1a1210e",
+    "provider_tokens": 815,
+    "provider_latency_ms": 43656,
+    "application_state": "SUCCEEDED",
+    "acceptance_predicates_passed": 4,
+    "receipt_id": "5703879a-10b4-4bd3-b770-1efb5fc9cced",
+    "receipt_body_sha256": "9c0c07ffcf49723985f0a158fb40e32bb6ce3fcabd0f305b1a3cb21ad11bd84d"
+  },
+  "profile": {
+    "id": "52f669c5-6137-4c76-887e-40ab5f7d8e4b",
+    "workload_id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c",
+    "revision": 3,
+    "version": 2,
+    "status": "MEASURED",
+    "sample_count": 2,
+    "request_count": 2,
+    "successful_sample_count": 1,
+    "d1_measured_tokens": 815,
+    "d1_latency_ms_p95": 47079,
+    "api_all_run_token_p95": 1033,
+    "api_successful_token_p95": 815,
+    "telemetry_note": "One complete prior run was application-rejected after a settled provider response. The sample remains provisional; raw D1 measurement fields and derived all-run/success-only percentiles are kept distinct."
+  },
+  "approved_plan": {
+    "id": "a26d4387-6369-43d9-8145-ca0d6986d8e4",
+    "canonical_hash": "5ddf598259b261aed42851c75a928f68ca9fad7e734f546fc1fd153011b7e5db",
+    "state": "APPROVED",
+    "expires_at": "2026-12-18T10:29:08.896Z",
+    "independent_verifier": "PASS",
+    "admitted_jobs": 1
+  },
+  "bounded_schedule": {
+    "id": "b366f8f1-265e-4a1b-89b0-4077fafdf49c",
+    "enabled": true,
+    "remaining_runs": 1,
+    "next_run_at": "2026-12-18T09:29:10.465Z",
+    "latest_queue_event": "SENT",
+    "scheduled_jobs_at_observation": 0,
+    "verified_plan_id": "a26d4387-6369-43d9-8145-ca0d6986d8e4",
+    "verified_plan_hash": "5ddf598259b261aed42851c75a928f68ca9fad7e734f546fc1fd153011b7e5db",
+    "provider_capacity_reserved": false
+  },
+  "reconciliation_policy": "All seven unknown usage holds remain unchanged. Aggregate Portal usage is not assigned to individual attempts.",
+  "provider_quota": "UNKNOWN_CURRENT_TELEMETRY",
+  "limitations": [
+    "The owner's Free Plan Portal snapshot is historical and does not provide current rolling quota telemetry.",
+    "Portal request counters are recorded rollout telemetry, not represented as provider-enforced request limits.",
+    "The enabled schedule is one run only; plan approval and BERTH accounting do not reserve Cortensor network capacity.",
+    "D1 queries were read-only but were captured separately over about 51 seconds, not as one atomic transaction."
+  ]
+}

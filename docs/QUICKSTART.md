@@ -16,16 +16,17 @@ npm run build --prefix apps/web
 .venv/bin/python scripts/test_local_workspace_isolation.py
 ```
 
-Verify the sanitized production evidence without making provider requests:
+Verify the sanitized production evidence and regenerate the public evidence download without making provider requests:
 
 ```bash
-.venv/bin/python -m berth verify-receipt evidence/live/openminion-run-4e3be0b2-receipt.json --trust-store docs/BERTH_RECEIPT_TRUST.json
-.venv/bin/python -m berth verify-plan evidence/live/production-capacity-plan-20261218.json
-.venv/bin/python scripts/replay_live_trace.py
+.venv/bin/python -m berth verify-receipt evidence/live/openminion-run-af26ef07-receipt.json --trust-store docs/BERTH_RECEIPT_TRUST.json
+.venv/bin/python -m berth verify-plan evidence/live/production-capacity-plan-rev3-20261218.json
+.venv/bin/python scripts/replay_corrected_live_trace.py
+python scripts/build_public_evidence_bundle.py
 python scripts/build_evidence_manifest.py --check
 ```
 
-The receipt command should report valid integrity and authenticity. The plan verifier checks the exported finite constraints and profile envelope; it does not assert backend hash authenticity because private context is omitted. The replay is one real trace and is not statistically meaningful.
+The receipt command should report valid integrity and authenticity. The plan verifier checks the exported finite constraints and profile envelope; it does not assert backend hash authenticity because private context is omitted. The current D1 point-in-time snapshot is [here](../evidence/hosted/production-ledger-observation-20261218T083404Z.json), and the hosted deployment verification is [here](../evidence/hosted/deployment-verification-20261218T0843Z.json). The replay is one real trace and is not statistically meaningful; it contrasts an 815-token observation with the 16,000-token internal BERTH envelope. It makes no provider request and reports the visible 16,000-token BERTH envelope versus 815 observed tokens.
 
 The runner's pinned OpenMinion installation uses [`apps/runner/install_runtime.sh`](../apps/runner/install_runtime.sh). The [CI workflow](../.github/workflows/ci.yml) is the authoritative clean-install sequence, including dependency audits, Wrangler dry run, browser tests and evidence-manifest verification.
 

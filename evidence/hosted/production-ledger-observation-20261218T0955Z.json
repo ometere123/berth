@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "HOSTED_READ_ONLY_D1_OBSERVATION",
+  "observed_at": "2026-12-18T09:55:00Z",
+  "source": {
+    "service": "Cloudflare D1",
+    "database": "berth-control",
+    "access": "authenticated Cloudflare API read-only SELECT queries",
+    "production_worker_version_at_observation": 35
+  },
+  "owner_grant": {
+    "request_cap": 30,
+    "token_cap": 100000,
+    "base_grant": { "request_cap": 30, "token_cap": 50000 },
+    "immutable_extension": { "request_delta": 0, "token_delta": 50000 },
+    "attempts": 14,
+    "provider_settled_attempts": 7,
+    "provider_reported_tokens": 5746,
+    "unsettled_attempts": 7,
+    "unsettled_reserved_tokens": 70628,
+    "conservatively_accounted_tokens": 76374,
+    "nominal_remaining_attempts": 16,
+    "nominal_remaining_tokens": 23626
+  },
+  "execution_state": {
+    "jobs_in_flight": 0,
+    "active_schedules": 0,
+    "active_attempt_reservations": 0,
+    "jobs_by_state": { "FAILED": 2, "SUCCEEDED": 3, "UNKNOWN_OUTCOME": 5 },
+    "historical_unknown_outcome_jobs": 5
+  },
+  "workspace_state": {
+    "existing_workspaces": 11,
+    "enabled_execution_budgets": 0,
+    "enabled_workspace_credentials": 0,
+    "workload_profile_rows": 8,
+    "verified_plan_rows": 2,
+    "schedule_rows": 2,
+    "run_receipt_rows": 8,
+    "demand_contract_rows": 0
+  },
+  "provider_quota": {
+    "status": "UNKNOWN",
+    "last_owner_observed_snapshot_at": "2026-12-16",
+    "request_counters_are_provider_enforced": false
+  },
+  "migration_precondition": {
+    "production_schedule_was_terminal": true,
+    "in_flight_jobs": 0,
+    "active_schedules": 0,
+    "active_attempt_reservations": 0,
+    "enabled_tenant_budgets": 0,
+    "time_travel_bookmark": "0000002e-0000023c-00005145-b8757469786eac09af4a53c47ab75286",
+    "bookmark_is_full_sql_export": false
+  },
+  "accounting_note": "The seven unsettled attempts include two application-failed provider attempts and five UNKNOWN provider outcomes. All seven reservations remain included in conservative exposure. No attempt was reconciled from aggregate Portal usage."
+}

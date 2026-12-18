@@ -193,7 +193,7 @@ test('public entry, authenticated vertical workflow, evidence export and respons
       return json(state.budget);
     }
     if (path === '/api/v1/workspaces/fixture-team-001/credentials/cortensor' && request.method() === 'GET') return json(state.cortensorCredential);
-    if (path === '/api/v1/workspaces/fixture-team-001/credentials/cortensor' && request.method() === 'PUT') {
+    if (path === '/api/v1/workspaces/fixture-team-001/credentials/cortensor' && request.method() === 'POST') {
       expect(request.postDataJSON()).toEqual({ api_key: 'fixture-secret-key-value-123456' });
       state.cortensorCredential = { provider: 'cortensor', configured: true, enabled: true, verified_at: '2026-12-17T00:00:00.000Z', eligible_models: ['oss-20b'] };
       return json(state.cortensorCredential);
@@ -227,14 +227,21 @@ test('public entry, authenticated vertical workflow, evidence export and respons
 
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /Make every inference count/i })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Open private workspace/i })).toHaveAttribute('href', '/app/overview');
+  await expect(page.getByRole('link', { name: /Create workspace/i })).toHaveAttribute('href', '/register');
+  await expect(page.getByRole('link', { name: 'Workspace sign in' })).toHaveAttribute('href', '/sign-in');
   const publicAccessibility = await new AxeBuilder({ page }).analyze();
   expect(publicAccessibility.violations, JSON.stringify(publicAccessibility.violations.map((violation) => ({ id: violation.id, help: violation.help, nodes: violation.nodes.map((node) => ({ target: node.target, summary: node.failureSummary })) })), null, 2)).toEqual([]);
   await page.goto('/sign-in');
   const password = page.getByLabel('Workspace access or invitation key');
   await expect(password).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Create a workspace' })).toHaveAttribute('href', '/register');
+  await expect(page.getByRole('link', { name: 'Recover workspace access' })).toHaveAttribute('href', '/recover');
+  await expect(page.getByRole('link', { name: 'Accept invitation securely' })).toHaveAttribute('href', '/invitation');
+  await expect(page.getByRole('link', { name: 'Explore the credential-free showcase' })).toHaveAttribute('href', '/showcase');
   const signInAccessibility = await new AxeBuilder({ page }).analyze();
   expect(signInAccessibility.violations, JSON.stringify(signInAccessibility.violations.map((violation) => ({ id: violation.id, help: violation.help, nodes: violation.nodes.map((node) => ({ target: node.target, summary: node.failureSummary })) })), null, 2)).toEqual([]);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'BERTH' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(password).toBeFocused();
   await page.getByRole('button', { name: /Continue securely/i }).click();
@@ -418,7 +425,9 @@ test('public entry, authenticated vertical workflow, evidence export and respons
   await page.getByLabel('Cumulative request allowance').fill('4');
   await page.getByLabel('Cumulative token allowance').fill('24000');
   await page.getByLabel('Enable workspace inference').check();
-  await page.getByLabel('Account owner confirms this credential is on an eligible free plan.').check();
+  await page.getByLabel(/I checked that this key belongs to my eligible free-plan account/).check();
+  await page.getByLabel('I explicitly authorize inference within this workspace’s limits.').check();
+  await page.getByLabel('I understand Cortensor controls charges associated with my key; BERTH does not buy provider service.').check();
   await page.getByRole('button', { name: 'Save workspace budget' }).click();
   await expect.poll(() => state.budget?.enabled).toBe(true);
   await expect.poll(() => state.budget?.provider_free_plan_confirmed).toBe(true);

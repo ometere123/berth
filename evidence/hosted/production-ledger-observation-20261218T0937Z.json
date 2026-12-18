@@ -1,0 +1,122 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "LIVE_PRODUCTION_D1_OBSERVATION",
+  "observed_at": "2026-12-18 09:39:53 UTC",
+  "source": "Cloudflare D1 read-only query via authenticated D1 Studio",
+  "owner_grant": {
+    "id": "initial-2026-12-16",
+    "attempt_cap": 30,
+    "token_cap": 50000,
+    "extension": {
+      "id": "owner-extension-2026-12-16",
+      "attempt_delta": 0,
+      "token_delta": 50000,
+      "created_at": "2026-12-16 08:20:58"
+    }
+  },
+  "owner_ledger": {
+    "attempts": 14,
+    "token_settled_attempts": 7,
+    "unknown_state_attempts": 5,
+    "reserved_state_attempts": 0,
+    "confirmed_tokens": 5746,
+    "conservatively_accounted_tokens": 76374,
+    "unresolved_reserved_tokens": 70628
+  },
+  "owner_quota_snapshot": {
+    "observed_at": "2026-12-16T08:32:00Z",
+    "plan": "Free",
+    "session_tokens_used": 0,
+    "session_tokens_cap": 200000,
+    "weekly_tokens_used": 7360,
+    "weekly_tokens_cap": 2000000,
+    "recorded_requests_2h": 0,
+    "recorded_requests_7d": 4,
+    "request_limits_provider_enforced": false,
+    "source": "Owner-observed authenticated Cortensor Portal dashboard at approximately 2026-12-16 09:32 WAT; snapshot only, not live telemetry. Request counters are recorded rollout counters, not confirmed provider-enforced request limits.",
+    "quota_freshness": "HISTORICAL_OWNER_OBSERVED_SNAPSHOT; CURRENT_PROVIDER_QUOTA_UNKNOWN"
+  },
+  "completed_workflow": {
+    "workload_id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c",
+    "workload_revision": 3,
+    "sdk_version": "0.1.27",
+    "provider": "Cortensor",
+    "configured_model": "oss-20b",
+    "actual_model": "oss-20b",
+    "application_state": "SUCCEEDED",
+    "provider_attempt": {
+      "id": "7b6c9b3b-3aab-458a-b43a-0df84ad02d3f",
+      "state": "SUCCEEDED",
+      "reserved_tokens": 3098,
+      "actual_tokens": 1070,
+      "http_status": 200,
+      "provider_request_id": "gw-270313df-7a93-44df-a7bc-ca8353ff0e5c",
+      "actual_model": "oss-20b",
+      "provider_latency_ms": 184781,
+      "settlement_source": "openminion_provider_response",
+      "started_at": "2026-12-18 09:30:47",
+      "finished_at": "2026-12-18 09:33:52"
+    },
+    "tool_invocation": {
+      "name": "lookup_berth_reference",
+      "mode": "OPENMINION_SDK_EXECUTE_TOOL_RUN",
+      "verified": true,
+      "source_id": "berth:execution:v1",
+      "count": 1
+    },
+    "acceptance": {
+      "criteria_total": 4,
+      "criteria_passed": 4,
+      "typed_output": "PASS",
+      "registered_tool": "PASS",
+      "output_text_included": false
+    },
+    "profile": {
+      "id": "c3814908-0636-488a-bbbc-d82ea3080550",
+      "version": 3,
+      "status": "MEASURED",
+      "sample_count": 3,
+      "request_count": 3,
+      "measured_tokens": 1033,
+      "token_p95": 1070,
+      "successful_token_p95": 1070,
+      "latency_ms_p50": 47079,
+      "latency_ms_p95": 188338,
+      "success_count": 2,
+      "failure_count": 1,
+      "unknown_count": 0,
+      "complete_run_count": 3,
+      "observed_from": "2026-12-18T07:57:39.616Z",
+      "observed_to": "2026-12-18T09:29:12.694Z",
+      "updated_at": "2026-12-18T09:33:53.682Z",
+      "confidence": "PROVISIONAL_SMALL_SAMPLE",
+      "sample_note": "Three complete runs, two successful and one failed; estimates remain provisional."
+    },
+    "schedule": {
+      "id": "b366f8f1-265e-4a1b-89b0-4077fafdf49c",
+      "enabled": false,
+      "remaining_runs": 0,
+      "plan_id": "a26d4387-6369-43d9-8145-ca0d6986d8e4",
+      "plan_hash": "5ddf598259b261aed42851c75a928f68ca9fad7e734f546fc1fd153011b7e5db",
+      "job_id": "5740470a-687d-41fd-9d9e-42e2119f45e8",
+      "job_state": "SUCCEEDED",
+      "job_created_at": "2026-12-18T09:29:12.694Z"
+    },
+    "receipt": {
+      "id": "5e60df3e-85ff-462f-b18c-5c2e1a4c91ca",
+      "body_sha256": "f1c54542312093a6c188fd5f06a6d99fd5392095b14fefe0d531a3a4d4da9458",
+      "signature_algorithm": "Ed25519",
+      "issuer_id": "berth-owner-workspace",
+      "key_id": "berth-ed25519-6453b2f10d147d42",
+      "integrity_verified": true,
+      "authenticity_verified": true,
+      "path": "evidence/live/openminion-scheduled-occurrence-5740470a-receipt.json"
+    },
+    "result_handling": "Sanitized receipt includes structured checks and accounting; private prompt and model response are omitted."
+  },
+  "limitations": [
+    "D1 is authoritative for BERTH's ledger, not a real-time Cortensor account dashboard.",
+    "Provider request counters remain recorded telemetry, not confirmed provider-enforced request limits.",
+    "The provider's current rolling quota was not independently queried."
+  ]
+}

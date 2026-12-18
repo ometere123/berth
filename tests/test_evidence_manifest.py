@@ -1,4 +1,5 @@
 import csv
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,6 +15,28 @@ class EvidenceManifestTests(unittest.TestCase):
         self.assertEqual(len(rows), 88)
         self.assertEqual(len({row["id"] for row in rows}), 88)
         self.assertTrue(all(row["status"] in {"PASS", "IN_PROGRESS", "NOT_RUN", "BLOCKED"} for row in rows))
+
+    def test_pass_rows_resolve_to_existing_artifacts_and_manifested_evidence(self):
+        root = Path(__file__).resolve().parents[1]
+        with (root / "ACCEPTANCE_MATRIX.csv").open(newline="", encoding="utf-8") as source:
+            rows = list(csv.DictReader(source))
+        manifest = json.loads((root / "evidence/evidence-manifest.json").read_text())
+        manifested = {entry["path"] for entry in manifest["files"]}
+        for row in rows:
+            if row["status"] != "PASS":
+                continue
+            refs = [item.strip() for item in row["evidence_ref"].split(";") if item.strip()]
+            self.assertTrue(refs, f"PASS {row['id']} needs inspectable evidence")
+            for ref in refs:
+                target = root / ref
+                self.assertTrue(target.exists(), f"{row['id']} has missing evidence reference {ref}")
+                if target.is_dir() and (ref.startswith("evidence/") or ref.startswith("docs/screenshots/")):
+                    children = [child.relative_to(root).as_posix() for child in target.rglob("*") if child.is_file()]
+                    self.assertTrue(children, f"{row['id']} references an empty evidence directory {ref}")
+                    for child in children:
+                        self.assertIn(child, manifested, f"{row['id']} artifact {child} is absent from checksum manifest")
+                elif not target.is_dir() and (ref.startswith("evidence/") or ref.startswith("docs/screenshots/")) and ref != "evidence/evidence-manifest.json":
+                    self.assertIn(ref, manifested, f"{row['id']} evidence is absent from checksum manifest")
 
     def test_manifest_hashes_are_sorted_and_labeled_by_evidence_mode(self):
         with tempfile.TemporaryDirectory() as temp:

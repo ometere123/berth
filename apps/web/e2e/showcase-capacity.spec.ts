@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {execFileSync} from 'node:child_process';
-import {existsSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 
 test('anonymous capacity comparison shows binding constraint and exports assumptions',async ({page})=>{
@@ -46,12 +46,30 @@ print(len(plan(problem)['schedule']))`;
 test('public evidence is candid and mobile scenario has no horizontal overflow',async ({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto('/showcase');
+  await expect(page.getByRole('link',{name:'Create workspace'})).toHaveAttribute('href','/register');
+  await expect(page.getByRole('link',{name:'Get started · create a workspace'})).toHaveAttribute('href','/register');
   await expect(page.getByRole('heading',{name:'Check the claim, then inspect the source.'})).toBeVisible();
   await page.getByRole('button',{name:'Make it infeasible'}).click();
   await expect(page.getByText(/BERTH admits 0/)).toBeVisible();
-  await expect(page.getByText(/A separate authenticated production OpenMinion run completed/)).toBeVisible();
-  await expect(page.getByText(/Its profile is provisional/)).toBeVisible();
-  await expect(page.getByRole('link',{name:'Inspect the bounded schedule failure receipt →'})).toHaveAttribute('href',/scheduled-run-truncated-20261218\.json$/);
-  await expect(page.getByRole('link',{name:'Captioned judge walkthrough'})).toHaveAttribute('href',/berth-public-judge-walkthrough-20261218-captioned\.mp4$/);
+  await expect(page.getByText(/The latest authenticated OpenMinion run completed/)).toBeVisible();
+  await expect(page.getByText(/The latest profile has three complete runs/)).toBeVisible();
+  await expect(page.getByRole('link',{name:'Inspect sanitized live receipt →'})).toHaveAttribute('href',/openminion-run-af26ef07-receipt\.json$/);
+  await expect(page.getByRole('link',{name:'Inspect exact plan binding →'})).toHaveAttribute('href',/production-plan-and-schedule-rev3-20261218\.json$/);
+  await expect(page.getByText(/The exact approved occurrence completed one OpenMinion request/)).toBeVisible();
+  await expect(page.getByRole('link',{name:'Inspect scheduled-run receipt →'})).toHaveAttribute('href',/openminion-scheduled-occurrence-5740470a-receipt\.json$/);
+  await expect(page.getByRole('link',{name:'Captioned public walkthrough'})).toHaveAttribute('href',/berth-public-judge-walkthrough-20261218-captioned\.mp4$/);
+  const bundlePromise=page.waitForEvent('download');
+  await page.getByRole('link',{name:'Download sanitized live evidence bundle'}).click();
+  const bundleDownload=await bundlePromise;
+  expect(bundleDownload.suggestedFilename()).toBe('berth-live-evidence-rev4-20261218.json');
+  const bundlePath=await bundleDownload.path();
+  expect(bundlePath).not.toBeNull();
+  const bundle=JSON.parse(readFileSync(bundlePath!, 'utf8'));
+  expect(bundle.schema).toBe('berth.public-evidence-bundle.v1');
+  expect(bundle.privacy.private_prompt_included).toBe(false);
+  expect(bundle.verification.receipt_authenticity).toBe(true);
+  expect(bundle.verification.scheduled_receipt_authenticity).toBe(true);
+  expect(bundle.verification.provider_capacity_reserved).toBe(false);
+  expect(bundle.artifacts.scheduled_run_observation.application_state).toBe('SUCCEEDED');
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

@@ -9,6 +9,8 @@ test('public landing, sign-in, and invitation layouts stay accessible from mobil
     { path: '/', name: 'landing', heading: 'Make every inference count.' },
     { path: '/showcase', name: 'showcase', heading: 'Make every inference count.' },
     { path: '/sign-in', name: 'sign-in', heading: 'Welcome back.' },
+    { path: '/register', name: 'register', heading: 'Create your workspace.' },
+    { path: '/recover', name: 'recover', heading: 'Recover workspace access.' },
     { path: '/invitation', name: 'invitation', heading: 'Accept your invitation.' },
   ];
   const widths = [1920, 1440, 1024, 768, 390];
@@ -18,6 +20,20 @@ test('public landing, sign-in, and invitation layouts stay accessible from mobil
   for (const route of routes) {
     await page.goto(route.path);
     await expect(page.getByRole('heading', { level: 1, name: route.heading })).toBeVisible();
+    if (route.path === '/register') {
+      const contrast = await page.locator('.registrationCard button.primary').evaluate((button) => {
+        const color = (value: string) => value.match(/[\d.]+/g)?.map(Number).slice(0, 3) || [0, 0, 0];
+        const luminance = (rgb: number[]) => {
+          const channels = rgb.map((value) => value / 255).map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+          return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+        };
+        const style = getComputedStyle(button);
+        const [first, second] = [luminance(color(style.color)), luminance(color(style.backgroundColor))].sort((a, b) => b - a);
+        return { ratio: (first + 0.05) / (second + 0.05), opacity: style.opacity, foreground: style.color, background: style.backgroundColor };
+      });
+      expect(contrast.ratio, JSON.stringify(contrast)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast.opacity).toBe('1');
+    }
     for (const width of widths) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 960 });
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));

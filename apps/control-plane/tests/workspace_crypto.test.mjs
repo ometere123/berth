@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decryptWorkspaceCredential, encryptWorkspaceCredential, fingerprintWorkspaceCredential } from '../src/workspace_crypto.ts';
+import { decryptWorkspaceCredential, decryptOneTimeResponse, encryptOneTimeResponse, encryptWorkspaceCredential, fingerprintWorkspaceCredential } from '../src/workspace_crypto.ts';
 
 const secret = 'session-secret-for-tests-with-at-least-thirty-two-bytes';
 
@@ -38,4 +38,14 @@ test('workspace credential fingerprints are stable, keyed and identify reuse acr
   assert.notEqual(left, differentKey);
   assert.notEqual(left, differentSecret);
   assert.doesNotMatch(left, /provider-key/);
+});
+
+test('pending one-time registration/recovery response envelopes are context-bound encrypted values', async () => {
+  const secret = JSON.stringify({ access_key: 'synthetic-access-key', recovery_code: 'synthetic-recovery-code' });
+  const scope = 'registration:workspace-a:membership-a:idem-a';
+  const encrypted = await encryptOneTimeResponse('session-secret-for-tests-with-at-least-thirty-two-bytes', scope, secret);
+  assert.equal(await decryptOneTimeResponse('session-secret-for-tests-with-at-least-thirty-two-bytes', scope, encrypted), secret);
+  assert.notEqual(encrypted.ciphertext_b64, secret);
+  await assert.rejects(() => decryptOneTimeResponse('session-secret-for-tests-with-at-least-thirty-two-bytes', 'registration:workspace-b:membership-a:idem-a', encrypted));
+  await assert.rejects(() => decryptOneTimeResponse('another-secret-with-at-least-thirty-two-bytes', scope, encrypted));
 });

@@ -33,6 +33,10 @@ class WorkspaceTenancyTests(unittest.TestCase):
             (workspace, workspace, founder or f"principal-{workspace}", source, "2026-12-17"),
         )
         body = {
+            # Operator aggregation intentionally includes only contracts whose
+            # data mode is LIVE. The SQLite fixture is isolated; this flag is
+            # only to exercise that production filter against local rows.
+            "mode": "LIVE",
             "provider_constraints": ["cortensor"], "required_capabilities": ["text"],
             "consent_scope": "AGGREGATE_ONLY" if opt_in else "PRIVATE",
             "buckets": [{"requested_runs": 2, "resource_envelope": [
@@ -73,6 +77,12 @@ class WorkspaceTenancyTests(unittest.TestCase):
         self.db.execute("UPDATE workspaces SET founder_principal_id='principal-w5',source='OWNER_MANAGED' WHERE id='w5'")
         self.assertEqual(self.db.execute(self.sql).fetchall(), [])
 
+    def test_self_service_workspaces_do_not_count_as_independent_organizations(self):
+        for n in range(1, 7):
+            self.add_contract(f"self-service-{n}")
+            self.db.execute("UPDATE workspaces SET registration_mode='SELF_SERVICE' WHERE id=?", (f"self-service-{n}",))
+        self.assertEqual(self.db.execute(self.sql).fetchall(), [])
+
     def test_membership_constraints_and_owner_seed(self):
         row = self.db.execute("SELECT id,founder_principal_id,source FROM workspaces WHERE id='owner'").fetchone()
         self.assertEqual(row, ("owner", "legacy-owner", "LEGACY_OWNER"))
@@ -108,6 +118,15 @@ class WorkspaceTenancyTests(unittest.TestCase):
             self.db.execute(
                 "INSERT INTO workspace_execution_budgets(workspace_id,request_cap,token_cap,enabled,provider_free_plan_confirmed,updated_at,updated_by) VALUES(?,2,1000,1,1,'2026-12-17','owner')",
                 (workspace,),
+            )
+            consent_id = f'consent-{workspace}'
+            self.db.execute(
+                "INSERT INTO workspace_provider_consents(id,workspace_id,principal_id,request_cap,token_cap,provider_plan_attestation,accepts_provider_billing_risk,consent_execution,consent_version,created_at) VALUES(?,?,?,2,1000,'FREE',1,1,'test-consent-v1','2026-12-17')",
+                (consent_id, workspace, f'principal-{workspace}'),
+            )
+            self.db.execute(
+                "UPDATE workspace_execution_budgets SET provider_billing_acknowledged=1,execution_consent_at='2026-12-17',execution_consent_id=?,provider_plan_attestation='FREE',provider_entitlement_status='USER_ATTESTED_NOT_INDEPENDENTLY_VERIFIED' WHERE workspace_id=?",
+                (consent_id, workspace),
             )
             self.db.execute(
                 "INSERT INTO workspace_cortensor_credentials(workspace_id,credential_fingerprint,ciphertext_b64,nonce_b64,salt_b64,eligible_models_json,verified_at,enabled,created_at,updated_at) VALUES(?,?,'cipher','nonce','salt','[\"oss-20b\",\"qwen\"]','2026-12-17',1,'2026-12-17','2026-12-17')",
@@ -181,6 +200,9 @@ class WorkspaceTenancyTests(unittest.TestCase):
         self.assertIn("workspaceId==='owner'&&!actor.legacyOwner", worker)
         self.assertIn("env.RUNNER_CREDENTIAL_SCOPE!=='workspace-v1'", worker)
         self.assertIn("provider_free_plan_confirmed=1", worker)
+        self.assertIn("provider_billing_acknowledged=1", worker)
+        self.assertIn("provider_plan_attestation='FREE'", worker)
+        self.assertIn("w.registration_mode<>'SELF_SERVICE'", worker)
         self.assertIn("UPDATE workspace_execution_budgets SET enabled=0", worker)
         self.assertIn("/api/v1/auth/invitations/accept", worker)
         self.assertIn("/api/v1/auth/switch-workspace", worker)
@@ -195,6 +217,98 @@ class WorkspaceTenancyTests(unittest.TestCase):
         self.assertIn("capacity_scope:ownerScope?'BERTH_CUMULATIVE_VERIFICATION_GRANT_ONLY':'BERTH_WORKSPACE_BUDGET_ONLY'", worker)
         self.assertIn("const workspaceCanDispatch=workspaceId==='owner'||await executionReady(env,workspaceId)", worker)
         self.assertIn("AND ? >= (SELECT COUNT(*) FROM verification_attempts a WHERE a.workspace_id=workspace_execution_budgets.workspace_id)", worker)
+
+    def test_self_service_registration_isolated_and_zero_budget(self):
+        migration = (ROOT / "apps/control-plane/migrations/0021_self_service_onboarding.sql").read_text()
+        self.assertIn("registration_mode TEXT NOT NULL DEFAULT 'OWNER_MANAGED'", migration)
+        self.db.execute(
+            "INSERT INTO workspaces(id,label,founder_principal_id,source,idempotency_key,created_at,registration_mode) VALUES('self-a','Self A','principal-a','OWNER_MANAGED','hash-a','2026-12-18','SELF_SERVICE')"
+        )
+        self.db.execute(
+            "INSERT INTO workspace_memberships(id,workspace_id,principal_id,role,credential_sha256,created_at) VALUES('owner-a','self-a','principal-a','owner','secret-hash-a','2026-12-18')"
+        )
+        self.db.execute("INSERT INTO workspace_execution_budgets(workspace_id,updated_at,updated_by) VALUES('self-a','2026-12-18','principal-a')")
+        self.assertEqual(self.db.execute("SELECT registration_mode,owner_key_confirmed_at FROM workspaces WHERE id='self-a'").fetchone(), ('SELF_SERVICE', None))
+        self.assertEqual(self.db.execute("SELECT request_cap,token_cap,enabled,provider_free_plan_confirmed,provider_billing_acknowledged,provider_entitlement_status FROM workspace_execution_budgets WHERE workspace_id='self-a'").fetchone(), (0, 0, 0, 0, 0, 'UNKNOWN'))
+        self.assertEqual(self.db.execute("SELECT session_version FROM workspace_memberships WHERE id='owner-a'").fetchone(), (1,))
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO workspaces(id,label,founder_principal_id,source,idempotency_key,created_at,registration_mode) VALUES('self-b','Self B','principal-b','OWNER_MANAGED','hash-a','2026-12-18','SELF_SERVICE')"
+            )
+
+    def test_consent_guard_requires_billing_ack_owner_key_confirmation_and_scoped_credential(self):
+        self.db.execute("INSERT INTO verification_grant(id,request_cap,token_cap,source) VALUES('initial-2026-12-16',30,50000,'OWNER_AUTHORIZED')")
+        self.db.execute("INSERT INTO workspaces(id,label,founder_principal_id,source,created_at,registration_mode) VALUES('self-consent','Self','principal','OWNER_MANAGED','2026-12-18','SELF_SERVICE')")
+        self.db.execute("INSERT INTO workspace_execution_budgets(workspace_id,request_cap,token_cap,enabled,provider_free_plan_confirmed,updated_at,updated_by) VALUES('self-consent',2,1000,1,1,'2026-12-18','principal')")
+        self.db.execute("INSERT INTO workspace_provider_consents(id,workspace_id,principal_id,request_cap,token_cap,provider_plan_attestation,accepts_provider_billing_risk,consent_execution,consent_version,created_at) VALUES('c-self','self-consent','principal',2,1000,'FREE',1,1,'test-v1','2026-12-18')")
+        self.db.execute("UPDATE workspace_execution_budgets SET provider_billing_acknowledged=1,execution_consent_at='2026-12-18',execution_consent_id='c-self',provider_plan_attestation='FREE',provider_entitlement_status='USER_ATTESTED_NOT_INDEPENDENTLY_VERIFIED' WHERE workspace_id='self-consent'")
+        self.db.execute("INSERT INTO workspace_cortensor_credentials(workspace_id,credential_fingerprint,ciphertext_b64,nonce_b64,salt_b64,eligible_models_json,verified_at,enabled,created_at,updated_at) VALUES('self-consent','tenant-key-fingerprint','cipher','nonce','salt','[\"oss-20b\"]','2026-12-18',1,'2026-12-18','2026-12-18')")
+        insert_attempt = "INSERT INTO verification_attempts(id,workspace_id,model,state,reserved_tokens,started_at) VALUES('consent-attempt','self-consent','oss-20b','RESERVED',100,'2026-12-18')"
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(insert_attempt)
+        self.db.execute("UPDATE workspaces SET owner_key_confirmed_at='2026-12-18' WHERE id='self-consent'")
+        self.db.execute(insert_attempt)
+        self.assertEqual(self.db.execute("SELECT workspace_id,reserved_tokens FROM verification_attempts WHERE id='consent-attempt'").fetchone(), ('self-consent', 100))
+
+    def test_registration_trigger_limits_concurrent_and_repeated_source_attempts(self):
+        for number in range(10):
+            self.db.execute("INSERT INTO workspace_registration_rate_events(id,ip_hash,created_at) VALUES(?,?,datetime('now'))", (f'rate-{number}', 'same-source-hash'))
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT INTO workspace_registration_rate_events(id,ip_hash,created_at) VALUES('rate-over','same-source-hash',datetime('now'))")
+
+    def test_registration_trigger_has_atomic_global_hourly_limit(self):
+        for number in range(100):
+            self.db.execute("INSERT INTO workspace_registration_rate_events(id,ip_hash,created_at) VALUES(?,?,datetime('now'))", (f'global-rate-{number}', f'source-{number}'))
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT INTO workspace_registration_rate_events(id,ip_hash,created_at) VALUES('global-rate-over','new-source',datetime('now'))")
+
+    def test_registration_route_uses_origin_idempotency_and_one_time_key(self):
+        worker = (ROOT / "apps/control-plane/src/index.ts").read_text(encoding="utf-8")
+        registration = worker[worker.index("if(path==='/api/v1/auth/register'"):worker.index("if(path==='/api/v1/auth/login'")]
+        self.assertIn("originAllowed(req,env)", registration)
+        self.assertIn("idempotency-key", registration)
+        self.assertIn("access_key_disclosure:'ONCE'", registration)
+        self.assertIn("recovery_code:recoveryCode", registration)
+        self.assertIn("execution_enabled:false", registration)
+        self.assertIn("registration-idempotency:v1", registration)
+        self.assertIn("encryptOneTimeResponse", registration)
+        self.assertIn("workspace_registration_rate_events", registration)
+        self.assertIn("/api/v1/auth/credential/confirm", worker)
+        self.assertIn("/api/v1/auth/credential/rotate", worker)
+        self.assertIn("/api/v1/auth/recover", worker)
+        self.assertIn("provider_quota_status:'UNKNOWN'", worker)
+        self.assertIn("accept_provider_billing_risk", worker)
+
+    def test_recovery_code_is_workspace_scoped_single_use_and_replay_cache_is_encrypted(self):
+        self.db.execute("INSERT INTO workspaces(id,label,founder_principal_id,source,created_at,registration_mode) VALUES('recovery-a','Recovery','principal-a','OWNER_MANAGED','2026-12-18','SELF_SERVICE')")
+        self.db.execute("INSERT INTO workspace_memberships(id,workspace_id,principal_id,role,credential_sha256,created_at) VALUES('recovery-owner','recovery-a','principal-a','owner','access-hash','2026-12-18')")
+        self.db.execute("INSERT INTO workspace_execution_budgets(workspace_id,request_cap,token_cap,enabled,updated_at,updated_by) VALUES('recovery-a',3,5000,0,'2026-12-18','principal-a')")
+        self.db.execute("INSERT INTO workspace_membership_recovery_codes(id,workspace_id,membership_id,code_hmac,created_at) VALUES('code-a','recovery-a','recovery-owner','hmac-a','2026-12-18')")
+        self.db.execute("INSERT INTO workspace_registration_attempts(id,ip_hash,idempotency_hash,workspace_id,membership_id,session_version,response_ciphertext_b64,response_nonce_b64,response_salt_b64,response_expires_at,outcome,created_at) VALUES('reg-a','ip-hash','idem-hash','recovery-a','recovery-owner',1,'cipher','nonce','salt','2099-01-01','CREATED','2026-12-18')")
+        # Raw access and recovery secrets have no columns in either table.
+        registration_columns = {row[1] for row in self.db.execute('PRAGMA table_info(workspace_registration_attempts)')}
+        recovery_columns = {row[1] for row in self.db.execute('PRAGMA table_info(workspace_membership_recovery_codes)')}
+        self.assertNotIn('access_key', registration_columns)
+        self.assertNotIn('recovery_code', registration_columns | recovery_columns)
+        self.assertIn('response_ciphertext_b64', registration_columns)
+        self.assertEqual(self.db.execute("SELECT code_hmac FROM workspace_membership_recovery_codes WHERE id='code-a'").fetchone(), ('hmac-a',))
+        self.db.commit()
+
+        # First recovery claimant atomically consumes the code and rotates the
+        # membership/session version; a concurrent stale claimant cannot mutate
+        # the budget or install a second key.
+        self.db.execute('BEGIN')
+        consumed = self.db.execute("UPDATE workspace_membership_recovery_codes SET used_at='2026-12-18T00:00:00Z',consumed_by='claim-1' WHERE id='code-a' AND used_at IS NULL").rowcount
+        changed = self.db.execute("UPDATE workspace_memberships SET credential_sha256='new-hash',session_version=session_version+1 WHERE id='recovery-owner' AND session_version=1 AND EXISTS(SELECT 1 FROM workspace_membership_recovery_codes WHERE id='code-a' AND consumed_by='claim-1')").rowcount
+        self.db.commit()
+        self.assertEqual((consumed, changed), (1, 1))
+        self.db.execute('BEGIN')
+        stale_consumed = self.db.execute("UPDATE workspace_membership_recovery_codes SET used_at='2026-12-18T00:00:01Z',consumed_by='claim-2' WHERE id='code-a' AND used_at IS NULL").rowcount
+        stale_member = self.db.execute("UPDATE workspace_memberships SET credential_sha256='other-hash',session_version=session_version+1 WHERE id='recovery-owner' AND session_version=1 AND EXISTS(SELECT 1 FROM workspace_membership_recovery_codes WHERE id='code-a' AND consumed_by='claim-2')").rowcount
+        self.db.commit()
+        self.assertEqual((stale_consumed, stale_member), (0, 0))
+        self.assertEqual(self.db.execute("SELECT credential_sha256,session_version FROM workspace_memberships WHERE id='recovery-owner'").fetchone(), ('new-hash', 2))
+        self.assertEqual(self.db.execute("SELECT request_cap,token_cap,enabled FROM workspace_execution_budgets WHERE workspace_id='recovery-a'").fetchone(), (3, 5000, 0))
 
     def test_workspace_provider_credential_discovery_rejects_redirects(self):
         worker = (ROOT / "apps/control-plane/src/index.ts").read_text(encoding="utf-8")

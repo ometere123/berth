@@ -1,0 +1,141 @@
+{
+  "approval": {
+    "exact_plan_hash_approved": true,
+    "state": "APPROVED"
+  },
+  "backend": {
+    "expires_at": "2026-12-18T10:29:08.896Z",
+    "plan_hash": "5ddf598259b261aed42851c75a928f68ca9fad7e734f546fc1fd153011b7e5db",
+    "plan_id": "a26d4387-6369-43d9-8145-ca0d6986d8e4",
+    "state": "APPROVED"
+  },
+  "capacity": {
+    "project_grant": {
+      "attempts": 30,
+      "extensions": [
+        {
+          "authorization_ref": "Owner-authorized cumulative free-plan verification ceiling raised from 50000 to 100000 tokens; request ceiling remains 30.",
+          "created_at": "2026-12-16 08:20:58",
+          "grant_id": "initial-2026-12-16",
+          "id": "owner-extension-2026-12-16",
+          "request_delta": 0,
+          "token_delta": 50000
+        }
+      ],
+      "tokens": 100000
+    },
+    "provider_capacity": "UNKNOWN_NOT_RESERVED",
+    "provider_quota_freshness": "NO_CURRENT_READ_ONLY_TELEMETRY"
+  },
+  "evidence_class": "LIVE",
+  "ledger": {
+    "attempts": 13,
+    "confirmed_provider_tokens": 4676,
+    "accounted_tokens": 75304,
+    "unresolved_token_exposure": 70628,
+    "unresolved_attempts": 7,
+    "source": "Read-only D1 observation 2026-12-18T08:34:04.412Z"
+  },
+  "limitations": [
+    "This export omits the private execution question and cannot recompute the backend canonical plan hash.",
+    "BERTH admission is internal and does not reserve Cortensor capacity."
+  ],
+  "measured_scope": {
+    "admission_requests": 1,
+    "admission_source": "MAX_PROFILE_P95_PRIOR_RESERVATION_AND_GUARDED_PROVIDER_ATTEMPT_CEILING",
+    "admission_tokens": 16000,
+    "forecast": {
+      "confidence": "PROVISIONAL_SMALL_SAMPLE",
+      "declared_runs": 1,
+      "estimated_requests": 1,
+      "estimated_tokens_p95": 1033,
+      "horizon": "ONE_DAY",
+      "source": "MEASURED_PROFILE_PLUS_DECLARED_RECURRENCE"
+    },
+    "measured_token_p95": 1033,
+    "profile_sample_count": 2,
+    "profile_status": "MEASURED",
+    "successful_sample_count": 1,
+    "successful_token_p95": 815
+  },
+  "observed_at": "2026-12-18T08:29:12.197664+00:00",
+  "planning_input": {
+    "concurrency": 1,
+    "horizon": 24,
+    "jobs": [
+      {
+        "deadline": 24,
+        "duration": 1,
+        "id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c:1",
+        "priority": 50,
+        "release": 0,
+        "resources": {
+          "requests": 1,
+          "total_tokens": 16000
+        }
+      }
+    ],
+    "windows": [
+      {
+        "cap": 100000,
+        "dimension": "total_tokens",
+        "end": 24,
+        "start": 0,
+        "used": 75304
+      },
+      {
+        "cap": 30,
+        "dimension": "requests",
+        "end": 24,
+        "start": 0,
+        "used": 13
+      }
+    ]
+  },
+  "schedule": {
+    "capacity_reservation": false,
+    "dispatch": "CLOUDFLARE_QUEUE_DELAY",
+    "enabled": true,
+    "id": "b366f8f1-265e-4a1b-89b0-4077fafdf49c",
+    "interval_minutes": 60,
+    "next_run_at": "2026-12-18T09:29:10.465Z",
+    "one_run_only": true,
+    "remaining_runs": 1,
+    "verified_plan_hash": "5ddf598259b261aed42851c75a928f68ca9fad7e734f546fc1fd153011b7e5db",
+    "verified_plan_id": "a26d4387-6369-43d9-8145-ca0d6986d8e4"
+  },
+  "schema": "berth.plan-evidence.v1",
+  "solver_result": {
+    "decisions": {
+      "c327eae7-e386-4f01-bbc1-e669b45d3b2c:1": "ADMIT"
+    },
+    "objective": 50,
+    "objective_bound": 50,
+    "schedule": {
+      "c327eae7-e386-4f01-bbc1-e669b45d3b2c:1": 23
+    },
+    "scope": "Finite modeled horizon; envelopes charged at start. No reservation or execution.",
+    "solver_status": "OPTIMAL",
+    "verified": true
+  },
+  "source": "Authenticated BERTH production APIs; D1 persistence; CP-SAT planner and independent verifier",
+  "workload": {
+    "execution_question_sha256": "ec4164f20d015c9900aa296134d0f09fc724aca7302bbad70b617a8d329f392a",
+    "id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c",
+    "model": "oss-20b",
+    "profile_id": "52f669c5-6137-4c76-887e-40ab5f7d8e4b",
+    "profile_version": 2,
+    "revision": 3
+  },
+  "live_workload": {
+    "workload_id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c",
+    "revision": 3,
+    "model": "oss-20b",
+    "profile_id": "52f669c5-6137-4c76-887e-40ab5f7d8e4b",
+    "profile_version": 2,
+    "sample_count": 2,
+    "successful_sample_count": 1
+  },
+  "private_question_included": false,
+  "provider_capacity_reserved": false
+}

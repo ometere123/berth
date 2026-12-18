@@ -29,7 +29,7 @@ test('browser → Next BFF → local Worker/D1 → fixture runner → signed rec
     const response = await fetch('/api/berth/api/v1/workspaces/00000000-0000-4000-8000-000000000000/budget', {
       method: 'PUT', credentials: 'include',
       headers: { 'content-type': 'application/json', 'x-berth-csrf': session.data.csrf },
-      body: JSON.stringify({ request_cap: 1, token_cap: 1, enabled: false, provider_free_plan_confirmed: false }),
+      body: JSON.stringify({ request_cap: 1, token_cap: 1, enabled: false, provider_free_plan_confirmed: false, consent_execution: false, accept_provider_billing_risk: false }),
     });
     return { status: response.status, payload: await response.json().catch(() => ({ error: 'not-json' })) };
   });

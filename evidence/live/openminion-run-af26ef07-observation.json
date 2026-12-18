@@ -1,0 +1,81 @@
+{
+  "after": {
+    "accounted_tokens": 75304,
+    "attempts": 13,
+    "unknown_attempts": 5
+  },
+  "application": "https://berth-console-eight.vercel.app",
+  "application_error_code": null,
+  "application_state": "SUCCEEDED",
+  "before": {
+    "accounted_tokens": 74489,
+    "attempts": 12,
+    "unknown_holds": 70628
+  },
+  "criteria_count": 4,
+  "criteria_passed": true,
+  "criteria_results": [
+    {
+      "outcome": "PASS"
+    },
+    {
+      "outcome": "PASS"
+    },
+    {
+      "outcome": "PASS"
+    },
+    {
+      "outcome": "PASS"
+    }
+  ],
+  "evidence_class": "LIVE",
+  "job_id": "af26ef07-9bf7-4770-b490-4f55104aef33",
+  "model": "oss-20b",
+  "observed_at": "2026-12-18T08:28:14.498969+00:00",
+  "profile": {
+    "complete_run_count": 2,
+    "id": "52f669c5-6137-4c76-887e-40ab5f7d8e4b",
+    "latency_ms_p95": 47079,
+    "observed_from": "2026-12-18T07:57:39.616Z",
+    "observed_to": "2026-12-18T08:27:10.343Z",
+    "run_count": 2,
+    "sample_count": 2,
+    "status": "MEASURED",
+    "successful_sample_count": 1,
+    "successful_token_p95": 815,
+    "token_p95": 1033,
+    "updated_at": "2026-12-18T08:28:11.926Z",
+    "version": 2
+  },
+  "provider_attempts": [
+    {
+      "actual_model": "oss-20b",
+      "actual_tokens": 815,
+      "http_status": 200,
+      "id": "cd0688ea-e9c4-4cb8-a132-2916d1a1210e",
+      "provider_latency_ms": 43656,
+      "provider_request_id": "gw-00ab5cd2-d14e-4bf4-8253-ab1d08f2ad7c",
+      "reserved_tokens": 3099,
+      "state": "SUCCEEDED"
+    }
+  ],
+  "receipt": {
+    "bundle_sha256": "541172a3126fb9b04bab3d6b106c312a0685a99bdf2ea4260f77910de09661f8",
+    "path": "evidence/live/openminion-run-af26ef07-receipt.json",
+    "receipt_body_sha256": "9c0c07ffcf49723985f0a158fb40e32bb6ce3fcabd0f305b1a3cb21ad11bd84d",
+    "receipt_id": "5703879a-10b4-4bd3-b770-1efb5fc9cced"
+  },
+  "revision": 3,
+  "schema": "berth.live-run-observation.v1",
+  "sensitive_content_included": false,
+  "tool_execution": {
+    "execution_mode": "OPENMINION_SDK_EXECUTE_TOOL_RUN",
+    "name": "lookup_berth_reference",
+    "request_id": "249aa33b-ad0b-433d-8921-b5d74dd5e99e",
+    "session_id": "berth-125b8330ab5e115d637684ee-reference",
+    "source_id": "berth:execution:v1",
+    "verified": true
+  },
+  "workflow": "owner login \u2192 durable D1 job \u2192 Cloudflare Queue \u2192 Render \u2192 OpenMinion 0.1.27 \u2192 Cortensor",
+  "workload_id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c"
+}

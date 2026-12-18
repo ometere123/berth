@@ -1,0 +1,116 @@
+{
+  "schema": "berth.live-trace-replay.v1",
+  "evidence_class": "LIVE_TRACE_REPLAY",
+  "trace": {
+    "run_id": "af26ef07-9bf7-4770-b490-4f55104aef33",
+    "receipt_id": "5703879a-10b4-4bd3-b770-1efb5fc9cced",
+    "workload_id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c",
+    "workload_revision": 3,
+    "model": "oss-20b",
+    "provider_latency_ms": 43656,
+    "observed_tokens": 815,
+    "observed_requests": 1,
+    "outcome": "SUCCEEDED",
+    "receipt_signature_verified": true,
+    "profile_id": "52f669c5-6137-4c76-887e-40ab5f7d8e4b",
+    "profile_version": 2,
+    "profile_sample_count": 2,
+    "profile_successful_sample_count": 1
+  },
+  "common_constraints": {
+    "project_grant_attempts": 30,
+    "project_grant_tokens": 100000,
+    "remaining_attempts": 17,
+    "confirmed_provider_tokens": 4676,
+    "conservative_accounted_tokens": 75304,
+    "unresolved_token_exposure": 70628,
+    "provider_capacity": "UNKNOWN_NOT_RESERVED",
+    "provider_quota_freshness": "NO_CURRENT_READ_ONLY_TELEMETRY"
+  },
+  "baseline_assumptions": {
+    "naive": {
+      "tokens": 1000,
+      "requests": 1,
+      "ignores_unsettled_exposure": true
+    },
+    "historical_average": {
+      "tokens": 815,
+      "requests": 1,
+      "ignores_unsettled_exposure": true
+    },
+    "berth": {
+      "tokens": 16000,
+      "requests": 1,
+      "ignores_unsettled_exposure": false
+    }
+  },
+  "results": [
+    {
+      "strategy": "naive",
+      "source": "LIVE_TRACE_REPLAY",
+      "requested": 1,
+      "admitted": 1,
+      "successful_observed_workload_replay": 1,
+      "deadline_misses": null,
+      "capacity_violations_from_available_evidence": "UNKNOWN_UNSETTLED_PROVIDER_EXPOSURE",
+      "false_rejections_measurable": 0,
+      "predicted_tokens": 1000,
+      "observed_tokens": 815,
+      "prediction_error_observed_minus_predicted": -185,
+      "predicted_requests": 1,
+      "observed_requests": 1,
+      "request_amplification": 1,
+      "remaining_tokens_under_strategy_accounting": 94324,
+      "unsettled_attempts_preserved": 7,
+      "unsettled_token_exposure_preserved": 70628,
+      "planning_ms": null
+    },
+    {
+      "strategy": "historical_average",
+      "source": "LIVE_TRACE_REPLAY",
+      "requested": 1,
+      "admitted": 1,
+      "successful_observed_workload_replay": 1,
+      "deadline_misses": null,
+      "capacity_violations_from_available_evidence": "UNKNOWN_UNSETTLED_PROVIDER_EXPOSURE",
+      "false_rejections_measurable": 0,
+      "predicted_tokens": 815,
+      "observed_tokens": 815,
+      "prediction_error_observed_minus_predicted": 0,
+      "predicted_requests": 1,
+      "observed_requests": 1,
+      "request_amplification": 1,
+      "remaining_tokens_under_strategy_accounting": 94509,
+      "unsettled_attempts_preserved": 7,
+      "unsettled_token_exposure_preserved": 70628,
+      "planning_ms": null
+    },
+    {
+      "strategy": "berth",
+      "source": "LIVE_TRACE_REPLAY",
+      "requested": 1,
+      "admitted": 1,
+      "successful_observed_workload_replay": 1,
+      "deadline_misses": null,
+      "capacity_violations_from_available_evidence": "UNKNOWN_UNSETTLED_PROVIDER_EXPOSURE",
+      "false_rejections_measurable": 0,
+      "predicted_tokens": 16000,
+      "observed_tokens": 815,
+      "prediction_error_observed_minus_predicted": -15185,
+      "predicted_requests": 1,
+      "observed_requests": 1,
+      "request_amplification": 1,
+      "remaining_tokens_under_strategy_accounting": 8696,
+      "unsettled_attempts_preserved": 7,
+      "unsettled_token_exposure_preserved": 70628,
+      "planning_ms": null
+    }
+  ],
+  "interpretation": "All three methods admit this single observed workload. BERTH reserves 16000 tokens against 815 observed, a 15185-token conservative overestimate on this trace. This one trace is not a performance or reliability estimate; prior unknown provider exposure remains unmeasured.",
+  "limitations": [
+    "This is deterministic replay of one signed production success, not a new run or a statistically meaningful sample.",
+    "The matched profile has two complete runs but only one successful sample; estimates remain provisional.",
+    "Provider rolling quota was not readable at replay time; BERTH capacity is an internal grant model, not a Cortensor reservation.",
+    "The one bounded schedule was pending when this replay artifact was prepared."
+  ]
+}

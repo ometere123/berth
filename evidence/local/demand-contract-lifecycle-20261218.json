@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "LOCAL_WORKER_D1_INTEGRATION_TEST",
+  "verified_at": "2026-12-18",
+  "command": "python -m unittest tests.test_demand_contract_lifecycle -v",
+  "result": "PASS",
+  "tests": { "passed": 2, "failed": 0, "skipped": 0 },
+  "behaviors": [
+    "consented contract creation with expiry",
+    "replay-safe idempotent creation",
+    "signed canonical body and portable trust key",
+    "capacity reservation explicitly false",
+    "privacy-safe unknown accounting coverage",
+    "expiry and unsafe reservation rejection",
+    "revision lineage with superseded digest",
+    "replay-safe revision",
+    "historical revision verification",
+    "withdrawal and post-withdrawal denial",
+    "workspace-scoped list, revision, withdrawal and revision access denial",
+    "self-service workspaces excluded from independent-organization aggregation",
+    "trusted Ed25519 contract import with explicit destination consent",
+    "canonical digest and signature tamper rejection",
+    "unknown trust key, expired contract, private contract, and false reservation claims rejected",
+    "destination-scoped deterministic import identity and semantic deduplication",
+    "idempotency key replay and conflicting key reuse behavior",
+    "revision gap rejection, exact supersession lineage, and conflicting digest rejection",
+    "imported signature and trust independently verified from destination history",
+    "destination withdrawal prevents silent re-import",
+    "cross-workspace source contract read and withdrawal denied"
+  ],
+  "provider_inference_requests": 0,
+  "limitations": [
+    "isolated local D1/Worker only; no production contract was created",
+    "aggregation at the privacy threshold is verified against local fixture rows; no production workspace cohort or contract aggregation has been performed",
+    "source-side revocation after import requires a separately supplied signed revision or revocation feed; no external revocation feed is implemented",
+    "verification accepts only signing keys already present in the D1 receipt_signing_keys trust registry; trust-on-first-use is disabled",
+    "fixture-mode source contracts were used; no production contract import was performed"
+  ]
+}

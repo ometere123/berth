@@ -25,6 +25,7 @@ jobs:
       - run: npm ci --prefix apps/control-plane
       - run: npm audit --audit-level=high --prefix apps/control-plane
       - run: npm run check --prefix apps/control-plane
+      - run: python -m unittest tests.test_demand_contract_lifecycle -v
       - run: node --experimental-strip-types --test apps/control-plane/tests/profile_math.test.mjs apps/control-plane/tests/workspace_crypto.test.mjs apps/control-plane/tests/execution_outcome.test.mjs apps/control-plane/tests/runner_result.test.mjs apps/control-plane/tests/workload_manifest.test.mjs
       - run: npx wrangler deploy --dry-run
         working-directory: apps/control-plane

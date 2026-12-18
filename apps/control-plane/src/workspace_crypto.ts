@@ -32,6 +32,50 @@ async function credentialKey(sessionSecret: string, salt: Uint8Array): Promise<C
   );
 }
 
+async function scopedEnvelopeKey(sessionSecret: string, scope: string, salt: Uint8Array): Promise<CryptoKey> {
+  if (encoder.encode(sessionSecret).byteLength < 32) throw new Error('one-time response encryption is unavailable');
+  const source = await crypto.subtle.importKey('raw', encoder.encode(sessionSecret), 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt, info: encoder.encode(`BERTH ${scope} AES-GCM v1`) },
+    source,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  );
+}
+
+export async function encryptOneTimeResponse(
+  sessionSecret: string,
+  scope: string,
+  plaintext: string,
+): Promise<{ ciphertext_b64: string; nonce_b64: string; salt_b64: string }> {
+  const salt = crypto.getRandomValues(new Uint8Array(32));
+  const nonce = crypto.getRandomValues(new Uint8Array(12));
+  const key = await scopedEnvelopeKey(sessionSecret, scope, salt);
+  const aad = encoder.encode(`BERTH one-time response:${scope}:v1`);
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: nonce, additionalData: aad }, key, encoder.encode(plaintext),
+  ));
+  return { ciphertext_b64: encodeBase64Url(ciphertext), nonce_b64: encodeBase64Url(nonce), salt_b64: encodeBase64Url(salt) };
+}
+
+export async function decryptOneTimeResponse(
+  sessionSecret: string,
+  scope: string,
+  encrypted: { ciphertext_b64: string; nonce_b64: string; salt_b64: string },
+): Promise<string> {
+  const salt = decodeBase64Url(encrypted.salt_b64);
+  const nonce = decodeBase64Url(encrypted.nonce_b64);
+  const ciphertext = decodeBase64Url(encrypted.ciphertext_b64);
+  if (salt.byteLength !== 32 || nonce.byteLength !== 12 || ciphertext.byteLength < 17) {
+    throw new Error('one-time response ciphertext is invalid');
+  }
+  const key = await scopedEnvelopeKey(sessionSecret, scope, salt);
+  const aad = encoder.encode(`BERTH one-time response:${scope}:v1`);
+  const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce, additionalData: aad }, key, ciphertext);
+  return new TextDecoder().decode(plaintext);
+}
+
 export async function fingerprintWorkspaceCredential(sessionSecret: string, credential: string): Promise<string> {
   if (encoder.encode(sessionSecret).byteLength < 32 || !credential) {
     throw new Error('credential fingerprinting is unavailable');

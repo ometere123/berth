@@ -1,0 +1,64 @@
+{
+  "schema": "berth.hosted-deployment-verification.v1",
+  "evidence_class": "LIVE",
+  "observed_at": "2026-12-18T08:44:29.979724Z",
+  "source_commit": "f08b8f159bb2ffeb0d9c6f5987532e893500e9a8",
+  "frontend": {
+    "provider": "Vercel",
+    "deployment_id": "dpl_B7nH3d2jAQzvyV78wLNxwAChTsWC",
+    "deployment_state": "READY",
+    "routes": [
+      {
+        "url": "https://berth-console-eight.vercel.app/",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8"
+      },
+      {
+        "url": "https://berth-console-eight.vercel.app/showcase",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8"
+      }
+    ]
+  },
+  "control_plane": {
+    "provider": "Cloudflare Workers",
+    "worker": "berth-control",
+    "active_version_number": 35,
+    "active_version_id": "09520d51-14b5-4dae-b59b-ed4fcf5e7ba0",
+    "active_deployment_id": "f2f37b80-f725-49e5-b788-0a7b90fc4bee",
+    "active_deployment_percentage": 100,
+    "worker_source_commit": "511239d801e5d0b94708b0e3792e69e6b893fab1",
+    "d1": "berth-control",
+    "execution_queue_configured": true,
+    "dead_letter_queue_configured": true,
+    "cron": "* * * * *",
+    "source_note": "Worker source did not change between 511239d and the f08b8f1 application/docs checkpoint."
+  },
+  "runner": {
+    "provider": "Render",
+    "service_id": "srv-dcgv95mk1f9s738nm4h0",
+    "deployment_id": "dep-dcierjrl550s738nktfg",
+    "health_url": "https://berth-runner.onrender.com/healthz",
+    "health": {
+      "ok": true,
+      "service": "berth-runner",
+      "sdk": "0.1.27",
+      "source_revision": "f08b8f159bb2ffeb0d9c6f5987532e893500e9a8",
+      "execution_policy": {
+        "provider_request_timeout_seconds": 240,
+        "sdk_completion_timeout_seconds": 240,
+        "provider_attempts_per_workload": 1,
+        "max_output_tokens": 768,
+        "llmctl_max_retries": 0,
+        "known_failure_retries": 0,
+        "provider_fallback_enabled": false,
+        "eligible_models": [
+          "oss-20b",
+          "qwen"
+        ],
+        "workspace_credential_scope": true
+      }
+    }
+  },
+  "interpretation": "Hosted service health and public route checks only. This record does not claim the pending scheduled occurrence has executed or that provider capacity is reserved."
+}

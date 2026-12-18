@@ -1,0 +1,131 @@
+{
+  "envelope": {
+    "body": {
+      "accounting_coverage": "COMPLETE_OBSERVED",
+      "artifact_refs": [
+        "job:af26ef07-9bf7-4770-b490-4f55104aef33",
+        "workload-revision:sha256:ac149ba9a49cc0eeed3397045f3cde6a39b7d40ad8d96af3c61484183065209e",
+        "openminion-tool:lookup_berth_reference:berth:execution:v1"
+      ],
+      "attempts": [
+        {
+          "actual_model": "oss-20b",
+          "attempt_id": "cd0688ea-e9c4-4cb8-a132-2916d1a1210e",
+          "call_id": "cd0688ea-e9c4-4cb8-a132-2916d1a1210e",
+          "configured_model": "oss-20b",
+          "elapsed_ms": 43656,
+          "error_code": null,
+          "finished_at": "2026-12-18T08:28:10.000Z",
+          "metrics": [
+            {
+              "dimension": "REQUESTS",
+              "evidence_refs": [
+                "attempt:cd0688ea-e9c4-4cb8-a132-2916d1a1210e:http-status"
+              ],
+              "missing_reason": null,
+              "source": "OBSERVED",
+              "value": 1
+            },
+            {
+              "dimension": "INPUT_TOKENS",
+              "evidence_refs": [],
+              "missing_reason": "BERTH settlement records total tokens only; input/output split was not returned.",
+              "source": "UNKNOWN",
+              "value": null
+            },
+            {
+              "dimension": "OUTPUT_TOKENS",
+              "evidence_refs": [],
+              "missing_reason": "BERTH settlement records total tokens only; input/output split was not returned.",
+              "source": "UNKNOWN",
+              "value": null
+            },
+            {
+              "dimension": "TOTAL_TOKENS",
+              "evidence_refs": [
+                "attempt:cd0688ea-e9c4-4cb8-a132-2916d1a1210e:provider-usage"
+              ],
+              "missing_reason": null,
+              "source": "OBSERVED",
+              "value": 815
+            }
+          ],
+          "provider": "cortensor",
+          "purpose": "openminion:docs-assistance",
+          "safe_request_id": "gw-00ab5cd2-d14e-4bf4-8253-ab1d08f2ad7c",
+          "start_at": "2026-12-18T08:27:26.000Z",
+          "state": "SUCCEEDED"
+        }
+      ],
+      "diagnostic_notes": [
+        "OpenMinion registered tool verified: lookup_berth_reference (berth:execution:v1)."
+      ],
+      "ended_at": "2026-12-18T08:28:10.597Z",
+      "input_fingerprint": "329fe10401af40ee20f63c33342b31357b7cd0ad1e6511471daedd65fb91659f",
+      "mode": "LIVE",
+      "outcome": "SUCCEEDED",
+      "provider_adapter_version": "openminion@0.1.27:cortensor-openai-compat",
+      "quality_checks": [
+        {
+          "check_id": "typed_output",
+          "evidence_ref": "job:af26ef07-9bf7-4770-b490-4f55104aef33",
+          "outcome": "PASS"
+        },
+        {
+          "check_id": "bundled_source_citation",
+          "evidence_ref": "job:af26ef07-9bf7-4770-b490-4f55104aef33",
+          "outcome": "PASS"
+        },
+        {
+          "check_id": "citation_is_in_reviewed_corpus",
+          "evidence_ref": "job:af26ef07-9bf7-4770-b490-4f55104aef33",
+          "outcome": "PASS"
+        },
+        {
+          "check_id": "openminion_registered_tool_invocation",
+          "evidence_ref": "job:af26ef07-9bf7-4770-b490-4f55104aef33",
+          "outcome": "PASS"
+        },
+        {
+          "check_id": "user-criterion-1",
+          "evidence_ref": "job:af26ef07-9bf7-4770-b490-4f55104aef33",
+          "outcome": "PASS"
+        },
+        {
+          "check_id": "user-criterion-2",
+          "evidence_ref": "job:af26ef07-9bf7-4770-b490-4f55104aef33",
+          "outcome": "PASS"
+        },
+        {
+          "check_id": "user-criterion-3",
+          "evidence_ref": "job:af26ef07-9bf7-4770-b490-4f55104aef33",
+          "outcome": "PASS"
+        },
+        {
+          "check_id": "user-criterion-4",
+          "evidence_ref": "job:af26ef07-9bf7-4770-b490-4f55104aef33",
+          "outcome": "PASS"
+        }
+      ],
+      "run_id": "af26ef07-9bf7-4770-b490-4f55104aef33",
+      "schema_version": "1.0",
+      "sdk_version": "0.1.27",
+      "started_at": "2026-12-18T08:27:12.163Z",
+      "workload_id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c",
+      "workload_revision": 3
+    },
+    "canonicalization": "RFC8785",
+    "content_sha256": "9c0c07ffcf49723985f0a158fb40e32bb6ce3fcabd0f305b1a3cb21ad11bd84d",
+    "issuer_id": "berth-owner-workspace",
+    "key_id": "berth-ed25519-6453b2f10d147d42",
+    "schema_version": "1.0",
+    "signature_algorithm": "Ed25519",
+    "signature_base64": "oNI8UWuwi1yXT9wE05/L16Rb/PmxPMVE2mx0j76g+wHczhglEFnMfsi/LLzF/UGiNFrTEu1ISPrudSDhYvcxCQ=="
+  },
+  "trust": {
+    "algorithm": "Ed25519",
+    "issuer_id": "berth-owner-workspace",
+    "key_id": "berth-ed25519-6453b2f10d147d42",
+    "public_key_base64": "MCowBQYDK2VwAyEABsnMgMi3Mrsn1P+yYcUGGnY4O25H0XaG2DS/dhI+b54="
+  }
+}

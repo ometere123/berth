@@ -184,6 +184,83 @@ input[type=checkbox], input[type=radio] { accent-color: var(--brand); }
 .loginSide .orb, .loginSide .orbB { display: none; }
 .loading { color: var(--muted); }
 
+/* Self-service registration: one-time credential disclosure and BYOK consent. */
+.registrationShell { grid-template-columns: minmax(0,1.02fr) minmax(420px,.98fr); }
+.registrationCard { width: min(470px,calc(100% - 48px)); padding-top: 72px; }
+.registrationCard > p { margin-top: 10px; }
+.registrationSteps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; list-style: none; padding: 0; margin: 21px 0 27px; }
+.registrationSteps li { min-width: 0; display: flex; align-items: center; gap: 7px; border-bottom: 1px solid var(--line); padding: 0 0 9px; color: var(--muted); }
+.registrationSteps li > span { width: 21px; height: 21px; flex: 0 0 21px; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; font: 600 9px/1 var(--mono); }
+.registrationSteps li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-weight: 550; }
+.registrationSteps li.current { border-color: var(--brand); color: var(--brand); }
+.registrationSteps li.current > span, .registrationSteps li.complete > span { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+.registrationForm { display: grid; gap: 10px; margin-top: 21px; }
+.registrationForm > label:not(.registrationCheck), .registrationLimits > label { color: var(--ink-2); font-size: 11px; font-weight: 600; }
+.registrationForm input:not([type=checkbox]) { width: 100%; }
+.registrationCard .primary:disabled { opacity: 1; border-color: var(--brand); background: var(--brand); color: #fff; box-shadow: none; cursor: not-allowed; }
+.registrationFacts, .registrationBudget { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); border: 1px solid var(--line); background: #fff; margin: 8px 0; }
+.registrationFacts > div, .registrationBudget > div { display: grid; gap: 4px; min-width: 0; padding: 10px 11px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.registrationFacts > div:nth-child(2n), .registrationBudget > div:nth-child(2n) { border-right: 0; }
+.registrationFacts > div:nth-last-child(-n+2), .registrationBudget > div:nth-last-child(-n+2) { border-bottom: 0; }
+.registrationFacts span, .registrationBudget span { color: var(--muted); font: 550 9px/1.4 var(--mono); }
+.registrationFacts b, .registrationBudget b { color: var(--ink); font-size: 11px; font-weight: 620; font-variant-numeric: tabular-nums; }
+.registrationNote { color: var(--muted); font-size: 10px !important; line-height: 1.6 !important; }
+.oneTimeKeyBlock { padding: 13px; border: 1px solid var(--line); background: #FBFAFC; margin: 16px 0 12px; }
+.oneTimeKeyBlock > label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 600 10px/1.4 var(--mono); color: var(--ink-2); }
+.oneTimeKeyBlock > .recoveryCodeLabel { margin-top: 13px; }
+.oneTimeKeyBlock > label span { flex: none; color: var(--brand); font-size: 8px; letter-spacing: .07em; }
+.oneTimeKeyBlock textarea { display: block; width: 100%; min-height: 70px; margin: 9px 0; resize: vertical; padding: 10px; border: 1px solid var(--line-strong); border-radius: 3px; background: #fff; color: var(--ink); font: 500 12px/1.6 var(--mono); overflow-wrap: anywhere; }
+.copyAccessKey { min-height: 35px; }
+.oneTimeKeyBlock > p { color: var(--muted); font-size: 10px; line-height: 1.6; margin: 10px 0 0; }
+.registrationCheck { display: flex !important; align-items: flex-start; gap: 9px !important; margin: 5px 0; color: var(--ink-2) !important; font-size: 10px !important; line-height: 1.55; font-weight: 450 !important; }
+.registrationCheck input { width: 16px; height: 16px; min-height: 16px !important; flex: 0 0 16px; margin: 1px 0 0; accent-color: var(--brand); }
+.registrationLimits { display: grid; grid-template-columns: 1fr 100px; align-items: center; gap: 9px 12px; padding: 11px; border: 1px solid var(--line); background: #FBFAFC; }
+.registrationLimits > label { font-size: 10px; line-height: 1.4; }
+.registrationLimits > label span { display: block; color: var(--muted); font: 500 9px/1.4 var(--mono); }
+.registrationLimits input { min-height: 38px !important; }
+.registrationActions { display: flex; margin-top: 11px; }
+.registrationActions .secondary { width: 100%; }
+.registrationStatus { display: flex; align-items: flex-start; gap: 11px; margin: 16px 0; padding: 13px; border: 1px solid #C9C1DB; background: var(--brand-quiet); }
+.statusMark { width: 23px; height: 23px; flex: 0 0 23px; display: grid; place-items: center; border: 1px solid #C9C1DB; color: var(--brand); font-size: 12px; }
+.registrationStatus > div { display: grid; gap: 5px; }
+.registrationStatus b { color: var(--brand); font-size: 11px; }
+.registrationStatus span:not(.statusMark) { color: var(--muted); font-size: 10px; line-height: 1.55; }
+.registrationRotate { width: 100%; margin-top: 9px; }
+.recoveryCard .registrationForm textarea { width: 100%; min-height: 90px; resize: vertical; font: 500 11px/1.5 var(--mono); overflow-wrap: anywhere; }
+.recoveryCard .oneTimeKeyBlock { margin-top: 15px; }
+.recoveryCard .registrationNav { margin-top: 21px; }
+.rotationConfirm { display: grid; gap: 8px; margin-top: 11px; padding: 12px; border: 1px solid #E7D3A8; background: #FAF3E6; }
+.rotationConfirm p { margin: 0 0 3px; color: var(--amber-ink); font-size: 10px; line-height: 1.55; }
+.rotationConfirm .dangerButton, .rotationConfirm .secondary { justify-self: start; }
+.ownerCredentialPanel { margin-top: 14px; }
+.ownerRotatedSecrets { display: grid; gap: 9px; margin-top: 14px; padding: 13px; border: 1px solid var(--line); background: #FBFAFC; }
+.ownerRotatedSecrets > label:not(.checkLabel) { display: grid; gap: 6px; color: var(--ink-2); font-size: 10px; font-weight: 600; }
+.ownerRotatedSecrets > label:not(.checkLabel) span { color: var(--brand); font: 600 8px/1.4 var(--mono); letter-spacing: .06em; }
+.ownerRotatedSecrets textarea { width: 100%; min-height: 69px; padding: 9px; overflow-wrap: anywhere; resize: vertical; font: 500 11px/1.5 var(--mono); }
+.ownerRotatedSecrets > .secondary, .ownerRotatedSecrets > .primary { justify-self: start; }
+.registrationNav, .loginAccessLinks { display: grid; justify-items: start; gap: 9px; margin-top: 24px; color: var(--muted); font-size: 10px; }
+.registrationNav a, .loginAccessLinks a { font-weight: 550; text-decoration-thickness: 1px; }
+.loginAccessLinks { margin-top: 23px; }
+.registrationSide { border-left: 1px solid rgba(255,255,255,.1); }
+.registrationSide .sideCopy { max-width: 430px; }
+.registrationSide .sideStats { flex-direction: column; gap: 18px; }
+.registrationSide .sideStats > div { padding-top: 12px; border-top: 1px solid rgba(234,230,242,.22); }
+@media (max-width: 760px) {
+  .registrationShell { grid-template-columns: minmax(0,1fr); }
+  .registrationCard { width: min(500px,calc(100% - 40px)); padding: 100px 0 38px; }
+  .registrationSteps { margin-top: 18px; }
+  .registrationSide { display: none; }
+  .registrationFacts > div, .registrationBudget > div { padding: 9px; }
+}
+@media (max-width: 390px) {
+  .registrationCard { width: calc(100% - 34px); }
+  .registrationSteps { gap: 5px; }
+  .registrationSteps li { gap: 5px; }
+  .registrationSteps li b { font-size: 9px; }
+  .registrationLimits { grid-template-columns: minmax(0,1fr) 84px; gap: 8px; padding: 9px; }
+  .registrationFacts span, .registrationBudget span { font-size: 8px; }
+}
+
 /* Public product, interactive scenario and judge evidence */
 .showcase { min-height: 100vh; background: var(--bg); color: var(--ink); font-family: var(--sans); }
 .showcaseNav, .showcaseFooter, .showcaseHero, .showcasePrinciples, .showcaseSteps, .showcaseTrust, .showcaseEvidenceDesk { max-width: 1280px; }

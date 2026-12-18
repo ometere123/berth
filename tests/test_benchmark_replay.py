@@ -13,6 +13,8 @@ class LiveTraceReplayTests(unittest.TestCase):
         cls.receipt = json.loads((root / "evidence/live/openminion-run-4e3be0b2-receipt.json").read_text())
         cls.trust = json.loads((root / "docs/BERTH_RECEIPT_TRUST.json").read_text())
         cls.plan = json.loads((root / "evidence/live/production-capacity-plan-20261218.json").read_text())
+        cls.corrected_receipt = json.loads((root / "evidence/live/openminion-run-af26ef07-receipt.json").read_text())
+        cls.corrected_plan = json.loads((root / "evidence/live/production-capacity-plan-rev3-20261218.json").read_text())
 
     def test_verified_real_trace_replays_as_a_tie_with_visible_tradeoff(self):
         out = replay_live_trace(self.receipt, self.trust, self.plan)
@@ -43,4 +45,22 @@ class LiveTraceReplayTests(unittest.TestCase):
         plan["live_workload"]["revision"] = 1
         with self.assertRaisesRegex(ValueError, "revision differ"):
             replay_live_trace(self.receipt, self.trust, plan)
+
+    def test_corrected_revision_three_trace_replays_against_portable_plan(self):
+        out = replay_live_trace(self.corrected_receipt, self.trust, self.corrected_plan)
+        by_name = {row["strategy"]: row for row in out["results"]}
+        self.assertEqual(out["trace"]["observed_tokens"], 815)
+        self.assertEqual(out["trace"]["provider_latency_ms"], 43656)
+        self.assertEqual(by_name["naive"]["predicted_tokens"], 1000)
+        self.assertEqual(by_name["historical_average"]["predicted_tokens"], 815)
+        self.assertEqual(by_name["berth"]["predicted_tokens"], 16000)
+        self.assertEqual(by_name["berth"]["unsettled_token_exposure_preserved"], 70628)
+        self.assertEqual(out["common_constraints"]["conservative_accounted_tokens"], 75304)
+        self.assertEqual(out["common_constraints"]["provider_capacity"], "UNKNOWN_NOT_RESERVED")
+
+    def test_live_replay_requires_explicit_unknown_exposure_fields(self):
+        plan = copy.deepcopy(self.corrected_plan)
+        del plan["ledger"]["unresolved_token_exposure"]
+        with self.assertRaisesRegex(ValueError, "complete settled and unsettled"):
+            replay_live_trace(self.corrected_receipt, self.trust, plan)
 

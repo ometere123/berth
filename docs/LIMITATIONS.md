@@ -1,36 +1,26 @@
-# Current limitations
+# Current limitations — 2026-12-18
 
-Status last refreshed 2026-12-18 at 05:43 UTC. See [STATUS.md](../STATUS.md) and the [88-row acceptance matrix](../ACCEPTANCE_MATRIX.csv) for the verified release state.
+BERTH is not release complete. The latest live scheduled OpenMinion run succeeded, but self-service onboarding has not yet been migrated/deployed to production, and final exact-commit CI is pending.
 
-## Production evidence
+## Production evidence and accounting
 
-- One authenticated, successful OpenMinion 0.1.27 / Cortensor oss-20b workflow is verified. It produced a typed result, executed a registered read-only tool, passed four user acceptance predicates, settled one provider attempt at 970 tokens, produced a measured profile and a signed Ed25519 receipt. The sanitized receipt is [here](../evidence/live/openminion-run-4e3be0b2-receipt.json).
-- The profile contains one successful sample. Its p95 values equal that one observation and are provisional; they do not estimate stable workload demand or reliability.
-- A CP-SAT plan is independently checked and exact-plan approved. A single Queue-backed scheduled occurrence is pending for 2026-12-18 06:42:37.923 UTC. It is configured to stop after that one run. Scheduled success is not yet established at this evidence timestamp.
-- The prior provider HTTP 200 / 690-token attempt was followed by a ValueError and has no retained model response. Its exact failure cause cannot be reproduced or attributed. Current fixtures cover likely SDK/validation response classes, and a later workflow succeeded through the revised path; neither proves the precise historical cause.
-- The one real-trace replay admits one workload under all three strategies. It records a 2,036-token BERTH overestimate on this trace (3,006 reserved versus 970 observed). One sample is not a performance or reliability result, and no statistical conclusion is valid.
+- The signed scheduled occurrence is a real OpenMinion 0.1.27 / Cortensor `oss-20b` execution. It invoked the registered `lookup_berth_reference` tool, passed typed-output validation and four workload predicates, settled one request at 1,070 provider tokens, and completed in 188.338 seconds. The schedule ran once and disabled itself. See the [receipt](../evidence/live/openminion-scheduled-occurrence-5740470a-receipt.json) and [sanitized observation](../evidence/live/openminion-scheduled-occurrence-5740470a-observation.json).
+- The measured profile has three complete outcomes, two successful application runs, and one failed application run. Its 1,033 mean-token and 1,070 p95 figures, plus 47.079/188.338-second latency p50/p95, are provisional sample statistics, not a stable forecast.
+- D1's latest captured production ledger (2026-12-18 09:55 UTC) records 14 attempts, 5,746 confirmed provider tokens, and 70,628 tokens held across seven unsettled attempts (76,374 conservatively accounted). Nominal grant headroom is 16 requests / 23,626 tokens. Holds remain request-specific and are not reconciled from aggregate Portal usage.
+- Current provider rolling quota cannot be read through an authorized endpoint. The Free Plan screenshot is an owner-observed historical snapshot dated 2026-12-16. Provider request counters are recorded telemetry, not provider-enforced limits. A BERTH plan is an internal resource commitment, not a Cortensor reservation.
+- One successful scheduled run does not establish sustained reliability. The approved plan references an earlier profile version than the final measured profile and would need re-planning before another occurrence.
 
-## Capacity and quota
+## Onboarding and tenant execution
 
-- The latest authoritative D1 ledger before the scheduled occurrence is 10 cumulative attempts, 1,776 provider-reported tokens and 70,628 tokens of unresolved exposure, for 72,404 conservatively accounted tokens. Nominal headroom under the owner-authorized grant is 20 attempts and 27,596 tokens.
-- Seven null-usage attempts remain held: five UNKNOWN outcomes and two HTTP 502 failures. The aggregate 7,360-token Portal figure is not assigned to specific requests and no historical hold has been released.
-- The owner-observed Free Plan dashboard is dated 2026-12-16, not current telemetry. Request counters on that dashboard are recorded rollout telemetry, not confirmed provider-enforced request limits. The current plan context explicitly sets provider capacity to UNKNOWN_NOT_RESERVED.
-- The production planner uses the cumulative BERTH test grant. It cannot currently refresh Cortensor's rolling two-hour/seven-day usage through a documented read-only account endpoint; therefore it does not claim current provider quota headroom, provider scheduling guarantees, or recovery forecasts from live quota data.
-- qwen is eligible but no live comparison is included. Gemma4 is not tested because team coordination remains conditional. Paid OpenAI inference and fallback remain disabled.
+- Self-service registration, recovery, independent zero-budget workspaces, workspace-scoped BYOK encryption, explicit budget and provider consent, revocation, and rate limits are locally verified against isolated Worker/D1 fixtures. No live tenant credential or external tenant inference was used. The production D1 migration is pending; production registration and tenant isolation have not been hosted-verified.
+- A developer's model-list response cannot prove the provider plan, account identity, or remaining quota. BERTH reports entitlement/quota as unknown or user-attested and enforces per-workspace caps. The account owner’s Cortensor key and cumulative test grant are not inherited by new workspaces.
+- Demand-contract create/import/dedupe/revision/withdrawal paths and aggregation thresholds are fixture-tested. No production contract was created. Contract imports accept only pre-registered trust keys; the source has no automatic revocation feed, so later signed revisions or an externally supplied revocation record are required.
 
-## OpenMinion capability scope
+## Models, SDK, and media
 
-- The live workload proves a registered local reference tool, OpenMinion 0.1.27 completion through the Cortensor-compatible text adapter, typed output validation and per-attempt accounting.
-- Cortensor's documented text endpoint does not establish native function calling. BERTH does not claim provider-native tool calling; the registered read-only lookup executed locally before the bounded model completion and its execution is evidenced separately.
-- Durable memory, OpenMinion skills, delegation, and every task/session feature are not all exercised in production. They remain unclaimed where the pinned SDK or configured runtime path does not support them.
-- The historical 502 “function that was not advertised” response is classified as a BERTH/OpenMinion compatibility failure on the exercised path. It is not evidence of a Cortensor defect. The original response associated with the 690-token ValueError was not retained.
+- The live request used the text-compatible OpenMinion adapter. Native Cortensor function calling is unverified and not claimed; BERTH's useful tool invocation is an SDK registered tool executed under the application's permission boundary.
+- `oss-20b` is the only model with this live BERTH workflow evidence. `qwen` is eligible but not compared live. Gemma4 testing remains conditional on team coordination and is not treated as a mandatory release gate.
+- Paid OpenAI fallback is disabled. The local 88-second captioned MP4 shows the synthetic public scenario and saved sanitized evidence. It is not a recording of live inference. The narrated 1–5 minute judge video remains outstanding; use `docs/demo-script.md` and do not portray saved evidence as a fresh run.
+- Contract and evidence flows have local reproducibility tests, but hosted fault injection/recovery, sustained multi-workspace demand and an external independent source-revocation feed remain unverified.
 
-## Product and submission
-
-- The application is deployed on Vercel, Cloudflare Workers/D1/Queues/Cron and a free Render runner. Worker version 30 serves source 0803b168, Vercel is READY for the same source, and Render serves d23f139; no runner files changed between d23f139 and 0803b168.
-- Hosted isolation checks used two temporary zero-budget workspaces; they did not configure a separate workspace Cortensor key or run live inference in those tenants.
-- Public examples and the existing 63.76-second showcase video are synthetic and supplemental. A narrated 1–5 minute recording of the complete live and scheduled journey is not yet available.
-- The plan export is sanitized and its CP-SAT constraints can be independently checked, but the exported plan hash cannot be recomputed because its private execution question is omitted. The plan is not represented as a signed provider reservation.
-- Some of the 88 criteria remain in progress, not run, or externally conditional. The final matrix and CI must be updated after the scheduled occurrence. No official hackathon submission has been made.
-
-BERTH must not be described as fully complete while these release gates remain open.
+The matrix retains 88 criteria and currently distinguishes 30 PASS, 26 IN_PROGRESS, 31 NOT_RUN, and one conditional BLOCKED gate. Read [`STATUS.md`](../STATUS.md) and [`ACCEPTANCE_MATRIX.csv`](../ACCEPTANCE_MATRIX.csv) for the release checkpoint and evidence.

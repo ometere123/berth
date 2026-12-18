@@ -7,11 +7,11 @@ type Member = { id: string; role: string; created_at?: string; revoked_at?: stri
 type Invitation = { id: string; role: string; expires_at?: string; accepted_at?: string | null; revoked_at?: string | null; state?: string };
 const asArray = <T,>(v: unknown): T[] => Array.isArray(v) ? v as T[] : [];
 
-export default function WorkspaceManagement({ data, auth, callApi, submit, busy, setSection, refresh }: {
+export default function WorkspaceManagement({ data, auth, callApi, submit, busy, setSection, refresh, updateCsrf }: {
   data: AnyData;
   auth: AnyData; callApi: (path: string, init?: RequestInit) => Promise<any>;
   submit: (path: string, body: AnyData) => Promise<any>; busy: boolean;
-  setSection: (section: string) => void; refresh: () => Promise<void>;
+  setSection: (section: string) => void; refresh: () => Promise<void>; updateCsrf?: (csrf: string) => void;
 }) {
   const accountOwner = auth?.role === 'owner' && auth?.workspace_id === 'owner';
   const canManage = accountOwner || auth?.role === 'owner';
@@ -29,7 +29,13 @@ export default function WorkspaceManagement({ data, auth, callApi, submit, busy,
   const [tokenCap, setTokenCap] = useState('');
   const [budgetEnabled, setBudgetEnabled] = useState(false);
   const [freePlanConfirmed, setFreePlanConfirmed] = useState(false);
+  const [executionConsent, setExecutionConsent] = useState(false);
+  const [billingRiskAccepted, setBillingRiskAccepted] = useState(false);
   const [disableLabel, setDisableLabel] = useState('');
+  const [rotation, setRotation] = useState<AnyData>(null);
+  const [rotationSaved, setRotationSaved] = useState(false);
+  const [rotationConfirmOpen, setRotationConfirmOpen] = useState(false);
+  const [rotationBusy, setRotationBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -81,6 +87,8 @@ export default function WorkspaceManagement({ data, auth, callApi, submit, busy,
       setTokenCap(String(data.budget.token_cap ?? ''));
       setBudgetEnabled(data.budget.enabled === true);
       setFreePlanConfirmed(data.budget.provider_free_plan_confirmed === true);
+      setExecutionConsent(data.budget.consent_execution === true);
+      setBillingRiskAccepted(data.budget.accept_provider_billing_risk === true);
     }
     if (failures.length) setError(failures.join(' · '));
     setLoading(false);
@@ -125,9 +133,9 @@ export default function WorkspaceManagement({ data, auth, callApi, submit, busy,
     event.preventDefault(); if (!selectedId || selectedId === 'owner') return;
     const requests = Number(requestCap), tokens = Number(tokenCap);
     if (!Number.isSafeInteger(requests) || !Number.isSafeInteger(tokens) || requests < 0 || requests > 30 || tokens < 0 || tokens > 100000) { setError('Budget values must be safe integers within this deployment’s per-workspace grant ceilings (30 requests and 100,000 tokens).'); return; }
-    if (budgetEnabled && (!credential?.enabled || !freePlanConfirmed)) { setError('Verify the workspace credential and confirm that it belongs to an eligible free-plan account before enabling inference.'); return; }
+    if (budgetEnabled && (!credential?.enabled || !freePlanConfirmed || !executionConsent || !billingRiskAccepted)) { setError('Verify the workspace credential and explicitly confirm free-plan status, bounded usage consent, and provider billing risk before enabling inference. BERTH does not independently verify plan entitlement or remaining quota.'); return; }
     try {
-      const result = await callApi('/api/v1/workspaces/' + selectedId + '/budget', { method: 'PUT', body: JSON.stringify({ request_cap: requests, token_cap: tokens, enabled: budgetEnabled, provider_free_plan_confirmed: freePlanConfirmed }) });
+      const result = await callApi('/api/v1/workspaces/' + selectedId + '/budget', { method: 'PUT', body: JSON.stringify({ request_cap: requests, token_cap: tokens, enabled: budgetEnabled, provider_free_plan_confirmed: freePlanConfirmed, consent_execution: executionConsent, accept_provider_billing_risk: billingRiskAccepted }) });
       if (result) { setBudget(result); setNotice('Independent workspace budget saved.'); await loadDetails(selectedId); }
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not save workspace budget.'); }
   }
@@ -136,7 +144,7 @@ export default function WorkspaceManagement({ data, auth, callApi, submit, busy,
     const submittedKey = providerKey.trim();
     setProviderKey('');
     try {
-      const result = await callApi('/api/v1/workspaces/' + selectedId + '/credentials/cortensor', { method: 'PUT', body: JSON.stringify({ api_key: submittedKey }) });
+      const result = await callApi('/api/v1/workspaces/' + selectedId + '/credentials/cortensor', { method: 'POST', body: JSON.stringify({ api_key: submittedKey }) });
       if (result) { setCredential(result); setNotice('Credential verified and encrypted server side. Its value is not shown again.'); await loadDetails(selectedId); }
     } catch (e) { setError(e instanceof Error ? e.message : 'Credential verification failed. The submitted value has been cleared.'); }
   }
@@ -166,6 +174,36 @@ export default function WorkspaceManagement({ data, auth, callApi, submit, busy,
     const result = await submit('/api/v1/workspaces/' + selected.id + '/disable', {});
     if (result) { setDisableLabel(''); setNotice('Workspace disabled. Its data remains available to the account owner for export and retention.'); await loadWorkspaces(); }
   }
+  async function rotateOwnerCredentials() {
+    if (auth?.role !== 'owner' || !auth?.workspace_id || auth.workspace_id === 'owner') return;
+    setRotationBusy(true); setError(''); setNotice('');
+    try {
+      const result = await callApi('/api/v1/auth/credential/rotate', { method: 'POST', body: JSON.stringify({}) });
+      if (!result?.access_key || !result?.recovery_code || result.access_key_disclosure !== 'ONCE') throw new Error('BERTH did not return both replacement one-time credentials.');
+      if (result.csrf) updateCsrf?.(result.csrf);
+      setRotation({ access_key: result.access_key, recovery_code: result.recovery_code, workspace_id: result.workspace_id || auth.workspace_id });
+      setRotationSaved(false); setRotationConfirmOpen(false);
+      setCredential({ configured: false, enabled: false, eligible_models: [] });
+      setBudget((current: AnyData) => current ? { ...current, enabled: false } : current);
+      setNotice('Owner credentials rotated. Earlier sessions and the previous recovery code are invalidated; the workspace inference budget is disabled.');
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not rotate workspace owner credentials.'); }
+    finally { setRotationBusy(false); }
+  }
+  async function confirmRotatedCredentials() {
+    if (!rotation || !rotationSaved || rotationBusy) return;
+    setRotationBusy(true); setError('');
+    try {
+      await callApi('/api/v1/auth/credential/confirm', { method: 'POST', body: JSON.stringify({ confirmed: true }) });
+      setRotation(null); setRotationSaved(false);
+      setNotice('Replacement credentials confirmed. Review provider setup and workspace execution consent before running workloads.');
+      await refresh();
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not confirm secure credential storage.'); }
+    finally { setRotationBusy(false); }
+  }
+  async function copyRotatedSecret(value: string, label: string) {
+    try { await navigator.clipboard.writeText(value); setNotice(`${label} copied. Store it securely offline and do not share it publicly.`); }
+    catch { setError('Clipboard access is unavailable. Select and copy the one-time credential manually.'); }
+  }
   async function copyToken() {
     try { await navigator.clipboard.writeText(issued.token); setNotice('One-time token copied. Keep it in a trusted private channel.'); }
     catch { setError('Clipboard access is unavailable. Select and copy the token manually.'); }
@@ -191,6 +229,11 @@ export default function WorkspaceManagement({ data, auth, callApi, submit, busy,
     </div>}
     {selectedId && selectedId !== 'owner' && <>
       <div className="panel workspaceSelectedHead"><div><span className="eyebrow">{selected?.disabled_at ? 'DISABLED TENANT' : 'ACTIVE TENANT'}</span><h2>{selected?.label || 'Current workspace'}</h2><p>{selected?.id}</p></div><div className="workspaceHeaderActions">{accountOwner && <button className="secondary" type="button" disabled={busy || !!selected?.disabled_at} onClick={() => void switchWorkspace()}>Switch to workspace</button>}<button className="secondary" type="button" onClick={() => void exportWorkspace()}>Export workspace data</button></div></div>
+      {!accountOwner && auth?.role === 'owner' && <div className="panel ownerCredentialPanel"><div className="panelHead"><div><h2>Owner access and recovery</h2><p>Rotate both one-time credentials if the access key may be exposed or lost.</p></div><span className="statusTag neutral">WORKSPACE ONLY</span></div><p className="smallNote">The recovery code is single use. Rotation invalidates existing sessions and the prior recovery code, disables provider execution, and requires renewed confirmation and budget consent.</p>
+        {!rotation && !rotationConfirmOpen && <button className="secondary" type="button" disabled={busy || rotationBusy || !!selected?.disabled_at} onClick={() => setRotationConfirmOpen(true)}>Rotate owner key and recovery code</button>}
+        {rotationConfirmOpen && !rotation && <div className="rotationConfirm" role="group" aria-label="Confirm owner credential rotation"><p>Proceed only if you can save both replacement secrets now. All existing sessions will be invalidated and inference will pause until you review its budget.</p><button className="dangerButton" type="button" disabled={rotationBusy || !!selected?.disabled_at} onClick={() => void rotateOwnerCredentials()}>{rotationBusy ? 'Rotating credentials…' : 'Confirm and rotate credentials'}</button><button className="secondary" type="button" disabled={rotationBusy} onClick={() => setRotationConfirmOpen(false)}>Cancel</button></div>}
+        {rotation && <div className="ownerRotatedSecrets"><label htmlFor="rotated-owner-access-key">New owner access key <span>DISCLOSED ONCE</span><textarea id="rotated-owner-access-key" value={rotation.access_key} readOnly rows={3} onFocus={(event) => event.currentTarget.select()}/></label><button className="secondary" type="button" onClick={() => void copyRotatedSecret(rotation.access_key, 'Owner key')}>Copy new access key</button><label htmlFor="rotated-owner-recovery-code">New recovery code <span>DISCLOSED ONCE</span><textarea id="rotated-owner-recovery-code" value={rotation.recovery_code} readOnly rows={3} onFocus={(event) => event.currentTarget.select()}/></label><button className="secondary" type="button" onClick={() => void copyRotatedSecret(rotation.recovery_code, 'Recovery code')}>Copy new recovery code</button><label className="checkLabel"><input type="checkbox" checked={rotationSaved} onChange={(event) => setRotationSaved(event.target.checked)}/> I saved both new credentials securely and separately.</label><button className="primary" type="button" disabled={!rotationSaved || rotationBusy} onClick={() => void confirmRotatedCredentials()}>{rotationBusy ? 'Confirming…' : 'Confirm saved credentials'}</button></div>}
+      </div>}
       <div className="workspaceAdminGrid">
         <div className="panel"><div className="panelHead"><div><h2>Developers and roles</h2><p>Invitations are one-time secrets delivered out of band.</p></div><span className="statusTag">{activeMembers.length} active member{activeMembers.length === 1 ? '' : 's'}</span></div>
           {canManage && <form className="stackForm workspaceInviteForm" onSubmit={createInvitation}><label htmlFor="invite-role">Invite developer as<select id="invite-role" value={inviteRole} onChange={(e) => setInviteRole(e.target.value)}><option value="operator">Operator · execute approved work</option><option value="editor">Editor · manage workloads</option><option value="viewer">Viewer · inspect evidence</option></select></label><button className="primary" disabled={busy || !!selected?.disabled_at}>Create invitation</button><p className="smallNote">BERTH does not send email. Copy the token below and deliver it through a trusted private channel. Never put it in a URL or public chat.</p></form>}
@@ -198,13 +241,13 @@ export default function WorkspaceManagement({ data, auth, callApi, submit, busy,
           <div className="invitationList"><h3>Pending invitations</h3>{pending.map((i) => <div className="invitationRow" key={i.id}><div><b>{i.role} invitation</b><small>Expires {i.expires_at || 'not reported'} · {i.id.slice(0,10)}</small></div><span className="statusTag">PENDING</span>{canManage && <button className="dangerButton" type="button" disabled={busy} onClick={() => void revokeInvitation(i)}>Revoke invite</button>}</div>)}{!pending.length && <p className="smallNote">No pending invitations.</p>}</div>
         </div>
         <div className="panel"><div className="panelHead"><div><h2>Cortensor connection</h2><p>Workspace-scoped credential · verified by the server</p></div><span className={'statusTag ' + (credential?.enabled ? '' : 'warning')}>{credential?.enabled ? 'ENABLED' : credential?.configured ? 'CONFIGURED · DISABLED' : 'NOT CONFIGURED'}</span></div>
-          <div className="callout"><b>Secret-safe, isolated storage</b><p>The key is checked against the provider model listing, compared privately with the account owner key, encrypted server side, and never returned to this page. Use a separate free-plan Cortensor credential for each workspace; one provider account cannot back two independent budget ledgers.</p></div>
+          <div className="callout"><b>Secret-safe, isolated storage</b><p>The credential is encrypted server side and never returned to this page. Model discovery confirms only that models are listed; it does not verify account identity, plan entitlement, remaining quota, or distinct provider organizations. Use a credential you control for this workspace and do not treat separate keys as proof of separate accounts.</p></div>
           {canManage && <form className="stackForm" onSubmit={saveCredential}><label htmlFor="workspace-cortensor-key">Cortensor API key<input id="workspace-cortensor-key" type="password" autoComplete="new-password" value={providerKey} onChange={(e) => setProviderKey(e.target.value)} placeholder={credential?.configured ? 'Enter a replacement key to rotate' : 'Enter workspace API key'} minLength={16} maxLength={512}/></label><button className="secondary" disabled={busy || !providerKey.trim() || !!selected?.disabled_at}>{credential?.configured ? 'Verify and rotate key' : 'Verify and save key'}</button></form>}
           {credential?.configured && canManage && <button className="dangerButton" type="button" disabled={busy} onClick={() => void revokeCredential()}>Revoke credential</button>}
           {credential?.eligible_models?.length > 0 && <p className="smallNote">Verified eligible models: {credential.eligible_models.join(', ')}. Provider capacity is not guaranteed.</p>}
           <div className="workspaceSubsection"><div className="panelHead"><div><h2>Workspace budget</h2><p>Independent from the account owner grant and its unknown holds.</p></div><span className={'statusTag ' + (budget?.enabled ? '' : 'warning')}>{budget?.enabled ? 'ENABLED' : 'DISABLED'}</span></div>
             <div className="budgetUsage"><div><small>Attempts</small><b>{budget?.usage?.attempts ?? 'Unknown'}</b><span>of {budget?.request_cap ?? 'Unknown'}</span></div><div><small>Tokens accounted</small><b>{budget?.usage?.accounted_tokens ?? 'Unknown'}</b><span>of {budget?.token_cap ?? 'Unknown'}</span></div><div><small>Unknown holds</small><b>{budget?.usage?.unknown_holds ?? 'Unknown'}</b><span>remain reserved</span></div></div>
-            {canManage && <form className="stackForm budgetForm" onSubmit={saveBudget}><label htmlFor="workspace-request-cap">Cumulative request allowance<input id="workspace-request-cap" type="number" min="0" max="30" step="1" value={requestCap} disabled={!accountOwner} onChange={(e) => setRequestCap(e.target.value)}/></label><label htmlFor="workspace-token-cap">Cumulative token allowance<input id="workspace-token-cap" type="number" min="0" max="100000" step="1" value={tokenCap} disabled={!accountOwner} onChange={(e) => setTokenCap(e.target.value)}/></label>{!accountOwner && <p className="smallNote">These limits are allocated by the account owner. Ask them to raise a zero or exhausted allowance; workspace owners cannot draw from the private owner grant.</p>}<label className="checkLabel"><input type="checkbox" checked={budgetEnabled} onChange={(e) => setBudgetEnabled(e.target.checked)} disabled={!credential?.enabled}/> Enable workspace inference</label>{!credential?.enabled && <p className="smallNote">Verify a workspace Cortensor credential before enabling provider requests.</p>}<label className="checkLabel"><input type="checkbox" checked={freePlanConfirmed} onChange={(e) => setFreePlanConfirmed(e.target.checked)} disabled={!accountOwner || !credential?.enabled}/> Account owner confirms this credential is on an eligible free plan.</label><p className="smallNote">This workspace ledger has its own caps. It never consumes the account owner’s BERTH verification grant. The provider’s quota dashboard remains separate.</p><button className="primary" disabled={busy || !!selected?.disabled_at || (budgetEnabled && (!credential?.enabled || !freePlanConfirmed))}>Save workspace budget</button></form>}
+            {canManage && <form className="stackForm budgetForm" onSubmit={saveBudget}><label htmlFor="workspace-request-cap">Cumulative request allowance<input id="workspace-request-cap" type="number" min="0" max="30" step="1" value={requestCap} disabled={!canManage} onChange={(e) => setRequestCap(e.target.value)}/></label><label htmlFor="workspace-token-cap">Cumulative token allowance<input id="workspace-token-cap" type="number" min="0" max="100000" step="1" value={tokenCap} disabled={!canManage} onChange={(e) => setTokenCap(e.target.value)}/></label><p className="smallNote">These limits apply only to this workspace and remain within the deployment’s 30-request and 100,000-token ceilings. They do not draw from the private account-owner grant.</p><label className="checkLabel"><input type="checkbox" checked={budgetEnabled} onChange={(e) => setBudgetEnabled(e.target.checked)} disabled={!credential?.enabled}/> Enable workspace inference</label>{!credential?.enabled && <p className="smallNote">Verify a workspace Cortensor credential before enabling provider requests.</p>}<label className="checkLabel"><input type="checkbox" checked={freePlanConfirmed} onChange={(e) => setFreePlanConfirmed(e.target.checked)} disabled={!credential?.enabled}/> I checked that this key belongs to my eligible free-plan account; BERTH cannot independently verify this.</label><label className="checkLabel"><input type="checkbox" checked={executionConsent} onChange={(e) => setExecutionConsent(e.target.checked)} disabled={!credential?.enabled}/> I explicitly authorize inference within this workspace’s limits.</label><label className="checkLabel"><input type="checkbox" checked={billingRiskAccepted} onChange={(e) => setBillingRiskAccepted(e.target.checked)} disabled={!credential?.enabled}/> I understand Cortensor controls charges associated with my key; BERTH does not buy provider service.</label><p className="smallNote">Provider quota remains UNKNOWN. Model discovery does not verify plan status, remaining capacity, or account identity.</p><button className="primary" disabled={busy || !!selected?.disabled_at || (budgetEnabled && (!credential?.enabled || !freePlanConfirmed || !executionConsent || !billingRiskAccepted))}>Save workspace budget</button></form>}
           </div>
         </div>
       </div>

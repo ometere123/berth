@@ -2,7 +2,21 @@
   "schema_version": "1.0",
   "mode": "ISOLATED_LOCAL_WORKER_D1_FIXTURE",
   "provider_calls": 0,
-  "workspaces": 2,
+  "fixture_model_discovery": "SYNTHETIC_CONFIGURED_MODEL_LIST",
+  "self_service_workspaces": 2,
+  "workspaces": 4,
+  "self_service_registration": "PASS_WITH_PENDING_IDEMPOTENT_SECRET_REPLAY",
+  "key_confirmation_and_csrf": "PASS",
+  "recovery_rotation": "PASS_ONE_TIME_CODE_AND_SESSION_VERSION_FENCING",
+  "recovery_lost_response_retry": "SAME_ENCRYPTED_DISCLOSURE_RETURNED",
+  "registration_rate_limits": {
+    "per_ip_hourly": 10,
+    "global_hourly": 100
+  },
+  "workspace_billing_consent": "MISSING_ACK_DENIED",
+  "plan_and_quota_provenance": "USER_ATTESTED_ONLY_QUOTA_UNKNOWN",
+  "self_service_budget_isolation": "PASS",
+  "workspace_disable_retains_data": "PASS",
   "invitation_acceptance": "PASS",
   "cross_workspace_access": "DENIED",
   "independent_budgets": "PASS",
@@ -18,7 +32,7 @@
   "owner_inference_grant_modified": false,
   "limitations": [
     "synthetic local D1 state",
-    "workspace credential ciphertext was a test-only opaque value",
-    "no provider or runner execution"
+    "tenant BYOK credential was checked against an explicitly labeled in-process fixture, not Cortensor",
+    "no provider or runner inference execution"
   ]
 }

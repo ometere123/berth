@@ -1,0 +1,75 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "LIVE_PRODUCTION_SANITIZED_RUN",
+  "observed_at": "2026-12-18 09:39:53 UTC",
+  "sensitive_content_included": false,
+  "private_prompt_included": false,
+  "model_response_included": false,
+  "reasoning_included": false,
+  "application_state": "SUCCEEDED",
+  "job_id": "5740470a-687d-41fd-9d9e-42e2119f45e8",
+  "workload_id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c",
+  "workload_revision": 3,
+  "model": "oss-20b",
+  "sdk_version": "0.1.27",
+  "provider_attempts": [
+    {
+      "id": "7b6c9b3b-3aab-458a-b43a-0df84ad02d3f",
+      "state": "SUCCEEDED",
+      "http_status": 200,
+      "provider_request_id": "gw-270313df-7a93-44df-a7bc-ca8353ff0e5c",
+      "actual_model": "oss-20b",
+      "reserved_tokens": 3098,
+      "actual_tokens": 1070,
+      "provider_latency_ms": 184781,
+      "settlement_source": "openminion_provider_response"
+    }
+  ],
+  "registered_tool": {
+    "name": "lookup_berth_reference",
+    "execution_mode": "OPENMINION_SDK_EXECUTE_TOOL_RUN",
+    "verified": true,
+    "source_id": "berth:execution:v1",
+    "invocations": 1
+  },
+  "quality_checks": {
+    "typed_output": "PASS",
+    "registered_tool": "PASS",
+    "user_predicates": {
+      "total": 4,
+      "passed": 4
+    }
+  },
+  "profile": {
+    "id": "c3814908-0636-488a-bbbc-d82ea3080550",
+    "version": 3,
+    "status": "MEASURED",
+    "sample_count": 3,
+    "complete_run_count": 3,
+    "success_count": 2,
+    "failure_count": 1,
+    "unknown_count": 0,
+    "measured_tokens": 1033,
+    "token_p95": 1070,
+    "successful_token_p95": 1070,
+    "latency_ms_p50": 47079,
+    "latency_ms_p95": 188338,
+    "observed_from": "2026-12-18T07:57:39.616Z",
+    "observed_to": "2026-12-18T09:29:12.694Z",
+    "confidence": "PROVISIONAL_SMALL_SAMPLE"
+  },
+  "schedule": {
+    "id": "b366f8f1-265e-4a1b-89b0-4077fafdf49c",
+    "enabled": false,
+    "remaining_runs": 0,
+    "plan_id": "a26d4387-6369-43d9-8145-ca0d6986d8e4",
+    "plan_hash": "5ddf598259b261aed42851c75a928f68ca9fad7e734f546fc1fd153011b7e5db",
+    "job_state": "SUCCEEDED",
+    "job_id": "5740470a-687d-41fd-9d9e-42e2119f45e8"
+  },
+  "receipt": {
+    "id": "5e60df3e-85ff-462f-b18c-5c2e1a4c91ca",
+    "body_sha256": "f1c54542312093a6c188fd5f06a6d99fd5392095b14fefe0d531a3a4d4da9458",
+    "signature_verified": true
+  }
+}

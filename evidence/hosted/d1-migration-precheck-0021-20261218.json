@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "PRODUCTION_MIGRATION_PRECHECK",
+  "captured_at": "2026-12-18 09:47:45 UTC",
+  "database": "berth-control",
+  "bookmark": "0000002e-0000023c-00005145-b8757469786eac09af4a53c47ab75286",
+  "bookmark_source": "Cloudflare D1 time_travel/bookmark API",
+  "planned_migration": "apps/control-plane/migrations/0021_self_service_onboarding.sql",
+  "migration_safety": "Additive schema only; no existing rows deleted or rewritten except a backfill of new credential confirmation timestamps from existing membership creation timestamps.",
+  "precheck": {
+    "active_jobs": {
+      "queued": 0,
+      "leased": 0,
+      "running": 0
+    },
+    "enabled_schedules": 0,
+    "reserved_provider_attempts": 0,
+    "approved_schedule": {
+      "id": "b366f8f1-265e-4a1b-89b0-4077fafdf49c",
+      "enabled": false,
+      "remaining_runs": 0,
+      "job_id": "5740470a-687d-41fd-9d9e-42e2119f45e8",
+      "job_state": "SUCCEEDED",
+      "attempts": 1
+    }
+  },
+  "rollback_note": "Bookmark is a recovery reference, not an exported backup. Migration does not drop/alter existing columns destructively; code rollback can preserve the additive schema."
+}

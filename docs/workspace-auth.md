@@ -1,52 +1,104 @@
-# Workspace authentication and isolated verification
+# Workspace authentication and tenant isolation
 
-BERTH keeps the existing owner access key and signed eight-hour owner session.
-Migration `0019_workspace_memberships.sql` adds workspaces and revocable
-memberships without changing that credential or historical owner records.
+BERTH retains the account-owner password, existing workspace access keys,
+signed eight-hour sessions, invitations, role changes, and membership
+revocation. Self-service registration adds an independent workspace owner
+identity without granting platform-owner permissions.
 
-An account owner can create a workspace through `POST /api/v1/workspaces` with
-an idempotency key. The response displays a 256-bit `berth_mem_…` access key
-once; D1 stores only its SHA-256 digest. A member signs in through the existing
-access-key form. Every request verifies the signed session expiry and checks
-the membership and workspace state in D1, so revocation and workspace disable
-take effect immediately. Viewer sessions can read only. Editors can manage
-workloads and consented demand; operators and workspace owners can execute
-within their workspace. Portal attempt reconciliation remains restricted to
-the original account owner.
+## Self-service registration and credential recovery
 
-Workloads, jobs, profiles, plans, schedules, credentials, receipts and
-contracts are scoped by authenticated workspace ID. The account-owner
-verification grant is not shared with developer workspaces. Each workspace
-has an independent request/token budget that starts disabled at zero. Only the
-account owner can create workspaces, raise a workspace's allocated caps, or
-attest to its free-plan entitlement. A workspace owner can enable or disable
-execution within its existing allocation. An eligible Cortensor credential
-must be verified for that workspace before execution can be enabled. Credential material is AES-GCM encrypted with tenant-bound
-associated data and is never returned to the browser. Before storage, the
-Worker asks the token-protected runner whether the candidate matches the
-account owner's provider key; the runner returns only an equality result and
-does not log or echo either key. A keyed fingerprint is unique across tenant
-credentials, so a provider account cannot be copied into multiple independent
-workspace ledgers. Credential rotation disables that workspace budget until
-the account owner reapproves it. Revoking a credential erases its ciphertext
-and fingerprint and disables the workspace budget. The owner's Portal
-snapshot and other tenants' attempt details remain hidden. Anonymous visitors
-can use only public synthetic scenarios and cannot sign in or trigger
-inference.
+`POST /api/v1/auth/register` accepts `{"workspace_label":"..."}` only. It
+requires the exact configured `Origin`, JSON content type, and a 16–128
+character `Idempotency-Key`. The response creates the workspace, owner
+membership, and standard secure session/CSRF cookies. It discloses a random
+`berth_mem_…` access key and `berth_recover_…` recovery code once. Store both
+securely outside the browser. The browser must not save either in localStorage.
 
-For an isolated local verification identity, run
-`python scripts/test_local_workspace_isolation.py`. The fixture starts a
-disposable Worker/D1 environment with random local-only secrets and verifies
-two identities, invitation acceptance, cross-tenant denial, separate
-budgets, oversubscription denial, credential revocation, and membership
-revocation. It sends no provider calls and does not modify production D1 or
-the owner's inference grant. The hosted application still requires a dedicated
-production verification after migration `0020` is deployed; local fixture
-evidence is not presented as hosted tenant-isolation proof.
+If the first response is lost, a retry from the same client address with the
+same idempotency key can receive the *same* pending secrets while the owner
+has not confirmed them and the short disclosure window remains open. BERTH
+stores only an AES-GCM encrypted, workspace- and idempotency-bound pending
+response; confirmation erases that ciphertext. A retry after confirmation,
+expiry, or identity rotation returns no credential. Reusing a registration
+key never creates a second workspace.
 
-Operator demand aggregates require at least five opted-in, active workspaces
-with five distinct founder principal IDs in the same source cohort. Duplicate
-identical declarations from one workspace count once. Expired or withdrawn
-contracts and disabled workspaces are excluded. This protects the threshold,
-but distinct credential records alone do not establish five independent
-organizations or actual provider reservations.
+After securely saving both codes, call
+`POST /api/v1/auth/credential/confirm` with `{"confirmed":true}`, the exact
+`Origin`, and `X-BERTH-CSRF` matching the `berth_csrf` cookie. To replace a
+forgotten or exposed access key while signed in, call
+`POST /api/v1/auth/credential/rotate` with the same origin and CSRF checks.
+Rotation returns a new one-time access key and preserves the existing recovery
+code (`recovery_code_status: "UNCHANGED"`) so a lost response does not also
+destroy the recovery path. It invalidates prior sessions, disables execution,
+and requires access-key confirmation and fresh execution consent. Store the
+new key before confirming it; the old key becomes invalid immediately.
+
+If the owner is signed out and cannot sign in with the access key, use
+`POST /api/v1/auth/recover` with `{"workspace_id":"…","recovery_code":"…"}`,
+an exact `Origin`, JSON content type, and `Idempotency-Key`. The code is stored
+only as a keyed HMAC scoped to its workspace and membership and is consumed
+once. Recovery rotates both credentials and the session version, stops
+schedules, fences active jobs, disables the workspace budget, revokes pending
+plans and prior consent, and creates a new session. The same recovery
+idempotency key and source address can retrieve the same AES-GCM encrypted
+pending response for up to seven days if the response was lost. Confirmation
+erases that pending response. If both the access key and recovery code are
+lost after sign-out, BERTH cannot recover either from its one-way digests; the
+workspace owner must create a new workspace and can no longer access the
+unrecoverable workspace without a separately authorized account-level
+recovery process. BERTH has no hidden authentication bypass.
+
+All authenticated state-changing requests require exact `Origin` and
+`X-BERTH-CSRF`. Session cookies are Secure, HttpOnly, SameSite=Lax, and expire
+after eight hours. Session-version changes and membership revocation take
+effect on the next request.
+
+## BYOK execution and budgets
+
+A new workspace starts with zero request and token caps, execution disabled,
+and provider entitlement/quota `UNKNOWN`. It never inherits the account
+owner's provider key, owner verification grant, or historical usage.
+
+`POST /api/v1/workspaces/{workspace_id}/credentials/cortensor` verifies
+workspace-scoped model discovery and stores the credential as tenant-bound
+AES-GCM ciphertext. The raw key is never returned, included in a job payload,
+written to evidence, or sent to the browser. The owner key is rejected, as is
+a provider credential fingerprint already assigned to another workspace.
+Successful credential setup means only that the key can list eligible models;
+it does not establish plan, provider account identity, remaining quota, or
+guaranteed capacity. The credential may be configured while execution remains
+disabled.
+
+The owner can set workspace request/token caps, at most 30 requests and
+100,000 conservatively accounted tokens. Enabling execution additionally
+requires a verified workspace credential, a user-reported Free plan, a
+separate provider-billing-risk acknowledgment, explicit usage consent, a
+positive per-workspace cap, and the workspace-scoped runner. Responses
+distinguish `USER_ATTESTED_NOT_INDEPENDENTLY_VERIFIED` plan status from
+provider quota `UNKNOWN`. Provider model discovery is not entitlement or quota
+evidence. D1 reservation triggers and the runner enforce the workspace budget
+on each outbound inference; there is no fallback to the account-owner key or
+OpenAI.
+
+The provider credential's configured/enabled state is not the same as the
+workspace execution-enabled state. Credential revocation erases its
+ciphertext and fingerprint and disables the budget. Budget changes do not
+alter provider-side quota or reserve capacity with Cortensor.
+
+Registration attempts are limited by D1 triggers to 10 per source address per
+hour and 100 across the deployment per hour. Self-service workspaces do not
+count toward the operator independent-organization threshold, even when
+multiple workspaces have distinct owner identities. Demand sharing remains
+opt-in and subject to privacy suppression.
+
+## Verification status
+
+Run `python scripts/test_local_workspace_isolation.py` to exercise the
+registration, CSRF, recovery, BYOK fixture, budget, tenant-isolation, and
+revocation paths against a disposable local Worker/D1 database. The provider
+fixture is synthetic, makes zero Cortensor requests, and cannot establish a
+live external tenant result. See
+`evidence/local/workspace-isolation-fixture-20261218.json` for the latest
+sanitized result. Applying the additive migration to production and verifying
+the deployed onboarding are separate release actions; local tests are not
+hosted-verification evidence.
