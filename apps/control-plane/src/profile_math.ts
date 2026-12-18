@@ -1,6 +1,15 @@
 export type ProfileJob = {id:string;state:string};
 export type ProfileAttempt = {job_id:string;actual_tokens:number|null;reserved_tokens:number};
 
+// Until exact serialized SDK request sizes are profiled, exact-input planning
+// uses the guarded transport's per-attempt maximum as its conservative bound.
+// This is BERTH's internal ceiling, not a provider reservation.
+export const MAX_PROVIDER_ATTEMPT_RESERVATION_TOKENS=16000;
+export function conservativeAdmissionTokens(profileP95:number,observedReservation:number|null){
+ if(!Number.isSafeInteger(profileP95)||profileP95<0||observedReservation!==null&&(!Number.isSafeInteger(observedReservation)||observedReservation<0))throw new Error('invalid profile reservation inputs');
+ return Math.max(profileP95,observedReservation??0,MAX_PROVIDER_ATTEMPT_RESERVATION_TOKENS);
+}
+
 /** Keep observed consumption separate from unresolved conservative exposure. */
 export function summarizeProfile(jobs:ProfileJob[], attempts:ProfileAttempt[]){
  const completeTotals:number[]=[];

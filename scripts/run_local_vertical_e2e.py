@@ -261,8 +261,8 @@ def main() -> int:
         plan_body = proposed["data"]
         if (plan_status != 201 or not plan_body["result"]["verified"]
                 or plan_body["context"]["scope"][0]["forecast"]["estimated_tokens_p95"] != 6000
-                or plan_body["context"]["scope"][0]["admission_tokens"] != 3000
-                or plan_body["context"]["scope"][0]["admission_source"] != "PROFILE_P95_WITHOUT_MATCHED_RESERVATION"):
+                or plan_body["context"]["scope"][0]["admission_tokens"] != 16000
+                or plan_body["context"]["scope"][0]["admission_source"] != "MAX_PROFILE_P95_PRIOR_RESERVATION_AND_GUARDED_PROVIDER_ATTEMPT_CEILING"):
             raise AssertionError(f"fixture profile did not produce a measured-profile plan: status={plan_status}, error={plan_body.get('error')}, plan={plan_body if plan_status != 201 else {'verified': plan_body['result'].get('verified'), 'forecast': plan_body['context']['scope'][0].get('forecast'), 'admission_tokens': plan_body['context']['scope'][0].get('admission_tokens'), 'admission_source': plan_body['context']['scope'][0].get('admission_source')}}")
         approval_status, approval, _ = fixture_post(f"/api/v1/evidence-plans/{plan_body['id']}/approve", {
             "approved": True, "plan_hash": plan_body["plan_hash"],

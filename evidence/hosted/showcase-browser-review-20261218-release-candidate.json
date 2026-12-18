@@ -1,0 +1,40 @@
+{
+  "url": "https://berth-console-eight.vercel.app/showcase",
+  "status": 200,
+  "deployment_source": "17a36ed065636594c99076a8dfd8e697ff99f1c5",
+  "provider_requests": 0,
+  "page_errors": [],
+  "viewport_390": {
+    "scroll_width": 390,
+    "client_width": 390,
+    "no_horizontal_overflow": true
+  },
+  "viewport_768": {
+    "scroll_width": 768,
+    "client_width": 768,
+    "no_horizontal_overflow": true
+  },
+  "viewport_1024": {
+    "scroll_width": 1024,
+    "client_width": 1024,
+    "no_horizontal_overflow": true
+  },
+  "viewport_1440": {
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "no_horizontal_overflow": true
+  },
+  "viewport_1920": {
+    "scroll_width": 1920,
+    "client_width": 1920,
+    "no_horizontal_overflow": true
+  },
+  "title": "BERTH — Evidence-backed inference operations",
+  "live_evidence_card": true,
+  "receipt_link": "https://github.com/ometere123/berth/blob/work/evidence/live/openminion-run-4e3be0b2-receipt.json",
+  "plan_link": "https://github.com/ometere123/berth/blob/work/evidence/live/production-capacity-plan-20261218.json",
+  "infeasible_result": true,
+  "axe_violations": [],
+  "evidence_class": "HOSTED_PUBLIC_SYNTHETIC_WITH_LIVE_EVIDENCE_LINKS",
+  "captured_at": "2026-12-18T06:29:36.426Z"
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {summarizeProfile} from '../src/profile_math.ts';
+import {summarizeProfile,conservativeAdmissionTokens,MAX_PROVIDER_ATTEMPT_RESERVATION_TOKENS} from '../src/profile_math.ts';
 
 test('no attempts is incomplete, never a measured zero',()=>{
  const x=summarizeProfile([{id:'run',state:'SUCCEEDED'}],[]);
@@ -25,4 +25,12 @@ test('partial attempts make the whole run incomplete',()=>{
  assert.equal(x.unknownAttempts,1);
  assert.equal(x.reservedTokens,50);
  assert.equal(x.failureCount,1);
+});
+
+test('exact-input plans use the guarded transport reservation ceiling when history is smaller',()=>{
+ assert.equal(MAX_PROVIDER_ATTEMPT_RESERVATION_TOKENS,16000);
+ assert.equal(conservativeAdmissionTokens(970,3006),16000);
+ assert.equal(conservativeAdmissionTokens(17000,3006),17000);
+ assert.throws(()=>conservativeAdmissionTokens(-1,3006),/invalid profile reservation inputs/);
+ assert.throws(()=>conservativeAdmissionTokens(970,-1),/invalid profile reservation inputs/);
 });

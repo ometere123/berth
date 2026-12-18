@@ -180,7 +180,7 @@
       "base_url": "https://api.cortensor.app/v1",
       "enable_vision_input": false,
       "http_connection_reuse_enabled": true,
-      "max_tokens": 512,
+      "max_tokens": 768,
       "model": "oss-20b",
       "provider_identity": {
         "model_family": "oss",

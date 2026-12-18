@@ -1,0 +1,196 @@
+{
+  "evidence_class": "LIVE",
+  "source": "authoritative production D1 signed receipt export",
+  "retrieved_at": "2026-12-18T06:50:57.929Z",
+  "schedule_id": "0e56252e-d3ae-4a1b-92d5-ef8ecf8542ec",
+  "job_id": "3dcdf0a7-d711-4c59-a7fe-51dbca1378ab",
+  "receipt_id": "cf008bbe-8133-4f20-a12d-812ce4b2df05",
+  "envelope": {
+    "schema_version": "1.0",
+    "body": {
+      "schema_version": "1.0",
+      "mode": "LIVE",
+      "run_id": "3dcdf0a7-d711-4c59-a7fe-51dbca1378ab",
+      "workload_id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c",
+      "workload_revision": 2,
+      "sdk_version": "unknown",
+      "provider_adapter_version": "openminion@0.1.27:cortensor-openai-compat",
+      "input_fingerprint": "fa57a615e0039bd488db544972002e4b3bcd0be86cab9972f4d3853ee50d4694",
+      "started_at": "2026-12-18T06:42:45.475Z",
+      "ended_at": "2026-12-18T06:44:03.655Z",
+      "outcome": "FAILED",
+      "attempts": [
+        {
+          "attempt_id": "86408bca-76d9-43b3-b839-aa97330eedc1",
+          "call_id": "86408bca-76d9-43b3-b839-aa97330eedc1",
+          "provider": "cortensor",
+          "configured_model": "oss-20b",
+          "actual_model": "oss-20b",
+          "purpose": "openminion:docs-assistance",
+          "state": "SUCCEEDED",
+          "start_at": "2026-12-18T06:42:59.000Z",
+          "finished_at": "2026-12-18T06:44:03.000Z",
+          "elapsed_ms": 63291,
+          "metrics": [
+            {
+              "dimension": "REQUESTS",
+              "value": 1,
+              "source": "OBSERVED",
+              "missing_reason": null,
+              "evidence_refs": [
+                "attempt:86408bca-76d9-43b3-b839-aa97330eedc1:http-status"
+              ]
+            },
+            {
+              "dimension": "INPUT_TOKENS",
+              "value": null,
+              "source": "UNKNOWN",
+              "missing_reason": "BERTH settlement records total tokens only; input/output split was not returned.",
+              "evidence_refs": []
+            },
+            {
+              "dimension": "OUTPUT_TOKENS",
+              "value": null,
+              "source": "UNKNOWN",
+              "missing_reason": "BERTH settlement records total tokens only; input/output split was not returned.",
+              "evidence_refs": []
+            },
+            {
+              "dimension": "TOTAL_TOKENS",
+              "value": 1052,
+              "source": "OBSERVED",
+              "missing_reason": null,
+              "evidence_refs": [
+                "attempt:86408bca-76d9-43b3-b839-aa97330eedc1:provider-usage"
+              ]
+            }
+          ],
+          "safe_request_id": "gw-564efbdd-38c3-4bde-b99e-156153bc567e",
+          "error_code": null
+        }
+      ],
+      "quality_checks": [],
+      "accounting_coverage": "COMPLETE_OBSERVED",
+      "diagnostic_notes": [
+        "Run outcome: FAILED.",
+        "Application workflow result: MODEL_OUTPUT_TRUNCATED.",
+        "Application stage: typed_output_validation.",
+        "Application completion classification: MODEL_OUTPUT_TRUNCATED.",
+        "Application validation stage: typed_output_validation."
+      ],
+      "execution_diagnostics": {
+        "code": "MODEL_OUTPUT_TRUNCATED",
+        "stage": "typed_output_validation",
+        "validation_stage": "sdk_completion_response",
+        "exception_type": null,
+        "exception_module": null,
+        "exception_category": null,
+        "exception_message_bytes": null,
+        "sdk_error_code": null,
+        "finish_reason": "length",
+        "content_present": true,
+        "reasoning_present": true,
+        "output_bytes": 922,
+        "normalized_output_bytes": null,
+        "tool_invocation_count": 1,
+        "response_shape": {
+          "normalized_fields": [
+            "assistant_messages",
+            "confident_complete",
+            "cost_source",
+            "cost_usd",
+            "delegation_context",
+            "delegation_result_summary",
+            "empty_payload_recovered",
+            "error",
+            "finalization_status",
+            "finish_reason",
+            "goal_declaration",
+            "goal_revision",
+            "latency_ms",
+            "memory_consolidation",
+            "meta_rule_preference",
+            "model",
+            "ok",
+            "output_text",
+            "pending_turn_context",
+            "provider",
+            "provider_raw",
+            "session_work_summary",
+            "task_plan",
+            "task_plan_abandoned",
+            "task_plan_revision",
+            "task_plan_step_blocked",
+            "task_plan_step_completed",
+            "thinking",
+            "tool_calls",
+            "usage",
+            "watch_outcome",
+            "workflow_learning"
+          ],
+          "provider_fields": [],
+          "choice_fields": [],
+          "message_fields": [],
+          "raw_final_content_present": false
+        },
+        "token_usage": {
+          "input_tokens": 540,
+          "output_tokens": 512,
+          "total_tokens": 1052,
+          "reasoning_tokens": null,
+          "total_source": "provider"
+        },
+        "provider_response_shapes": [
+          {
+            "provider_fields": [
+              "choices",
+              "created",
+              "id",
+              "model",
+              "object",
+              "system_fingerprint",
+              "usage"
+            ],
+            "choice_count": 1,
+            "choice_fields": [
+              "finish_reason",
+              "index",
+              "message"
+            ],
+            "message_fields": [
+              "content",
+              "reasoning",
+              "role"
+            ],
+            "content_present": true,
+            "content_bytes": 922,
+            "reasoning_present": true,
+            "finish_reason": "length",
+            "token_usage": {
+              "input_tokens": 540,
+              "output_tokens": 512,
+              "total_tokens": 1052
+            }
+          }
+        ]
+      },
+      "artifact_refs": [
+        "job:3dcdf0a7-d711-4c59-a7fe-51dbca1378ab",
+        "workload-revision:sha256:a39fb119ab5b3f342dd4cdb6d1ae14035b7c9f7e70926cdf5fb86fe8971c79cd"
+      ]
+    },
+    "canonicalization": "RFC8785",
+    "content_sha256": "765ae674f0c0ac855be7a3aa0eb8c2564d1c7bd0d9ce30166d998519e3f94f3e",
+    "signature_algorithm": "Ed25519",
+    "signature_base64": "RCxKM5+W5e0XVC8MmX9qJNSaT8VcKsgbYJIeWN1ZdDiC0W8AB7z0nqtsupSX30OD70K39kSMUBrKrKOrJlb+Dg==",
+    "issuer_id": "berth-owner-workspace",
+    "key_id": "berth-ed25519-6453b2f10d147d42"
+  },
+  "trust": {
+    "issuer_id": "berth-owner-workspace",
+    "key_id": "berth-ed25519-6453b2f10d147d42",
+    "algorithm": "Ed25519",
+    "public_key_base64": "MCowBQYDK2VwAyEABsnMgMi3Mrsn1P+yYcUGGnY4O25H0XaG2DS/dhI+b54="
+  },
+  "interpretation": "Provider request succeeded and 1,052 tokens settled, but the application rejected truncated typed output. This is a signed failure receipt, not a successful workload receipt. No prompt or model output is included."
+}

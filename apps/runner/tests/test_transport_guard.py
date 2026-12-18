@@ -46,7 +46,7 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual(config['gateway']['api_turn_timeout_seconds'], 390)
         self.assertEqual(config['runtime']['chat_turn_timeout_seconds'], 390.0)
         self.assertEqual(config['runtime']['provider_retry_max_attempts'], 0)
-        self.assertEqual(config['providers']['openai']['max_tokens'], 512)
+        self.assertEqual(config['providers']['openai']['max_tokens'], 768)
         self.assertLess(240, config['gateway']['api_turn_timeout_seconds'])
         self.assertLess(config['gateway']['api_turn_timeout_seconds'], 420)
         self.assertLess(420, 480)  # Durable D1 lease is eight minutes.
@@ -404,8 +404,13 @@ class TransportGuardTests(unittest.TestCase):
         self.assertTrue(all(url == 'https://api.cortensor.app/v1/chat/completions' for url in wire_urls))
         self.assertEqual(transport_timeouts, [240] * len(answers))
         payload_bytes = [len(json.dumps(payload, ensure_ascii=False, separators=(',', ':')).encode()) for payload in answers]
-        self.assertTrue(all(payload['max_tokens'] == 512 for payload in answers))
-        self.assertLessEqual(max(payload_bytes) + 512, 16000)
+        self.assertTrue(all(payload['max_tokens'] == 768 for payload in answers))
+        self.assertLessEqual(max(payload_bytes) + 768, 16000)
+        self.assertEqual(
+            [body['reserve_tokens'] for body in reservations],
+            [size + 768 for size in payload_bytes],
+            "The increased output allowance must be included in every atomic token reservation.",
+        )
         self.assertEqual(result['sdk_version'], '0.1.27')
         self.assertEqual(result['actual_model'], 'oss-20b')
         self.assertEqual(result['actual_model_source'], 'PROVIDER_RESPONSE')

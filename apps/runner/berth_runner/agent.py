@@ -134,7 +134,7 @@ _MAX_PROVIDER_REQUESTS_PER_RUN = 1
 _PROVIDER_REQUEST_TIMEOUT_SECONDS = 240
 _MAX_PROVIDER_RESERVATION_TOKENS = 16000
 _MAX_PROVIDER_REQUEST_ID_LENGTH = 160
-_MAX_OUTPUT_TOKENS = 512
+_MAX_OUTPUT_TOKENS = 768
 
 
 class WorkloadExecutionFailure(RuntimeError):
@@ -624,7 +624,7 @@ def install_transport_guard() -> None:
                 if model not in {"oss-20b", "qwen"}:
                     raise RuntimeError("Model is outside the authorized grant")
                 token_ceiling = payload.get("max_tokens")
-                if type(token_ceiling) is not int or not 1 <= token_ceiling <= 512:
+                if type(token_ceiling) is not int or not 1 <= token_ceiling <= _MAX_OUTPUT_TOKENS:
                     raise RuntimeError("Per-call output bound is invalid")
                 # UTF-8 byte length is a conservative upper bound on prompt
                 # tokens; unknown provider tokenization never releases budget.

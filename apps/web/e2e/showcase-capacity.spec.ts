@@ -50,6 +50,8 @@ test('public evidence is candid and mobile scenario has no horizontal overflow',
   await page.getByRole('button',{name:'Make it infeasible'}).click();
   await expect(page.getByText(/BERTH admits 0/)).toBeVisible();
   await expect(page.getByText(/A separate authenticated production OpenMinion run completed/)).toBeVisible();
-  await expect(page.getByText(/one-sample profile is provisional/)).toBeVisible();
+  await expect(page.getByText(/Its profile is provisional/)).toBeVisible();
+  await expect(page.getByRole('link',{name:'Inspect the bounded schedule failure receipt →'})).toHaveAttribute('href',/scheduled-run-truncated-20261218\.json$/);
+  await expect(page.getByRole('link',{name:'Captioned judge walkthrough'})).toHaveAttribute('href',/berth-public-judge-walkthrough-20261218-captioned\.mp4$/);
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

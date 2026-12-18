@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:08.000
+BERTH helps Cortensor builders turn bounded OpenMinion workloads into capacity decisions.
+
+00:00:08.000 --> 00:00:15.000
+This public showcase requires no provider key. Anonymous visitors cannot trigger private inference.
+
+00:00:15.000 --> 00:00:23.000
+Workloads are measured, provider requests are accounted for, and plans are independently checked.
+
+00:00:23.000 --> 00:00:32.000
+This adjustable example is synthetic. It uses fixture assumptions and sends no provider traffic.
+
+00:00:32.000 --> 00:00:43.000
+The comparison shows naive and historical-average admission beside BERTH's conservative decision.
+
+00:00:43.000 --> 00:00:50.000
+With four jobs and no available tokens after the declared hold, the fixture defers all four.
+
+00:00:50.000 --> 00:00:58.000
+The evidence desk separates actual production evidence, one-trace replay, and the synthetic scenario.
+
+00:00:58.000 --> 00:01:12.000
+This sanitized signed receipt records a successful OpenMinion 0.1.27 workload through Cortensor oss-20b.
+
+00:01:12.000 --> 00:01:24.000
+The plan uses the measured workload profile and a 3,006-token conservative reservation envelope.
+
+00:01:24.000 --> 00:01:28.240
+The profile has one observation and is provisional. Provider capacity is unknown and not reserved.

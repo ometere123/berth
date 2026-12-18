@@ -65,6 +65,31 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(raised.exception.code, "MODEL_OUTPUT_TRUNCATED")
         self.assertEqual(raised.exception.diagnostics["finish_reason"], "length")
 
+    def test_production_truncation_shape_keeps_usage_without_retaining_response(self):
+        private_partial = "x" * 922
+        result = response(
+            private_partial,
+            finish="length",
+            thinking=[{"text": "PRIVATE_REASONING_SENTINEL"}],
+            raw_message={"role": "assistant", "content": private_partial, "reasoning": "PRIVATE_REASONING_SENTINEL"},
+            usage=UsageInfo(input_tokens=540, output_tokens=512, total_tokens=1052, total_source="provider"),
+        )
+        with self.assertRaises(agent._CompletionOutputError) as raised:
+            agent._parse_typed_completion(result, agent.DocsAnswer)
+        diagnostics = raised.exception.diagnostics
+        self.assertEqual(raised.exception.code, "MODEL_OUTPUT_TRUNCATED")
+        self.assertEqual(diagnostics["validation_stage"], "sdk_completion_response")
+        self.assertEqual(diagnostics["finish_reason"], "length")
+        self.assertTrue(diagnostics["content_present"])
+        self.assertTrue(diagnostics["reasoning_present"])
+        self.assertEqual(diagnostics["output_bytes"], 922)
+        self.assertEqual(diagnostics["token_usage"]["input_tokens"], 540)
+        self.assertEqual(diagnostics["token_usage"]["output_tokens"], 512)
+        self.assertEqual(diagnostics["token_usage"]["total_tokens"], 1052)
+        serialized = json.dumps(diagnostics)
+        self.assertNotIn(private_partial, serialized)
+        self.assertNotIn("PRIVATE_REASONING_SENTINEL", serialized)
+
     def test_complete_markdown_json_fence_is_normalized_then_validated(self):
         fence = chr(96) * 3
         result = response(fence + "json\n" + json.dumps(VALID) + "\n" + fence)
@@ -146,7 +171,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertFalse(profile.retry_tool_transcript_error_once)
         self.assertEqual(agent._MAX_KNOWN_RETRIES_PER_COMPLETION, 0)
         self.assertEqual(agent._MAX_PROVIDER_REQUESTS_PER_RUN, 1)
-        self.assertEqual(agent._MAX_OUTPUT_TOKENS, 512)
+        self.assertEqual(agent._MAX_OUTPUT_TOKENS, 768)
 
 
 if __name__ == "__main__":

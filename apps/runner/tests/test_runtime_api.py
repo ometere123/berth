@@ -31,7 +31,7 @@ class RunnerApiTests(unittest.TestCase):
             'provider_request_timeout_seconds': 240,
             'sdk_completion_timeout_seconds': 240,
             'provider_attempts_per_workload': 1,
-            'max_output_tokens': 512,
+            'max_output_tokens': 768,
             'llmctl_max_retries': 0,
             'known_failure_retries': 0,
             'provider_fallback_enabled': False,

@@ -76,7 +76,7 @@ def health():
   'provider_request_timeout_seconds':_PROVIDER_REQUEST_TIMEOUT_SECONDS,
   'sdk_completion_timeout_seconds':_PROVIDER_REQUEST_TIMEOUT_SECONDS,
   'provider_attempts_per_workload':1,
-  'max_output_tokens':512,
+  'max_output_tokens':768,
   'llmctl_max_retries':0,
   'known_failure_retries':0,
   'provider_fallback_enabled':False,
