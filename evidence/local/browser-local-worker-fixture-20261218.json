@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "evidence_class": "LOCAL_SYNTHETIC_FIXTURE",
-  "verified_at": "2026-12-18T07:07:38.678Z",
+  "verified_at": "2026-12-18T07:40:44.124Z",
   "workflow": "browser \u2192 Next.js BFF \u2192 local Cloudflare Worker/D1 \u2192 fixture runner",
   "provider_requests": 0,
   "acceptance_criteria_validation": {
@@ -12,8 +12,8 @@
   },
   "provider_attempts": 0,
   "accounted_tokens": 0,
-  "workload_id": "1e8ee6ca-e98d-4ab8-bcd0-41fa97de3666",
-  "job_id": "86e7968c-11d7-4ec8-85d6-c6522aaa032e",
+  "workload_id": "ea1f290a-42b9-4c0d-96a8-5fdaeab7b180",
+  "job_id": "8aa39abd-c061-4c6b-9f65-4fc19dd4797f",
   "plan": {
     "status": "OPTIMAL",
     "independently_verified": true
@@ -30,10 +30,10 @@
   },
   "receipt": {
     "artifact": "evidence/local/browser-local-worker-fixture-20261218-receipt.json",
-    "sha256": "e241b8810f6af94c76d252d891d1ed99b5ee44b8eee97795a23867aa65ed4b2d",
+    "sha256": "6b186d2674b46d434a749e8db60b77c272b10643faa64da3ca2f9d5ff50c5354",
     "signature_algorithm": "Ed25519",
     "issuer_id": "berth-owner-workspace",
-    "key_id": "berth-ed25519-8076ea800d54aa7d",
+    "key_id": "berth-ed25519-9a5e40ec44ce355a",
     "trust": "ephemeral local test key only; not a production trust anchor",
     "includes_prompt_or_output": false,
     "cli_verification": {
@@ -46,12 +46,12 @@
     {
       "viewport": "desktop",
       "path": "docs/screenshots/local-worker-fixture-20261218/local-worker-fixture-desktop.png",
-      "sha256": "6ec25f8b06b16b9c8264442bc82064d761aa4892883498f2dd185c71d73111d5"
+      "sha256": "978af05d2946abbb06a8247e1e083146d061235d6d12963178140fbd07c1cca3"
     },
     {
       "viewport": "mobile",
       "path": "docs/screenshots/local-worker-fixture-20261218/local-worker-fixture-mobile.png",
-      "sha256": "542d5c4da9e8bbea211d6b19e95834551670a0a66b3768b7936453f88f4c22da"
+      "sha256": "b782bfbf41006a2d1d943fdab75689e552ac1b66052c6e0fcb9e671ba2346921"
     }
   ],
   "runner_requests": [
@@ -65,7 +65,7 @@
     },
     {
       "path": "/internal/execute",
-      "job_id": "86e7968c-11d7-4ec8-85d6-c6522aaa032e"
+      "job_id": "8aa39abd-c061-4c6b-9f65-4fc19dd4797f"
     }
   ],
   "d1_persistence": {

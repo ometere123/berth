@@ -18,11 +18,13 @@ class AsyncExecutionPolicyTests(unittest.TestCase):
 
     def test_deadline_hierarchy_covers_observed_provider_latency(self):
         worker = (ROOT / "apps/control-plane/src/index.ts").read_text()
+        workload_policy = (ROOT / "apps/control-plane/src/workload_manifest.ts").read_text()
         runner = (ROOT / "apps/runner/berth_runner/agent.py").read_text()
         control = (ROOT / "apps/control-plane/wrangler.toml").read_text()
         cfg = json.loads((ROOT / "apps/runner/openminion.json").read_text())
         self.assertIn("deadline_ms:420000", worker)
-        self.assertIn("DURATION_MS',value:420000", worker)
+        self.assertIn('dimension: "DURATION_MS", value: 420000', workload_policy)
+        self.assertIn("WORKLOAD_OUTPUT_TOKEN_BOUND = 768", workload_policy)
         self.assertIn("signal:AbortSignal.timeout(420000)", worker)
         self.assertIn("+8 minutes", worker)
         self.assertIn("_PROVIDER_REQUEST_TIMEOUT_SECONDS = 240", runner)

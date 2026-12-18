@@ -52,6 +52,7 @@ test('browser → Next BFF → local Worker/D1 → fixture runner → signed rec
   await page.getByRole('button', { name: /Save workload/ }).click();
   const saved = await (await saveResponse).json();
   expect(saved.data.mode).toBe('FIXTURE');
+  expect(saved.data.max_resources.find((item: { dimension: string }) => item.dimension === 'OUTPUT_TOKENS')?.value).toBe(768);
   const workloadId = saved.data.workload_id as string;
   await expect(page.getByRole('heading', { name: `Revision for ${title}` })).toBeVisible();
   await expect(page.getByText('FIXTURE · no provider request')).toBeVisible();
