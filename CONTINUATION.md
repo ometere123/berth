@@ -18,6 +18,12 @@ Updated: 2026-12-18 17:24 UTC. Repository: `ometere123/berth`. Working branch: `
 - Render API confirms `berth-runner` live deployment `dep-dciilvcs728c738a33b0`, commit `d64c91a548a17210b22f0ef7b69db414ec5f9e8e`. Vercel access has not been established in this session; the earlier ignored-build configuration and READY revision remain historical observations.
 - Next: verify official organizer rules and submission destination, inspect Vercel integration, and continue open execution/security/planning criteria with deterministic tests. Current prepared draft is not an official submission.
 
+## Planner verification checkpoint
+
+- Added `tests/test_planner_exhaustive.py`: 100 reproducible synthetic four-job problems compared CP-SAT objective/status to an independently implemented exhaustive enumeration, including overlapping windows, already-used capacity, ineligible jobs, varied priority and concurrency. ` .venv/bin/python -m unittest tests.test_planner_exhaustive -v` passed. This finite local test does not establish rolling-window generation, hosted correctness, or complete M2.02/M7.01; matrix statuses remain unchanged.
+- The local core suite before that addition passed 102 tests (`.venv/bin/python -m unittest discover -s tests -q`). The system Python lacked pytest; the project uses unittest and the existing virtual environment.
+- A read-only D1 schema query confirmed `auth_sessions` and both migration 0023 indexes exist; it returned no `d1_migrations` table. The official DoraHacks candidate URL returned an outbound proxy 403; authoritative submission requirements remain unverified.
+
 ## Exact revision and checkpoint status
 
 - Latest pushed checkpoint: `e3377071f6051b7d0169698350ef0fe8d4d70f99`; GitHub confirms `refs/heads/work` points to this SHA. The working tree currently contains uncommitted queue-recovery tests/evidence and handover refreshes; `HEAD` remains e337707 until the next checkpoint is pushed.
