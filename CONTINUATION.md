@@ -2,6 +2,12 @@
 
 Updated: 2026-12-18 17:24 UTC. Repository: `ometere123/berth`. Working branch: `work`.
 
+## Takeover update (2026-12-18)
+
+- Remote `work` and the clean checkout were verified at `84ce2e25cf2888684adf733cf4c82762eb4fea5d`. The queue-recovery work described below as uncommitted was committed in that revision; those older statements are historical and superseded here.
+- GitHub Actions run [50349775730](https://github.com/ometere123/berth/actions/runs/50349775730) succeeded for that checkpoint. Evidence manifest check verified 213 artifacts; release link check passed 274 links. No inference or database writes were performed during this takeover.
+- Next: inspect the latest deployment and D1 state read-only, then independently verify the official submission destination and remaining criteria. The recorded D1 ledger and deployment revisions below are historical until refreshed. This environment reports restricted outbound networking and no configured secrets; availability of provider access remains to be established.
+
 ## Exact revision and checkpoint status
 
 - Latest pushed checkpoint: `e3377071f6051b7d0169698350ef0fe8d4d70f99`; GitHub confirms `refs/heads/work` points to this SHA. The working tree currently contains uncommitted queue-recovery tests/evidence and handover refreshes; `HEAD` remains e337707 until the next checkpoint is pushed.
