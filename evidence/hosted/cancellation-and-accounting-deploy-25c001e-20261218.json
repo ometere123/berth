@@ -1,0 +1,100 @@
+{
+  "schema_version": "1.0",
+  "captured_at": "2026-12-18T14:33:43Z",
+  "evidence_type": "hosted code deployment and read-only accounting verification",
+  "source": {
+    "repository": "https://github.com/ometere123/berth",
+    "branch": "work",
+    "revision": "25c001e9825342d5b3cbeb2a2e571d6c25a09ece",
+    "worktree_clean_at_deployment": true
+  },
+  "ci": {
+    "system": "GitHub Actions",
+    "run_number": 58,
+    "run_id": 50314868356,
+    "conclusion": "success",
+    "source_revision": "25c001e9825342d5b3cbeb2a2e571d6c25a09ece",
+    "url": "https://github.com/ometere123/berth/actions/runs/50314868356"
+  },
+  "deployments": {
+    "vercel": {
+      "project": "berth-console",
+      "deployment_id": "dpl_2VyqH8MyrYfj84UMvXTJAizFeUpz",
+      "state": "READY",
+      "target": "production",
+      "source_revision": "25c001e9825342d5b3cbeb2a2e571d6c25a09ece",
+      "production_url": "https://berth-console-eight.vercel.app"
+    },
+    "cloudflare_worker": {
+      "name": "berth-control",
+      "deployment_id": "56461f40-0fa7-47f8-a945-15240c00f5e0",
+      "version_id": "eb531260-a469-416c-9b36-28861b79189f",
+      "traffic_percentage": 100,
+      "source_revision": "25c001e9825342d5b3cbeb2a2e571d6c25a09ece",
+      "d1_binding": "berth-control",
+      "queue_binding": "berth-executions",
+      "dead_letter_queue": "berth-executions-dead-letter",
+      "cron": "* * * * *",
+      "secret_binding_names_preserved": [
+        "ADMIN_PASSWORD",
+        "RECEIPT_PRIVATE_KEY",
+        "RUNNER_TOKEN",
+        "SESSION_SECRET"
+      ],
+      "secret_values_read_or_changed": false,
+      "d1_migration_applied": false
+    },
+    "render_runner": {
+      "deployment_id": "dep-dciilvcs728c738a33b0",
+      "source_revision": "d64c91a (existing runner deployment)",
+      "changed_in_this_release": false
+    }
+  },
+  "production_verification": {
+    "public_pages": {
+      "/": 200,
+      "/register": 200,
+      "/recover": 200,
+      "/invitation": 200,
+      "/showcase": 200
+    },
+    "anonymous_session_bff": {
+      "path": "/api/berth/api/v1/session",
+      "status": 200,
+      "body": {"data": null},
+      "private_data_returned": false,
+      "repeat_observations": 4
+    },
+    "transient_observation": "An initial public request timed out with 503; subsequent public routes returned 200 and four consecutive anonymous-session requests returned 200.",
+    "worker_topology_reverified": true
+  },
+  "read_only_d1_snapshot": {
+    "observed_at": "2026-12-18T14:33:38.649Z",
+    "dispatchable_jobs": 0,
+    "unknown_outcome_jobs": 5,
+    "enabled_schedules": 0,
+    "attempts": 14,
+    "provider_reported_tokens": 5746,
+    "attempts_with_unknown_token_usage": 7,
+    "tokens_held_for_unknown_usage": 70628,
+    "conservatively_accounted_tokens": 76374,
+    "sum_of_attempt_reservation_ceilings": 92557,
+    "grant": {
+      "cumulative_authorized_attempt_cap": 30,
+      "cumulative_authorized_token_cap": 100000,
+      "nominal_remaining_attempts": 16,
+      "nominal_remaining_tokens": 23626,
+      "current_provider_rolling_quota": "UNKNOWN"
+    },
+    "unknown_holds_released": false,
+    "inference_sent": false,
+    "schedules_created": 0,
+    "database_written": false
+  },
+  "demo_provenance": {
+    "new_live_inference_required_for_remaining_verification": false,
+    "new_inference_for_video": false,
+    "existing_video_and_receipt_are_historical_recordings": true,
+    "no_replay_presented_as_fresh_live_execution": true
+  }
+}

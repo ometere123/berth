@@ -502,6 +502,11 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/cancellation-and-accounting-deploy-25c001e-20261218.json",
+      "sha256": "ddf27b1f01933328594a65930cd3e47da38d25693030bd5628ab94184b01833f",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/cancellation-release-quiescence-20261218.json",
       "sha256": "95b8b6ddf48340490f1782d1ed9b1e2b6d6e45a7dc54ca3c585052f97ce4ab38",
       "evidence_class": "HOSTED_OBSERVATION"
