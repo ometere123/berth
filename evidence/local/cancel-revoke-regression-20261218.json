@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "LOCAL_WORKER_D1_FIXTURES_AND_BROWSER_TESTS",
+  "captured_at": "2026-12-18T14:15:16Z",
+  "repository": "ometere123/berth",
+  "branch": "work",
+  "base_revision": "a89d34f09956a5a44edbad1fe92163d3ebf173f0",
+  "worktree_changes_pending_commit_at_capture": true,
+  "scope": "Job cancellation and Cortensor credential revocation state transitions; no production access or provider inference was used.",
+  "commands": [
+    {
+      "command": "node --experimental-strip-types --test apps/control-plane/tests/*.test.mjs",
+      "working_directory": ".",
+      "result": "PASS",
+      "passed": 35,
+      "failed": 0,
+      "skipped": 0,
+      "coverage_notes": [
+        "D1/SQLite fixture coverage for pre-dispatch cancellation and delayed schedule/outbox cancellation",
+        "Running-job cancellation transitions to UNKNOWN_OUTCOME and preserves reserved token exposure",
+        "Late job completion and settlement are rejected by fencing/state checks",
+        "Cancellation before any attempt blocks a later reservation",
+        "Concurrent repeated cancellation is idempotent and increments the fence only once",
+        "Credential revocation disables the workspace budget, erases ciphertext, stops schedules, and preserves unknown holds"
+      ]
+    },
+    {
+      "command": "npm run check --prefix apps/control-plane",
+      "working_directory": ".",
+      "result": "PASS"
+    },
+    {
+      "command": "npx wrangler deploy --dry-run",
+      "working_directory": "apps/control-plane",
+      "result": "PASS",
+      "bundle_gzip_size_reported_by_wrangler": "45.59 KiB",
+      "bindings_seen": ["D1 berth-control", "Queue berth-executions", "LIVE mode"]
+    },
+    {
+      "command": "npm run build",
+      "working_directory": "apps/web",
+      "result": "PASS",
+      "framework": "Next.js 16.5.2"
+    },
+    {
+      "command": "npx playwright test e2e/job-cancel.spec.ts --reporter=line",
+      "working_directory": "apps/web",
+      "result": "PASS",
+      "passed": 6,
+      "failed": 0,
+      "browsers": ["Chromium", "Firefox"],
+      "coverage_notes": [
+        "Owner confirmation and CSRF-protected cancellation",
+        "Unknown provider outcome messaging with retained reservation",
+        "Non-owner members do not see cancellation controls"
+      ]
+    },
+    {
+      "command": "npx playwright test --reporter=line",
+      "working_directory": "apps/web",
+      "result": "INCONCLUSIVE_AFTER_ASSERTION_FIX",
+      "initial_summary": {"passed": 26, "failed": 2, "skipped": 2},
+      "failure": "Both browser failures asserted superseded cancellation copy; implementation output was accurate. The updated focused cancellation suite passed 6/6 after the assertion was corrected.",
+      "skipped_reason": "Two local vertical browser checks were skipped by suite configuration."
+    },
+    {
+      "command": "python scripts/check_release_links.py",
+      "working_directory": ".",
+      "result": "PASS",
+      "checked_markdown_links": 252,
+      "checked_files": 47
+    }
+  ],
+  "production_and_inference": {
+    "production_database_read": false,
+    "production_job_or_schedule_mutation": false,
+    "provider_calls": 0,
+    "owner_grant_changed": false,
+    "unknown_holds_released": false
+  },
+  "limitations": [
+    "SQLite-backed D1 semantics are local fixtures and do not prove hosted cancellation behavior.",
+    "The provider has no verified remote cancellation API in this integration; running outcomes remain UNKNOWN until request-specific evidence is reconciled.",
+    "No production schedule was created or canceled to exercise this code."
+  ]
+}

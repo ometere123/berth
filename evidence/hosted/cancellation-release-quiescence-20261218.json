@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "HOSTED_READ_ONLY_D1_PREDEPLOYMENT_OBSERVATION",
+  "captured_at": "2026-12-18T14:13:23.156Z",
+  "repository": "ometere123/berth",
+  "branch": "work",
+  "source_revision_checked": "a89d34f09956a5a44edbad1fe92163d3ebf173f0",
+  "database": {
+    "name": "berth-control",
+    "id": "f8db61c6-8eb3-4de9-805b-7a133db358c2"
+  },
+  "query_scope": "One read-only D1 statement; no production rows were changed.",
+  "result": {
+    "active_jobs": 0,
+    "enabled_schedules": 0,
+    "owner_attempts": 14,
+    "conservatively_accounted_tokens": 76374,
+    "unsettled_token_exposure": 70628
+  },
+  "deployment_safety": {
+    "migration_required": false,
+    "existing_schedule_interrupted": false,
+    "provider_requests": 0,
+    "unknown_holds_released": 0,
+    "grant_or_ledger_mutated": false
+  },
+  "limitations": [
+    "The owner ledger values are current D1 accounting, not a live Cortensor quota reading.",
+    "This observation is a pre-deployment quiescence check; it does not verify the uncommitted cancellation code in production."
+  ]
+}

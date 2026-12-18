@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { createHmac } from 'node:crypto';
 import { build } from 'esbuild';
 
 // Bundle the actual Worker entry as Wrangler does, then exercise it with the
@@ -109,7 +110,30 @@ function env(db) {
     ADMIN_PASSWORD: 'unused-test-admin-password',
     RUNNER_TOKEN: runnerToken,
     RUNNER_CREDENTIAL_SCOPE: 'workspace-v1',
+    WEB_ORIGIN: 'https://console.fixture.invalid',
   };
+}
+
+function ownerSessionCookie(secret) {
+  const payload = `owner:${Date.now() + 60_000}`;
+  const signature = createHmac('sha256', secret).update(payload).digest('base64url');
+  return `${Buffer.from(payload).toString('base64url')}.${signature}`;
+}
+
+async function ownerMutation(db, path, body) {
+  const csrf = 'cancel-fixture-csrf-token';
+  const request = new Request(`https://control.test${path}`, {
+    method: 'POST',
+    headers: {
+      origin: 'https://console.fixture.invalid',
+      cookie: `berth_session=${ownerSessionCookie(env(db).SESSION_SECRET)}; berth_csrf=${csrf}`,
+      'x-berth-csrf': csrf,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+  const response = await worker.fetch(request, env(db), { waitUntil() {} });
+  return { response, body: await response.json() };
 }
 
 function request({ token = runnerToken, workspaceId = 'owner', fencingToken = 7, key = 'lease-renewal-test-key-0001', id = jobId } = {}) {
@@ -483,4 +507,180 @@ test('queue dispatch forwards the claimed fencing token to the runner', async ()
   assert.equal(dispatched.body.fencing_token, 1);
   assert.equal(acknowledged, true);
   assert.equal(retried, false);
+});
+
+test('confirmed cancellation stops an undispatched job and its delayed occurrence', async () => {
+  const db = new SqliteD1();
+  const scheduleId = '66666666-6666-4666-8666-666666666666';
+  try {
+    db.seedJob();
+    db.sqlite.prepare("UPDATE jobs SET state='QUEUED',lease_expires_at=NULL,schedule_id=?,fencing_token=2 WHERE id=?")
+      .run(scheduleId, jobId);
+    db.sqlite.prepare(`INSERT INTO schedules(
+      id,workspace_id,workload_id,enabled,interval_minutes,payload_json,next_run_at,created_at,consented_at,idempotency_key
+    ) VALUES(?,'owner','fixture-workload',1,60,'{}',datetime('now','+60 minutes'),datetime('now'),datetime('now'),'cancel-schedule-key')`)
+      .run(scheduleId);
+    db.sqlite.prepare("INSERT INTO schedule_queue_events(schedule_id,occurrence_at,wake_at,state,created_at) VALUES(?,datetime('now','+60 minutes'),datetime('now','+60 minutes'),'SENT',datetime('now'))")
+      .run(scheduleId);
+
+    const canceled = await ownerMutation(db, `/api/v1/jobs/${jobId}/cancel`, { confirmed: true });
+    assert.equal(canceled.response.status, 200, JSON.stringify(canceled.body));
+    assert.equal(canceled.body.data.state, 'CANCELED');
+    assert.equal(canceled.body.data.dispatch_stopped_confirmed, true);
+    assert.equal(canceled.body.data.remote_outcome, 'NOT_SENT');
+    assert.equal(canceled.body.data.remote_cancel_confirmed, false);
+    assert.equal(db.sqlite.prepare('SELECT state,fencing_token FROM jobs WHERE id=?').get(jobId).state, 'CANCELED');
+    assert.equal(db.sqlite.prepare('SELECT fencing_token FROM jobs WHERE id=?').get(jobId).fencing_token, 3);
+    assert.equal(db.sqlite.prepare('SELECT enabled FROM schedules WHERE id=?').get(scheduleId).enabled, 0);
+    assert.equal(db.sqlite.prepare('SELECT state FROM schedule_queue_events WHERE schedule_id=?').get(scheduleId).state, 'CANCELED');
+
+    let dispatched = false;
+    let acknowledged = false;
+    const previousFetch = globalThis.fetch;
+    globalThis.fetch = async () => { dispatched = true; throw new Error('canceled queue event must not dispatch'); };
+    try {
+      await worker.queue({ queue: 'berth-executions', messages: [{
+        id: 'canceled-queue-message', body: { job_id: jobId }, attempts: 1, timestamp: new Date(),
+        ack() { acknowledged = true; }, retry() { assert.fail('canceled job should be acknowledged, not retried'); },
+      }] }, { ...env(db), RUNNER_URL: 'https://runner.fixture.invalid', RUNNER_TOKEN: runnerToken });
+    } finally { globalThis.fetch = previousFetch; }
+    assert.equal(dispatched, false);
+    assert.equal(acknowledged, true);
+  } finally { db.close(); }
+});
+
+test('canceling a running job retains uncertainty and fences late completion', async () => {
+  const db = new SqliteD1();
+  const scheduleId = '77777777-7777-4777-8777-777777777777';
+  const queuedJobId = '88888888-8888-4888-8888-888888888888';
+  const attemptId = 'cancel-running-attempt-01';
+  try {
+    db.seedJob();
+    db.sqlite.prepare('UPDATE jobs SET schedule_id=?,fencing_token=4 WHERE id=?').run(scheduleId, jobId);
+    db.sqlite.prepare(`INSERT INTO jobs(id,workspace_id,kind,state,idempotency_key,created_at,payload_json,fencing_token)
+      VALUES(? ,?,'docs-assistance','QUEUED','queued-during-revoke',datetime('now'),'{}',1)`)
+      .run(queuedJobId, 'owner');
+    db.sqlite.prepare(`INSERT INTO schedules(
+      id,workspace_id,workload_id,enabled,interval_minutes,payload_json,next_run_at,created_at,consented_at,idempotency_key
+    ) VALUES(?,'owner','fixture-workload',1,60,'{}',datetime('now','+60 minutes'),datetime('now'),datetime('now'),'revoke-schedule-key')`)
+      .run(scheduleId);
+    db.sqlite.prepare("INSERT INTO schedule_queue_events(schedule_id,occurrence_at,wake_at,state,created_at) VALUES(?,datetime('now','+60 minutes'),datetime('now','+60 minutes'),'SENT',datetime('now'))")
+      .run(scheduleId);
+    seedOwnerAttempt(db, attemptId, 900);
+
+    const canceled = await ownerMutation(db, `/api/v1/jobs/${jobId}/cancel`, { confirmed: true });
+    assert.equal(canceled.response.status, 202, JSON.stringify(canceled.body));
+    assert.equal(canceled.body.data.state, 'UNKNOWN_OUTCOME');
+    assert.equal(canceled.body.data.dispatch_stopped_confirmed, true);
+    assert.equal(canceled.body.data.remote_outcome, 'UNKNOWN');
+    assert.equal(canceled.body.data.remote_cancel_confirmed, false);
+    assert.equal(canceled.body.data.reservation_retained, true);
+    const job = db.sqlite.prepare('SELECT state,fencing_token,lease_expires_at FROM jobs WHERE id=?').get(jobId);
+    assert.deepEqual({ ...job }, { state: 'UNKNOWN_OUTCOME', fencing_token: 5, lease_expires_at: null });
+    const attempt = db.sqlite.prepare('SELECT state,reserved_tokens,actual_tokens FROM verification_attempts WHERE id=?').get(attemptId);
+    assert.deepEqual({ ...attempt }, { state: 'UNKNOWN', reserved_tokens: 900, actual_tokens: null });
+    assert.equal(db.sqlite.prepare('SELECT enabled FROM schedules WHERE id=?').get(scheduleId).enabled, 0);
+    assert.equal(db.sqlite.prepare('SELECT state FROM schedule_queue_events WHERE schedule_id=?').get(scheduleId).state, 'CANCELED');
+
+    // This is the same fenced write used by the queue completion path. A late
+    // SDK response cannot overwrite UNKNOWN_OUTCOME after owner cancellation.
+    const lateCommit = await db.prepare("UPDATE jobs SET state='SUCCEEDED',output_json='{}' WHERE id=? AND state='RUNNING' AND fencing_token=?")
+      .bind(jobId, 4).run();
+    assert.equal(lateCommit.meta.changes, 0);
+    const lateSettlement = await settle(db, {
+      id: attemptId, state: 'SUCCEEDED', actual_tokens: 120,
+      http_status: 200, provider_request_id: 'gw-late-cancel-fixture', actual_model: 'oss-20b',
+      provider_latency_ms: 1000, settlement_source: 'openminion_provider_response',
+    });
+    assert.equal(lateSettlement.response.status, 409);
+    assert.equal(db.sqlite.prepare('SELECT state,reserved_tokens,actual_tokens FROM verification_attempts WHERE id=?').get(attemptId).state, 'UNKNOWN');
+  } finally { db.close(); }
+});
+
+test('running job canceled before any reservation cannot authorize a later provider attempt', async () => {
+  const db = new SqliteD1();
+  try {
+    db.seedJob();
+    seedOwnerGrant(db);
+    const canceled = await ownerMutation(db, `/api/v1/jobs/${jobId}/cancel`, { confirmed: true });
+    assert.equal(canceled.response.status, 200, JSON.stringify(canceled.body));
+    assert.equal(canceled.body.data.state, 'CANCELED');
+    assert.equal(canceled.body.data.remote_outcome, 'NOT_SENT');
+    assert.equal(canceled.body.data.dispatch_stopped_confirmed, true);
+    assert.equal(canceled.body.data.reservation_retained, false);
+    assert.equal(db.sqlite.prepare('SELECT fencing_token FROM jobs WHERE id=?').get(jobId).fencing_token, 8);
+
+    const blocked = await reserve(db, {
+      id: 'canceled-before-reserve', model: 'oss-20b', reserve_tokens: 512,
+      job_id: jobId, workload_id: 'docs-assistance', session_id: 'cancel-before-reserve',
+    });
+    assert.equal(blocked.response.status, 409);
+    assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM verification_attempts WHERE job_id=?').get(jobId).n, 0);
+    assert.equal(db.sqlite.prepare('SELECT state FROM jobs WHERE id=?').get(jobId).state, 'CANCELED');
+  } finally { db.close(); }
+});
+
+test('concurrent repeated cancellation is idempotent and increments the fence once', async () => {
+  const db = new SqliteD1();
+  try {
+    db.seedJob();
+    const results = await Promise.all([
+      ownerMutation(db, `/api/v1/jobs/${jobId}/cancel`, { confirmed: true }),
+      ownerMutation(db, `/api/v1/jobs/${jobId}/cancel`, { confirmed: true }),
+    ]);
+    assert.deepEqual(results.map((result) => result.response.status).sort(), [200, 200]);
+    assert.ok(results.every((result) => result.body.data.cancel_requested));
+    assert.ok(results.every((result) => result.body.data.remote_outcome === 'NOT_SENT'));
+    assert.equal(db.sqlite.prepare('SELECT fencing_token FROM jobs WHERE id=?').get(jobId).fencing_token, 8);
+  } finally { db.close(); }
+});
+
+test('credential revocation atomically stops schedules, cancels queued jobs, and preserves running unknown holds', async () => {
+  const db = new SqliteD1();
+  const queuedJobId = '99999999-9999-4999-8999-999999999999';
+  const scheduleId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const attemptId = 'revoke-running-attempt-01';
+  try {
+    db.seedJob({ workspaceId: tenantWorkspace });
+    db.sqlite.prepare(`INSERT INTO jobs(id,workspace_id,kind,state,idempotency_key,created_at,payload_json,fencing_token)
+      VALUES(?,?,'docs-assistance','QUEUED','queued-for-revocation',datetime('now'),'{}',1)`)
+      .run(queuedJobId, tenantWorkspace);
+    db.sqlite.prepare(`INSERT INTO schedules(
+      id,workspace_id,workload_id,enabled,interval_minutes,payload_json,next_run_at,created_at,consented_at,idempotency_key
+    ) VALUES(?,?, 'fixture-workload',1,60,'{}',datetime('now','+60 minutes'),datetime('now'),datetime('now'),'revoke-credential-schedule')`)
+      .run(scheduleId, tenantWorkspace);
+    db.sqlite.prepare("INSERT INTO schedule_queue_events(schedule_id,occurrence_at,wake_at,state,created_at) VALUES(?,datetime('now','+60 minutes'),datetime('now','+60 minutes'),'SENT',datetime('now'))")
+      .run(scheduleId);
+    const reservation = await reserve(db, {
+      id: attemptId, workspace_id: tenantWorkspace, model: 'oss-20b', reserve_tokens: 700,
+      job_id: jobId, workload_id: 'docs-assistance', session_id: 'revoke-session',
+    });
+    assert.equal(reservation.response.status, 200, JSON.stringify(reservation.body));
+
+    const revoked = await ownerMutation(db, `/api/v1/workspaces/${tenantWorkspace}/credentials/cortensor/revoke`, {});
+    assert.equal(revoked.response.status, 200, JSON.stringify(revoked.body));
+    assert.equal(revoked.body.data.revoked, true);
+    assert.equal(revoked.body.data.pending_jobs_canceled, true);
+    assert.equal(revoked.body.data.running_jobs, 'UNKNOWN_OUTCOME');
+    assert.equal(revoked.body.data.schedules_stopped, true);
+    assert.equal(revoked.body.data.remote_execution_cancel_confirmed, false);
+    assert.equal(db.sqlite.prepare('SELECT state,fencing_token FROM jobs WHERE id=?').get(jobId).state, 'UNKNOWN_OUTCOME');
+    assert.equal(db.sqlite.prepare('SELECT state FROM jobs WHERE id=?').get(queuedJobId).state, 'CANCELED');
+    assert.equal(db.sqlite.prepare('SELECT enabled,revoked_at,ciphertext_b64 FROM workspace_cortensor_credentials WHERE workspace_id=?').get(tenantWorkspace).enabled, 0);
+    assert.equal(db.sqlite.prepare('SELECT enabled FROM workspace_execution_budgets WHERE workspace_id=?').get(tenantWorkspace).enabled, 0);
+    assert.equal(db.sqlite.prepare('SELECT enabled,withdrawn_at FROM schedules WHERE id=?').get(scheduleId).enabled, 0);
+    assert.equal(db.sqlite.prepare('SELECT state FROM schedule_queue_events WHERE schedule_id=?').get(scheduleId).state, 'CANCELED');
+    assert.deepEqual({ ...db.sqlite.prepare('SELECT state,reserved_tokens,actual_tokens FROM verification_attempts WHERE id=?').get(attemptId) }, {
+      state: 'UNKNOWN', reserved_tokens: 700, actual_tokens: null,
+    });
+    const late = await settle(db, {
+      id: attemptId, workspace_id: tenantWorkspace, state: 'SUCCEEDED', actual_tokens: 80,
+      http_status: 200, provider_request_id: 'gw-late-revocation-fixture', actual_model: 'oss-20b',
+      provider_latency_ms: 900, settlement_source: 'openminion_provider_response',
+    });
+    assert.equal(late.response.status, 409);
+    assert.deepEqual({ ...db.sqlite.prepare('SELECT state,reserved_tokens,actual_tokens FROM verification_attempts WHERE id=?').get(attemptId) }, {
+      state: 'UNKNOWN', reserved_tokens: 700, actual_tokens: null,
+    });
+  } finally { db.close(); }
 });
