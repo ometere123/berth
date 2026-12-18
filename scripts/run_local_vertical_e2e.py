@@ -255,16 +255,27 @@ def main() -> int:
         csrf = str(login["data"]["csrf"])
         plan_status, proposed, _ = fixture_post("/api/v1/evidence-plans", {
             "model": "oss-20b", "horizon": 4, "concurrency": 1,
-            "workloads": [{"workload_id": fixture_workload, "quantity": 1, "deadline": 4, "priority": 1, "runs_per_day": 2}],
+            "workloads": [{"workload_id": fixture_workload, "quantity": 1, "deadline": 4, "priority": 1, "runs_per_day": 2,
+                           "execution_question": "Explain this isolated synthetic capacity fixture."}],
         }, cookie=cookie_header, csrf=csrf)
         plan_body = proposed["data"]
-        if plan_status != 201 or not plan_body["result"]["verified"] or plan_body["context"]["scope"][0]["forecast"]["estimated_tokens_p95"] != 6000:
-            raise AssertionError("fixture profile did not produce a verified plan and declared one-day forecast")
+        if (plan_status != 201 or not plan_body["result"]["verified"]
+                or plan_body["context"]["scope"][0]["forecast"]["estimated_tokens_p95"] != 6000
+                or plan_body["context"]["scope"][0]["admission_tokens"] != 3000
+                or plan_body["context"]["scope"][0]["admission_source"] != "PROFILE_P95_WITHOUT_MATCHED_RESERVATION"):
+            raise AssertionError(f"fixture profile did not produce a measured-profile plan: status={plan_status}, error={plan_body.get('error')}, plan={plan_body if plan_status != 201 else {'verified': plan_body['result'].get('verified'), 'forecast': plan_body['context']['scope'][0].get('forecast'), 'admission_tokens': plan_body['context']['scope'][0].get('admission_tokens'), 'admission_source': plan_body['context']['scope'][0].get('admission_source')}}")
         approval_status, approval, _ = fixture_post(f"/api/v1/evidence-plans/{plan_body['id']}/approve", {
             "approved": True, "plan_hash": plan_body["plan_hash"],
         }, cookie=cookie_header, csrf=csrf)
         if approval_status != 200 or approval["data"]["state"] != "APPROVED":
             raise AssertionError("exact fixture plan approval failed")
+        mismatched_status, mismatched, _ = fixture_post("/api/v1/schedules", {
+            "workload_id": fixture_workload, "question": "A different execution input must not inherit the plan.",
+            "interval_minutes": 60, "model": "oss-20b", "approved": True,
+            "verified_plan_id": plan_body["id"], "verified_plan_hash": plan_body["plan_hash"],
+        }, cookie=cookie_header, csrf=csrf, key="fixture-question-mismatch")
+        if mismatched_status != 409 or "question does not match" not in mismatched.get("error", ""):
+            raise AssertionError("plan approval accepted an unbound scheduled input")
         schedule_status, schedule, _ = fixture_post("/api/v1/schedules", {
             "workload_id": fixture_workload, "question": "Explain this isolated synthetic capacity fixture.",
             "interval_minutes": 60, "model": "oss-20b", "approved": True,

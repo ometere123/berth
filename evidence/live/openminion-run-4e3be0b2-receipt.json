@@ -1,0 +1,136 @@
+{
+  "evidence_class": "LIVE",
+  "source": "authenticated production evidence API",
+  "retrieved_at": "2026-12-18T05:12:35.996231Z",
+  "job_id": "4e3be0b2-6db0-44d3-8d5b-fb1803c692b6",
+  "receipt_id": "1b7593e6-cb3c-41a6-b5d2-d50ab3a42cc1",
+  "envelope": {
+    "schema_version": "1.0",
+    "body": {
+      "schema_version": "1.0",
+      "mode": "LIVE",
+      "run_id": "4e3be0b2-6db0-44d3-8d5b-fb1803c692b6",
+      "workload_id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c",
+      "workload_revision": 2,
+      "sdk_version": "0.1.27",
+      "provider_adapter_version": "openminion@0.1.27:cortensor-openai-compat",
+      "input_fingerprint": "fa57a615e0039bd488db544972002e4b3bcd0be86cab9972f4d3853ee50d4694",
+      "started_at": "2026-12-18T05:06:14.552Z",
+      "ended_at": "2026-12-18T05:07:29.360Z",
+      "outcome": "SUCCEEDED",
+      "attempts": [
+        {
+          "attempt_id": "3f62244c-d6c5-4110-84d9-976eb617e3cf",
+          "call_id": "3f62244c-d6c5-4110-84d9-976eb617e3cf",
+          "provider": "cortensor",
+          "configured_model": "oss-20b",
+          "actual_model": "oss-20b",
+          "purpose": "openminion:docs-assistance",
+          "state": "SUCCEEDED",
+          "start_at": "2026-12-18T05:06:32.000Z",
+          "finished_at": "2026-12-18T05:07:29.000Z",
+          "elapsed_ms": 56730,
+          "metrics": [
+            {
+              "dimension": "REQUESTS",
+              "value": 1,
+              "source": "OBSERVED",
+              "missing_reason": null,
+              "evidence_refs": [
+                "attempt:3f62244c-d6c5-4110-84d9-976eb617e3cf:http-status"
+              ]
+            },
+            {
+              "dimension": "INPUT_TOKENS",
+              "value": null,
+              "source": "UNKNOWN",
+              "missing_reason": "BERTH settlement records total tokens only; input/output split was not returned.",
+              "evidence_refs": []
+            },
+            {
+              "dimension": "OUTPUT_TOKENS",
+              "value": null,
+              "source": "UNKNOWN",
+              "missing_reason": "BERTH settlement records total tokens only; input/output split was not returned.",
+              "evidence_refs": []
+            },
+            {
+              "dimension": "TOTAL_TOKENS",
+              "value": 970,
+              "source": "OBSERVED",
+              "missing_reason": null,
+              "evidence_refs": [
+                "attempt:3f62244c-d6c5-4110-84d9-976eb617e3cf:provider-usage"
+              ]
+            }
+          ],
+          "safe_request_id": "gw-5df74dc9-9aaf-4970-82e3-c132581d4ad2",
+          "error_code": null
+        }
+      ],
+      "quality_checks": [
+        {
+          "check_id": "typed_output",
+          "outcome": "PASS",
+          "evidence_ref": "job:4e3be0b2-6db0-44d3-8d5b-fb1803c692b6"
+        },
+        {
+          "check_id": "bundled_source_citation",
+          "outcome": "PASS",
+          "evidence_ref": "job:4e3be0b2-6db0-44d3-8d5b-fb1803c692b6"
+        },
+        {
+          "check_id": "citation_is_in_reviewed_corpus",
+          "outcome": "PASS",
+          "evidence_ref": "job:4e3be0b2-6db0-44d3-8d5b-fb1803c692b6"
+        },
+        {
+          "check_id": "openminion_registered_tool_invocation",
+          "outcome": "PASS",
+          "evidence_ref": "job:4e3be0b2-6db0-44d3-8d5b-fb1803c692b6"
+        },
+        {
+          "check_id": "user-criterion-1",
+          "outcome": "PASS",
+          "evidence_ref": "job:4e3be0b2-6db0-44d3-8d5b-fb1803c692b6"
+        },
+        {
+          "check_id": "user-criterion-2",
+          "outcome": "PASS",
+          "evidence_ref": "job:4e3be0b2-6db0-44d3-8d5b-fb1803c692b6"
+        },
+        {
+          "check_id": "user-criterion-3",
+          "outcome": "PASS",
+          "evidence_ref": "job:4e3be0b2-6db0-44d3-8d5b-fb1803c692b6"
+        },
+        {
+          "check_id": "user-criterion-4",
+          "outcome": "PASS",
+          "evidence_ref": "job:4e3be0b2-6db0-44d3-8d5b-fb1803c692b6"
+        }
+      ],
+      "accounting_coverage": "COMPLETE_OBSERVED",
+      "diagnostic_notes": [
+        "OpenMinion registered tool verified: lookup_berth_reference (berth:execution:v1)."
+      ],
+      "artifact_refs": [
+        "job:4e3be0b2-6db0-44d3-8d5b-fb1803c692b6",
+        "workload-revision:sha256:a39fb119ab5b3f342dd4cdb6d1ae14035b7c9f7e70926cdf5fb86fe8971c79cd",
+        "openminion-tool:lookup_berth_reference:berth:execution:v1"
+      ]
+    },
+    "canonicalization": "RFC8785",
+    "content_sha256": "2d7efb44594568e9fbcfb592312370b7a001e7c9489f082b804f6ba0fdd71599",
+    "signature_algorithm": "Ed25519",
+    "signature_base64": "zcEK9B7X5nUTRNxFYwhcgPxT8hB5k1I/kghJfW9q5gJ3fuN3TAQ/TN4qBmefD516ObAjeMrlNzX1tLaukkZmCw==",
+    "issuer_id": "berth-owner-workspace",
+    "key_id": "berth-ed25519-6453b2f10d147d42"
+  },
+  "trust": {
+    "issuer_id": "berth-owner-workspace",
+    "key_id": "berth-ed25519-6453b2f10d147d42",
+    "algorithm": "Ed25519",
+    "public_key_base64": "MCowBQYDK2VwAyEABsnMgMi3Mrsn1P+yYcUGGnY4O25H0XaG2DS/dhI+b54="
+  }
+}

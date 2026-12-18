@@ -1,0 +1,10 @@
+{
+  "keys": [
+    {
+      "issuer_id": "berth-owner-workspace",
+      "key_id": "berth-ed25519-6453b2f10d147d42",
+      "algorithm": "Ed25519",
+      "public_key_base64": "MCowBQYDK2VwAyEABsnMgMi3Mrsn1P+yYcUGGnY4O25H0XaG2DS/dhI+b54="
+    }
+  ]
+}
