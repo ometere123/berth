@@ -10,7 +10,7 @@ import sys
 # importable in a monorepo without relying on a developer's PYTHONPATH.
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from .agent import _PROVIDER_REQUEST_TIMEOUT_SECONDS, run_workload
+from .agent import WorkloadExecutionFailure, _PROVIDER_REQUEST_TIMEOUT_SECONDS, run_workload
 from berth.planner import Problem, Job, Window, plan
 from berth.simulation import simulate
 import os
@@ -107,6 +107,20 @@ def execute(
    body.workload_intent,body.acceptance_criteria,
    workspace_id=workspace_id,workspace_credential=workspace_credential,
   )
+ except WorkloadExecutionFailure as e:
+  status=422 if not e.provider_attempts or e.provider_usage_settled else 502
+  logger.warning(
+   'OpenMinion workload rejected code=%s stage=%s provider_attempts=%s provider_usage_settled=%s',
+   e.code,e.stage,len(e.provider_attempts),e.provider_usage_settled,
+  )
+  raise HTTPException(status,{
+   'code':e.code,
+   'stage':e.stage,
+   'provider_attempts':e.provider_attempts,
+   'tool_invocations':e.tool_invocations,
+   'diagnostics':e.diagnostics,
+   'quality_checks':e.quality_checks,
+  })
  except Exception as e:
   error_type=type(e).__name__
   logger.warning('OpenMinion execution failed exception_type=%s',error_type)

@@ -2,6 +2,8 @@
   "schema": "berth.ui-review.v1",
   "mode": "LOCAL_SYNTHETIC_UI",
   "verified_on": "2026-12-18",
+  "source_revision": "874d5f3d8eea87a167afb42fd284e54e520453e0",
+  "reverified_with": "CI=1 npm run e2e --prefix apps/web; BERTH_SKIP_BUILD=1 ./.venv/bin/python scripts/run_local_vertical_e2e.py",
   "source_parent_commit": "ac2bbe63673f3b046b921a67eb75a3ecb2b575a1",
   "source_worktree_changes": [
     "apps/web/app/design-system.css: editorial hero sizing and tablet layout refinement",

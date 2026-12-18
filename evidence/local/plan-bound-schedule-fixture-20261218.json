@@ -1,0 +1,45 @@
+{
+  "mode": "SYNTHETIC_FIXTURE",
+  "provider_requests": 0,
+  "measurement_source": "isolated D1 seed after a fixture job; never a live observed profile",
+  "grant_source": "isolated finite fixture seed; production D1 was untouched",
+  "forecast_horizon": "ONE_DAY",
+  "declared_runs": 2,
+  "forecast_tokens_p95": 6000,
+  "planner_verified": true,
+  "admitted_jobs": 1,
+  "approval_bound_to_plan_hash": true,
+  "schedule_bound_to_plan": true,
+  "dispatch": "CLOUDFLARE_QUEUE_DELAY",
+  "provider_capacity_reserved": false,
+  "scheduled_execution_observed": false,
+  "tenant_isolation": {
+    "mode": "SYNTHETIC_FIXTURE",
+    "member_job_completed": true,
+    "owner_workloads_hidden": true,
+    "owner_job_read_denied": true,
+    "receipt_scoped": true,
+    "owner_portal_snapshot_hidden": true,
+    "consented_contract_scoped": true,
+    "aggregation_suppressed_below_five": true,
+    "viewer_write_denied": true,
+    "revoked_session_denied": true
+  },
+  "tenant_execution": {
+    "mode": "SYNTHETIC_FIXTURE",
+    "credential": "locally encrypted non-provider key; never sent upstream",
+    "budget": {
+      "requests": 1,
+      "tokens": 12000,
+      "source": "disposable D1 seed"
+    },
+    "provider_calls": 0,
+    "owner_grant_used": false
+  },
+  "quota_pressure": {
+    "mode": "SYNTHETIC_FIXTURE",
+    "accounted_reservation_tokens": 96000,
+    "admitted_jobs": 0,
+    "approval_denied": true
+  }
+}

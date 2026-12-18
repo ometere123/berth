@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, relative, resolve } from 'node:path';
+import { basename, dirname, relative, resolve } from 'node:path';
 
 test('browser → Next BFF → local Worker/D1 → fixture runner → signed receipt', async ({ page }) => {
   test.skip(process.env.BERTH_LOCAL_INTEGRATION !== '1', 'requires the isolated local Worker and fixture runner');
@@ -143,7 +143,9 @@ test('browser → Next BFF → local Worker/D1 → fixture runner → signed rec
   expect(bundle.envelope.body).not.toHaveProperty('output');
   expect(bundle.envelope.body.attempts).toEqual([]);
   const repoRoot = resolve(process.cwd(), '../..');
-  const receiptPath = resolve(dirname(process.env.BERTH_LOCAL_EVIDENCE_PATH || 'evidence/local'), 'browser-local-worker-fixture-receipt.json');
+  const evidencePath = process.env.BERTH_LOCAL_EVIDENCE_PATH;
+  if (!evidencePath) throw new Error('local evidence path was not provided');
+  const receiptPath = resolve(dirname(evidencePath), `${basename(evidencePath, '.json')}-receipt.json`);
   await mkdir(dirname(receiptPath), { recursive: true });
   await writeFile(receiptPath, JSON.stringify(bundle, null, 2) + '\n', { mode: 0o600 });
 
@@ -184,8 +186,6 @@ test('browser → Next BFF → local Worker/D1 → fixture runner → signed rec
     screenshots.push({ viewport, path: relative(repoRoot, path), sha256: createHash('sha256').update(bytes).digest('hex') });
   }
 
-  const evidencePath = process.env.BERTH_LOCAL_EVIDENCE_PATH;
-  if (!evidencePath) throw new Error('local evidence path was not provided');
   await mkdir(dirname(resolve(evidencePath)), { recursive: true });
   await writeFile(evidencePath, JSON.stringify({
     schema_version: '1.0',

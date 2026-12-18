@@ -87,7 +87,10 @@ def main() -> int:
 
     def login(password: str) -> dict:
         status, data, headers = call("/api/v1/auth/login", "POST", {"password": password})
-        assert status == 200, f"login failed with HTTP {status}"
+        # The response contains only a sanitized auth error; including it makes
+        # local origin/proxy misconfiguration diagnosable without ever logging
+        # the generated password or session material.
+        assert status == 200, f"login failed with HTTP {status}: {data}"
         cookies = SimpleCookie()
         for item in headers.get_all("Set-Cookie", []):
             cookies.load(item)

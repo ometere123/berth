@@ -157,11 +157,16 @@ def main() -> int:
 
         e2e_env = child_env.copy()
         e2e_env.update({
+            # Never let Playwright reuse a stale local Next process that was
+            # started without this test's isolated Worker and fixture URLs.
+            # Reuse can silently turn the login form into a configuration
+            # error and make the vertical result depend on another test run.
+            "CI": "1",
             "BERTH_CONTROL_ORIGIN": "http://127.0.0.1:8787",
             "BERTH_WEB_ORIGIN": web_origin,
             "BERTH_LOCAL_ADMIN_PASSWORD": admin_password,
-            "BERTH_LOCAL_EVIDENCE_PATH": str(ROOT / "evidence" / "local" / "browser-local-worker-fixture-20261216.json"),
-            "BERTH_E2E_SCREENSHOT_DIR": str(ROOT / "docs" / "screenshots"),
+            "BERTH_LOCAL_EVIDENCE_PATH": str(ROOT / "evidence" / "local" / "browser-local-worker-fixture-20261218.json"),
+            "BERTH_E2E_SCREENSHOT_DIR": str(ROOT / "docs" / "screenshots" / "local-worker-fixture-20261218"),
             "BERTH_LOCAL_INTEGRATION": "1",
         })
         e2e_result = run([
@@ -191,7 +196,7 @@ def main() -> int:
         if counts != expected:
             raise AssertionError(f"local D1 persisted unexpected counts: {counts}")
 
-        evidence_path = ROOT / "evidence" / "local" / "browser-local-worker-fixture-20261216.json"
+        evidence_path = ROOT / "evidence" / "local" / "browser-local-worker-fixture-20261218.json"
         evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
         evidence["runner_requests"] = [{"path": item["path"], "job_id": item["job_id"]} for item in events]
         evidence["d1_persistence"] = counts
@@ -199,7 +204,7 @@ def main() -> int:
         evidence_path.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
         evidence_path.chmod(0o600)
 
-        receipt_path = ROOT / "evidence" / "local" / "browser-local-worker-fixture-receipt.json"
+        receipt_path = ROOT / "evidence" / "local" / "browser-local-worker-fixture-20261218-receipt.json"
         bundle = json.loads(receipt_path.read_text(encoding="utf-8"))
         trust_path = temp_root / "local-trust.json"
         trust_path.write_text(json.dumps({"trust": bundle["trust"]}), encoding="utf-8")
@@ -425,7 +430,7 @@ def main() -> int:
             raise AssertionError("an empty quota-pressure plan was approved for execution")
         plan_evidence["quota_pressure"] = {"mode": "SYNTHETIC_FIXTURE", "accounted_reservation_tokens": 96000,
                                             "admitted_jobs": 0, "approval_denied": True}
-        (ROOT / "evidence" / "local" / "plan-bound-schedule-fixture-20261217.json").write_text(json.dumps(plan_evidence, indent=2) + "\n", encoding="utf-8")
+        (ROOT / "evidence" / "local" / "plan-bound-schedule-fixture-20261218.json").write_text(json.dumps(plan_evidence, indent=2) + "\n", encoding="utf-8")
         print(json.dumps({"synthetic_plan_chain": "PASS", "forecast_tokens_per_day": 6000, "verified_plan": True, "approved_hash_bound": True, "schedule_queue": schedule["data"]["dispatch"], "live_provider_requests": 0}))
         print(json.dumps({"browser_workflow": "PASS", "runner_paths": observed_paths, "d1": counts, "receipt_cli": verified}, indent=2))
         return 0

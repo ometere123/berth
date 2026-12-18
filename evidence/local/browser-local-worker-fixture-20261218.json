@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "LOCAL_SYNTHETIC_FIXTURE",
+  "verified_at": "2026-12-18T03:42:07.481Z",
+  "workflow": "browser \u2192 Next.js BFF \u2192 local Cloudflare Worker/D1 \u2192 fixture runner",
+  "provider_requests": 0,
+  "acceptance_criteria_validation": {
+    "unsupported_criterion_status": 422,
+    "unsupported_criterion_rejected_before_inference": true,
+    "valid_deterministic_criteria_saved": true,
+    "fixture_runner_evaluates_each_criterion": true
+  },
+  "provider_attempts": 0,
+  "accounted_tokens": 0,
+  "workload_id": "7cefdbda-1660-4663-8842-cfb5e2246baf",
+  "job_id": "0254d21a-4306-442a-aaa1-b7c887d3d7f5",
+  "plan": {
+    "status": "OPTIMAL",
+    "independently_verified": true
+  },
+  "simulation": {
+    "mode": "SIMULATION",
+    "seed": 42
+  },
+  "schedule": {
+    "state": "NOT_EXECUTED",
+    "reason": "fixture run has no provider attempt and therefore no complete measured profile or approved plan",
+    "unplanned_schedule_http_status": 422,
+    "missing_profile_plan_http_status": 409
+  },
+  "receipt": {
+    "artifact": "evidence/local/browser-local-worker-fixture-20261218-receipt.json",
+    "sha256": "84e2209388e77d0cf6d9f1f882767ae44792f9dfda4f95822080f5888e6b0770",
+    "signature_algorithm": "Ed25519",
+    "issuer_id": "berth-owner-workspace",
+    "key_id": "berth-ed25519-ee0eecd6507112a0",
+    "trust": "ephemeral local test key only; not a production trust anchor",
+    "includes_prompt_or_output": false,
+    "cli_verification": {
+      "integrity": true,
+      "authenticity": true,
+      "key_scope": "ephemeral local fixture trust only"
+    }
+  },
+  "screenshots": [
+    {
+      "viewport": "desktop",
+      "path": "docs/screenshots/local-worker-fixture-20261218/local-worker-fixture-desktop.png",
+      "sha256": "c7942688f77a9de5797b872be37ac1b029e6c211704348fc74e087a987361a95"
+    },
+    {
+      "viewport": "mobile",
+      "path": "docs/screenshots/local-worker-fixture-20261218/local-worker-fixture-mobile.png",
+      "sha256": "c5799948455310bcceb3de89f17ea87742b083c91c8134a9c81e6a8611a4f375"
+    }
+  ],
+  "runner_requests": [
+    {
+      "path": "/internal/plan",
+      "job_id": null
+    },
+    {
+      "path": "/internal/simulate",
+      "job_id": null
+    },
+    {
+      "path": "/internal/execute",
+      "job_id": "0254d21a-4306-442a-aaa1-b7c887d3d7f5"
+    }
+  ],
+  "d1_persistence": {
+    "attempts": 0,
+    "workloads": 1,
+    "revisions": 1,
+    "successful_jobs": 1,
+    "unknown_usage_profiles": 1,
+    "enabled_schedules": 0,
+    "signed_receipts": 1
+  }
+}

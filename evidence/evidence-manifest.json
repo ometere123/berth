@@ -68,7 +68,7 @@
     },
     {
       "path": "docs/screenshots/berth-ui-redesign-20261218/berth-redesign-workspace-management-1920.png",
-      "sha256": "4cfdc3cae16cf908653568cd47ba02cd0476efe55865ff6a8d5eb99025842767",
+      "sha256": "42d00895888224f79d3709cda0099ed697453e1caeed161a0bdaf19550a2645e",
       "evidence_class": "LOCAL_SYNTHETIC_UI"
     },
     {
@@ -113,52 +113,52 @@
     },
     {
       "path": "docs/screenshots/berth-ui-redesign-20261218/verification.json",
-      "sha256": "6f394137fa16d3f26eb78ce3978702ba8472ccf8e9dbb47dcd3cbd1ad0b83378",
+      "sha256": "dae69c79e6b796a625361cb1f6416bcfa18c58141765ae9236d62a0c50591e0c",
       "evidence_class": "LOCAL_SYNTHETIC_UI"
     },
     {
       "path": "docs/screenshots/berth-ui-redesign-20261218/workspace-capacity-plan-1440.png",
-      "sha256": "b95f3af21e1880cbb4c944a8cd12c3d87d1a095872b076188dc715422a9a0092",
+      "sha256": "2a746fd3eb76b2127f77e37116979325f66c0887cc1f09f55c0b24a014dc33e9",
       "evidence_class": "LOCAL_SYNTHETIC_UI"
     },
     {
       "path": "docs/screenshots/berth-ui-redesign-20261218/workspace-capacity-plan-390.png",
-      "sha256": "7ed265bde4b3231659270ccbb0b60738dca15af91aad6b968f92144aa1629cfe",
+      "sha256": "b6bad392f92a2e34691de4aa3e70a15d87a7c02ac29dd18fafb6a9dc8267cbcd",
       "evidence_class": "LOCAL_SYNTHETIC_UI"
     },
     {
       "path": "docs/screenshots/berth-ui-redesign-20261218/workspace-demand-exchange-1440.png",
-      "sha256": "0277f9dbe2768673ae02c3eaddc887661eaff279236cde35cb76fd6fd3d38b21",
+      "sha256": "bf7bdf749326c75401a2c806b0af757dce47532dd9a7c3fa589d2d8325253fe6",
       "evidence_class": "LOCAL_SYNTHETIC_UI"
     },
     {
       "path": "docs/screenshots/berth-ui-redesign-20261218/workspace-demand-exchange-390.png",
-      "sha256": "59d053085f56a0d2845df443eb28301862f74494f1dfbe40ce1978ec07ee6600",
+      "sha256": "9c7720f69b1bb03d87afa6bbe44b392e15d737df300ed7c69f188b4dd97e9926",
       "evidence_class": "LOCAL_SYNTHETIC_UI"
     },
     {
       "path": "docs/screenshots/berth-ui-redesign-20261218/workspace-evidence-1440.png",
-      "sha256": "395b36a68f5836c5bc6c226c8f0696ce507105de36621ee6067e9db35596581d",
+      "sha256": "a87f0c80511f5f4b5ed69a6ecbaaabed04d30457bc7eed66dfeff57072b48edd",
       "evidence_class": "LOCAL_SYNTHETIC_UI"
     },
     {
       "path": "docs/screenshots/berth-ui-redesign-20261218/workspace-evidence-390.png",
-      "sha256": "a6a532902dfb5ed035af481460c779aeae8ef64c9efd2034f78a2c47eab0400a",
+      "sha256": "9ac11195d3e80d0bb33a4ca9f5f3606e6ef2eca4904a3e0b3b5abfeabce5092e",
       "evidence_class": "LOCAL_SYNTHETIC_UI"
     },
     {
       "path": "docs/screenshots/berth-ui-redesign-20261218/workspace-jobs-runs-1440.png",
-      "sha256": "0caddd962e123d5c7955883f56d65ec8c03a3a7ec814345bc4c1f7889f93cb52",
+      "sha256": "827226c081f3d32004b2ca2af39bac42c395368cc589c37724ba430a3167f2f8",
       "evidence_class": "LOCAL_SYNTHETIC_UI"
     },
     {
       "path": "docs/screenshots/berth-ui-redesign-20261218/workspace-jobs-runs-390.png",
-      "sha256": "7cf3a06c66a63f89faf4cba25ff3b48a37092a1436bbfb790e35caddb4ebb763",
+      "sha256": "f2add0758254569db96dae7391fe521c47ce29a659717713e3a2814a412a07fd",
       "evidence_class": "LOCAL_SYNTHETIC_UI"
     },
     {
       "path": "docs/screenshots/berth-ui-redesign-20261218/workspace-operations-1440.png",
-      "sha256": "3432f4148c2e0d2e85fb9026ddd802b1bcb0a1d29f4bbf0a7547389df38017cb",
+      "sha256": "569c7b8fe5d08f9f66c238c0b1a602ca746a6bf6f35be7fb3850616481e4530e",
       "evidence_class": "LOCAL_SYNTHETIC_UI"
     },
     {
@@ -183,7 +183,7 @@
     },
     {
       "path": "docs/screenshots/berth-ui-redesign-20261218/workspace-profiling-lab-1440.png",
-      "sha256": "d0087bf708891db17ab47b7af7df494e8adc5d1b819ae646728d6facd91b17f8",
+      "sha256": "500baa3c5d6ecd4a3ea8a9f1a39f0bf2157463bbcca99b482407561ac12a1546",
       "evidence_class": "LOCAL_SYNTHETIC_UI"
     },
     {
@@ -193,7 +193,7 @@
     },
     {
       "path": "docs/screenshots/berth-ui-redesign-20261218/workspace-providers-1440.png",
-      "sha256": "536f60d6200520af819ed1f10a72cbed520323badff6bd73de397719c23b6ce2",
+      "sha256": "83e3a3b66582d9e4bb183e34dede87d6b6b050d136f31394a68a30536c270c82",
       "evidence_class": "LOCAL_SYNTHETIC_UI"
     },
     {
@@ -203,7 +203,7 @@
     },
     {
       "path": "docs/screenshots/berth-ui-redesign-20261218/workspace-scenario-lab-1440.png",
-      "sha256": "bd3f92076be7f65b497580f55ea6a9a96743dcda568625edbd353da9614dd9f7",
+      "sha256": "f85052749a626adfa501a8f06e70bbb5746ae4fa5643ba49bf8ed87c6e0f57f3",
       "evidence_class": "LOCAL_SYNTHETIC_UI"
     },
     {
@@ -213,7 +213,7 @@
     },
     {
       "path": "docs/screenshots/berth-ui-redesign-20261218/workspace-settings-permissions-1440.png",
-      "sha256": "ec6bb5925a18ad569ecd6c546e19c44eea845c8e28f4ce933adb951dd80a2da1",
+      "sha256": "ab081d1288b93de61b0f0f0bd81ccb947bf434575ff99ca5c21b48fffe1481f3",
       "evidence_class": "LOCAL_SYNTHETIC_UI"
     },
     {
@@ -223,7 +223,7 @@
     },
     {
       "path": "docs/screenshots/berth-ui-redesign-20261218/workspace-workloads-1440.png",
-      "sha256": "01f420a9aa7916e3f73024018702f1dce47bd0af351fe5199a58fd2d1465d598",
+      "sha256": "180397282c2574fba8230f95012aee7f34a469c8382767df4857b9dfae3a3618",
       "evidence_class": "LOCAL_SYNTHETIC_UI"
     },
     {
@@ -233,7 +233,7 @@
     },
     {
       "path": "docs/screenshots/berth-ui-redesign-20261218/workspace-workloads-768.png",
-      "sha256": "dd3e1081729bf1eb164c88ecf9212aace6011536f3108d57b04de4fca7d46bc2",
+      "sha256": "42ed06b11cdcfad385e8090cba9cb9e1ea33c95fb5df28a2d63e1acd3913c689",
       "evidence_class": "LOCAL_SYNTHETIC_UI"
     },
     {
@@ -250,6 +250,16 @@
       "path": "docs/screenshots/landing-desktop-c38ee80.png",
       "sha256": "e21bf03556f573ed4fb59145e9c8142ae4135280af7fb8fb4e217dbe6bbaf330",
       "evidence_class": "HOSTED_PUBLIC_PAGE"
+    },
+    {
+      "path": "docs/screenshots/local-worker-fixture-20261218/local-worker-fixture-desktop.png",
+      "sha256": "c7942688f77a9de5797b872be37ac1b029e6c211704348fc74e087a987361a95",
+      "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
+    },
+    {
+      "path": "docs/screenshots/local-worker-fixture-20261218/local-worker-fixture-mobile.png",
+      "sha256": "c5799948455310bcceb3de89f17ea87742b083c91c8134a9c81e6a8611a4f375",
+      "evidence_class": "LOCAL_SYNTHETIC_INTEGRATION"
     },
     {
       "path": "docs/screenshots/local-worker-fixture-desktop.png",
@@ -447,6 +457,11 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/openminion-provider-response-application-unknown-20261218.json",
+      "sha256": "9d50e318480da76201176520ba7c23955317ef659e5292f3a73c5e594d828aef",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/openminion-unknown-outcome-20261218.json",
       "sha256": "ea69b54f197200b5aae550f95c59e32a0802d1c33179ba0398588d7e55f0bdd0",
       "evidence_class": "HOSTED_OBSERVATION"
@@ -547,8 +562,23 @@
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
+      "path": "evidence/local/browser-e2e-20261218.json",
+      "sha256": "b5d0cbd822202ffcad01ca18973a7442f37c25e510328082d11a3557e941a496",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
       "path": "evidence/local/browser-local-worker-fixture-20261216.json",
       "sha256": "c6a0a55c081d2fecebc5b7b454010d3fd9d4b34bb88a1dcd2036da20cab3ec32",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/browser-local-worker-fixture-20261218-receipt.json",
+      "sha256": "70f3916fea76df01941282c438d37475b33deddd21484d4467391d793cfb1e89",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/browser-local-worker-fixture-20261218.json",
+      "sha256": "e7494d1cd208631412f70608ba3a5e797cb9cb936672c47b7269a83623c5fbca",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
@@ -578,6 +608,11 @@
     },
     {
       "path": "evidence/local/plan-bound-schedule-fixture-20261217.json",
+      "sha256": "2e2fe9199f9bd98ebdefa91ea85150704846f050f5714026a1d47623e5759c44",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/plan-bound-schedule-fixture-20261218.json",
       "sha256": "2e2fe9199f9bd98ebdefa91ea85150704846f050f5714026a1d47623e5759c44",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },

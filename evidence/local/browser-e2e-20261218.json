@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "LOCAL_SYNTHETIC_BROWSER_VERIFICATION",
+  "captured_at": "2026-12-18T03:43:58Z",
+  "ui_source_revision": "874d5f3d8eea87a167afb42fd284e54e520453e0",
+  "commands": [
+    "CI=1 npm run e2e --prefix apps/web",
+    "BERTH_SKIP_BUILD=1 ./.venv/bin/python scripts/run_local_vertical_e2e.py",
+    "./.venv/bin/python scripts/test_local_workspace_isolation.py"
+  ],
+  "browser_suite": {
+    "engines": ["Chromium", "Firefox"],
+    "passed": 16,
+    "failed": 0,
+    "skipped": 2,
+    "skip_reason": "The dedicated isolated Chromium vertical harness was run separately; its normal suite entries are configured skips.",
+    "viewport_widths_px": [390, 768, 1024, 1440, 1920],
+    "public_and_private_route_checks": true,
+    "axe_desktop_mobile_checks": true,
+    "public_synthetic_capacity_scenario": true,
+    "restricted_capacity_parity": true,
+    "cross_workspace_denial": true,
+    "invitation_flow": true,
+    "anonymous_protected_route_denial": true,
+    "screenshots": "docs/screenshots/berth-ui-redesign-20261218/",
+    "mode": "Synthetic workspace fixtures; no provider credential or private production data."
+  },
+  "vertical_fixture": {
+    "passed": 1,
+    "browser": "Chromium",
+    "workflow": "Browser -> Next BFF -> local Worker/D1 -> fixture runner -> persisted Ed25519 receipt",
+    "plan": "CP-SAT fixture admission and independent verifier passed",
+    "schedule": "Exact-plan approval and queue binding were verified in disposable D1; no scheduled occurrence executed and the fixture database was torn down.",
+    "plan_bound_schedule_artifact": "evidence/local/plan-bound-schedule-fixture-20261218.json",
+    "receipt_cli_integrity": true,
+    "receipt_cli_authenticity": true,
+    "provider_calls": 0
+  },
+  "workspace_isolation_fixture": {
+    "workspaces": 2,
+    "invitation_acceptance": true,
+    "cross_workspace_access_denied": true,
+    "independent_budgets": true,
+    "credential_fingerprint_reuse_denied": true,
+    "credential_revocation": true,
+    "membership_revocation": true,
+    "provider_calls": 0
+  },
+  "visual_review": {
+    "reviewed_screenshots": [
+      "docs/screenshots/berth-ui-redesign-20261218/berth-redesign-landing-1440.png",
+      "docs/screenshots/berth-ui-redesign-20261218/workspace-overview-390.png",
+      "docs/screenshots/berth-ui-redesign-20261218/berth-redesign-workspace-management-390.png",
+      "docs/screenshots/berth-ui-redesign-20261218/workspace-capacity-plan-390.png"
+    ],
+    "palette_regression_test": "PASS",
+    "source_no_green_hue_tokens": true,
+    "rendered_screenshot_green_hue_scan": {
+      "screenshots_scanned": 44,
+      "matching_screenshots": 0,
+      "hue_range_degrees": [79, 155],
+      "minimum_saturation": 0.24,
+      "minimum_value": 0.18
+    },
+    "hosting_limitation": "Local production build captures do not establish hosted rendering after the next deployment."
+  }
+}

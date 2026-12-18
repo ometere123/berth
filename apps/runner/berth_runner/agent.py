@@ -21,7 +21,7 @@ from typing import Any, Literal
 from urllib.parse import urlparse
 
 import httpx
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from openminion import APIRuntime, tool
 from .acceptance import evaluate_acceptance_criteria, validate_acceptance_criteria
 
@@ -134,6 +134,74 @@ _MAX_PROVIDER_REQUESTS_PER_RUN = 8
 _PROVIDER_REQUEST_TIMEOUT_SECONDS = 240
 _MAX_PROVIDER_RESERVATION_TOKENS = 16000
 _MAX_PROVIDER_REQUEST_ID_LENGTH = 160
+
+
+class WorkloadExecutionFailure(RuntimeError):
+    """A sanitized application failure that preserves provider settlement facts.
+
+    The raw model response and source prompt are deliberately never carried in
+    this exception. A caller may return ``422`` only when every provider
+    attempt was durably settled; otherwise it must preserve an unknown result.
+    """
+
+    def __init__(
+        self,
+        code: str,
+        stage: str,
+        *,
+        provider_attempts: list[dict[str, Any]],
+        tool_invocations: list[str],
+        diagnostics: dict[str, Any] | None = None,
+        quality_checks: list[dict[str, str]] | None = None,
+    ) -> None:
+        super().__init__(code)
+        self.code = code
+        self.stage = stage
+        self.provider_attempts = provider_attempts[:8]
+        self.tool_invocations = sorted(set(tool_invocations))[:8]
+        self.diagnostics = diagnostics or {}
+        self.quality_checks = quality_checks or []
+
+    @property
+    def provider_usage_settled(self) -> bool:
+        return bool(self.provider_attempts) and all(
+            item.get("outcome") == "SUCCEEDED"
+            and type(item.get("actual_tokens")) is int
+            for item in self.provider_attempts
+        )
+
+
+def _safe_completion_diagnostics(completion: Any) -> dict[str, Any]:
+    """Return bounded metadata only; never persist model text or prompts."""
+    text = getattr(completion, "output_text", "")
+    text = text if isinstance(text, str) else ""
+    provider = getattr(completion, "provider", None)
+    model = getattr(completion, "model", None)
+    finish_reason = getattr(completion, "finish_reason", None)
+    error = getattr(completion, "error", None)
+    error_code = getattr(error, "code", None)
+    return {
+        "completion_ok": bool(getattr(completion, "ok", False)),
+        "provider": provider[:80] if isinstance(provider, str) else None,
+        "reported_model": model[:120] if isinstance(model, str) else None,
+        "finish_reason": finish_reason[:80] if isinstance(finish_reason, str) else None,
+        "output_bytes": len(text.encode("utf-8")),
+        "output_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest() if text else None,
+        "sdk_error_code": error_code[:64] if isinstance(error_code, str) else None,
+        "latency_ms": max(0, int(getattr(completion, "latency_ms", 0) or 0)),
+    }
+
+
+def _safe_validation_diagnostics(error: ValidationError) -> list[dict[str, Any]]:
+    """Keep field paths and validator codes; omit values and messages."""
+    result: list[dict[str, Any]] = []
+    for item in error.errors(include_url=False)[:12]:
+        location = item.get("loc", ())
+        result.append({
+            "location": [str(value)[:80] for value in location[:8]],
+            "type": str(item.get("type", "validation_error"))[:80],
+        })
+    return result
 
 
 def _safe_provider_request_id(value: Any) -> str | None:
@@ -622,6 +690,7 @@ def run_workload(
     context = _RUN_CONTEXT.set(run_context)
     tool_evidence: list[str] = []
     agent_runtime = None
+    run_context["stage"] = "reference_tool"
     try:
         from openminion.api.operations import execute_tool_run
         from openminion.modules.tool.framework import derive_tool_specs
@@ -678,6 +747,7 @@ def run_workload(
             data_root=data_root,
             logging_mode="default",
         )
+        run_context["stage"] = "provider_completion"
         # OpenMinion's high-level Agent API routes every turn through its
         # generic brain entry tools. Against this text-only Cortensor route,
         # the OSS model returned a native function call that the request had
@@ -722,10 +792,39 @@ def run_workload(
             max_output_tokens=192,
             metadata={"timeout_seconds": _PROVIDER_REQUEST_TIMEOUT_SECONDS},
         )
+        completion_diagnostics = _safe_completion_diagnostics(completion)
+        run_context["completion_diagnostics"] = completion_diagnostics
         if not completion.ok or not isinstance(completion.output_text, str) or not completion.output_text.strip():
-            raise ValueError("OpenMinion LLM client did not return typed-output text")
-        output = output_type.model_validate_json(completion.output_text)
+            raise WorkloadExecutionFailure(
+                "MODEL_COMPLETION_NOT_USABLE",
+                "provider_completion",
+                provider_attempts=list(run_context["provider_attempts"]),
+                tool_invocations=tool_evidence,
+                diagnostics=completion_diagnostics,
+            )
+        run_context["stage"] = "typed_output_validation"
+        try:
+            output = output_type.model_validate_json(completion.output_text)
+        except ValidationError as exc:
+            validation_errors = _safe_validation_diagnostics(exc)
+            is_json_error = any(item.get("type") == "json_invalid" for item in validation_errors)
+            raise WorkloadExecutionFailure(
+                "MODEL_OUTPUT_JSON_INVALID" if is_json_error else "MODEL_OUTPUT_SCHEMA_INVALID",
+                "typed_output_validation",
+                provider_attempts=list(run_context["provider_attempts"]),
+                tool_invocations=tool_evidence,
+                diagnostics={**completion_diagnostics, "schema_errors": validation_errors},
+            ) from exc
+        except (ValueError, TypeError) as exc:
+            raise WorkloadExecutionFailure(
+                "MODEL_OUTPUT_JSON_INVALID",
+                "typed_output_validation",
+                provider_attempts=list(run_context["provider_attempts"]),
+                tool_invocations=tool_evidence,
+                diagnostics={**completion_diagnostics, "parse_error_type": type(exc).__name__},
+            ) from exc
         run_id = str(uuid.uuid4())
+        run_context["stage"] = "completion_metadata"
         completion_stats = completion.usage.model_dump(mode="json") if completion.usage else None
         completion_metadata = {
             "sdk_interface": "APIRuntime.llm.client.complete",
@@ -735,20 +834,41 @@ def run_workload(
             "finish_reason": completion.finish_reason,
         }
         if not tool_evidence:
-            raise ValueError("OpenMinion did not execute the required reviewed reference tool")
+            raise WorkloadExecutionFailure(
+                "REQUIRED_TOOL_NOT_EXECUTED",
+                "tool_verification",
+                provider_attempts=list(run_context["provider_attempts"]),
+                tool_invocations=tool_evidence,
+                diagnostics=completion_diagnostics,
+            )
+        run_context["stage"] = "citation_validation"
         citations = output.citations
         valid_sources = {f"berth:{key}:v1" for key in REFERENCES}
         expected_source = f"berth:{source_key}:v1"
         if not citations or any(source not in valid_sources for source in citations):
-            raise ValueError("Citations must identify a reviewed BERTH source")
+            raise WorkloadExecutionFailure(
+                "CITATION_NOT_IN_REVIEWED_CORPUS",
+                "citation_validation",
+                provider_attempts=list(run_context["provider_attempts"]),
+                tool_invocations=tool_evidence,
+                diagnostics={**completion_diagnostics, "citation_count": len(citations)},
+            )
         if adapter_id != "docs-assistance" and expected_source not in citations:
-            raise ValueError("The workload output did not cite its reviewed pack")
+            raise WorkloadExecutionFailure(
+                "REQUIRED_PACK_CITATION_MISSING",
+                "citation_validation",
+                provider_attempts=list(run_context["provider_attempts"]),
+                tool_invocations=tool_evidence,
+                diagnostics={**completion_diagnostics, "citation_count": len(citations)},
+            )
 
         checks = [
             {"check": "typed_output", "outcome": "PASS"},
             {"check": "bundled_source_citation", "outcome": "PASS"},
             {"check": "citation_is_in_reviewed_corpus", "outcome": "PASS"},
+            {"check": "openminion_registered_tool_invocation", "outcome": "PASS"},
         ]
+        run_context["stage"] = "acceptance_predicates"
         criteria_checks = evaluate_acceptance_criteria(
             adapter_id,
             criteria,
@@ -759,6 +879,17 @@ def run_workload(
             {"check": item["check_id"], "criterion": item["criterion"], "outcome": item["outcome"]}
             for item in criteria_checks
         )
+        failed_criteria = [item for item in criteria_checks if item.get("outcome") != "PASS"]
+        if failed_criteria:
+            raise WorkloadExecutionFailure(
+                "ACCEPTANCE_CRITERIA_FAILED",
+                "acceptance_predicates",
+                provider_attempts=list(run_context["provider_attempts"]),
+                tool_invocations=tool_evidence,
+                diagnostics={**completion_diagnostics, "failed_predicate_count": len(failed_criteria)},
+                quality_checks=checks,
+            )
+        run_context["stage"] = "completed"
         reported_models = run_context["reported_models"]
         actual_model = reported_models[0] if reported_models and all(isinstance(x, str) and x for x in reported_models) and len(set(reported_models)) == 1 else None
         return {
@@ -791,6 +922,32 @@ def run_workload(
             "quality_checks": checks,
             "acceptance_criteria_checks": criteria_checks,
         }
+    except WorkloadExecutionFailure:
+        raise
+    except Exception as exc:
+        attempts = list(run_context.get("provider_attempts") or [])
+        stage = str(run_context.get("stage") or "openminion_execution")
+        latest = attempts[-1] if attempts else {}
+        if stage == "reference_tool":
+            code = "OPENMINION_TOOL_EXECUTION_FAILED"
+        elif stage == "provider_completion" and latest.get("outcome") == "UNKNOWN":
+            code = "PROVIDER_OUTCOME_UNKNOWN"
+        elif stage == "provider_completion" and latest.get("outcome") == "FAILED":
+            code = "PROVIDER_REQUEST_FAILED"
+        elif stage == "typed_output_validation":
+            code = "MODEL_OUTPUT_INVALID"
+        else:
+            code = "OPENMINION_WORKFLOW_FAILED"
+        raise WorkloadExecutionFailure(
+            code,
+            stage,
+            provider_attempts=attempts,
+            tool_invocations=tool_evidence,
+            diagnostics={
+                **(run_context.get("completion_diagnostics") or {}),
+                "exception_type": type(exc).__name__,
+            },
+        ) from exc
     finally:
         _RUN_CONTEXT.reset(context)
         if agent_runtime is not None:

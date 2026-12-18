@@ -14,6 +14,9 @@ type AttemptRow = {
   http_status: number | null;
   started_at: string;
   finished_at: string | null;
+  provider_request_id: string | null;
+  actual_model: string | null;
+  provider_latency_ms: number | null;
 };
 
 export type RunReceiptInput = {
@@ -126,7 +129,14 @@ export function buildRunReceiptBody(input: RunReceiptInput, rows: AttemptRow[]) 
   const attempts = rows.map((row) => {
     const started = iso(row.started_at) ?? input.startedAt;
     const finished = iso(row.finished_at);
-    const elapsed = finished ? Math.max(0, Date.parse(finished) - Date.parse(started)) : null;
+    const elapsed = typeof row.provider_latency_ms === "number" && Number.isSafeInteger(row.provider_latency_ms) && row.provider_latency_ms >= 0
+      ? row.provider_latency_ms
+      : finished ? Math.max(0, Date.parse(finished) - Date.parse(started)) : null;
+    const requestId = typeof row.provider_request_id === "string"
+      && row.provider_request_id.length <= 160
+      && /^[A-Za-z0-9._:-]+$/.test(row.provider_request_id)
+      ? row.provider_request_id
+      : null;
     const metrics = [
       {
         dimension: "REQUESTS",
@@ -162,14 +172,14 @@ export function buildRunReceiptBody(input: RunReceiptInput, rows: AttemptRow[]) 
       call_id: row.id,
       provider: "cortensor",
       configured_model: row.model,
-      actual_model: typeof input.data?.actual_model === "string" ? input.data.actual_model.slice(0, 300) : null,
+      actual_model: typeof row.actual_model === "string" ? row.actual_model.slice(0, 300) : typeof input.data?.actual_model === "string" ? input.data.actual_model.slice(0, 300) : null,
       purpose: `openminion:${input.adapterId}`,
       state: attemptState(row),
       start_at: started,
       finished_at: finished,
       elapsed_ms: elapsed,
       metrics,
-      safe_request_id: null,
+      safe_request_id: requestId,
       error_code: row.state === "FAILED" ? `HTTP_${row.http_status ?? "UNKNOWN"}` : null,
     };
   });
@@ -183,10 +193,34 @@ export function buildRunReceiptBody(input: RunReceiptInput, rows: AttemptRow[]) 
         evidence_ref: `job:${input.jobId}`,
       }))
     : [];
+  const tool = input.data?.tool_execution;
+  const verifiedTool = tool && tool.name === "lookup_berth_reference"
+    && tool.execution_mode === "OPENMINION_SDK_EXECUTE_TOOL_RUN"
+    && tool.verified === true
+    && typeof tool.source_id === "string"
+    && /^berth:[a-z0-9_-]{1,40}:v1$/.test(tool.source_id)
+    && qualityChecks.some((check) => check.check_id === "openminion_registered_tool_invocation" && check.outcome === "PASS")
+    ? tool as { name: string; source_id: string }
+    : null;
   const totalReserved = rows.reduce((sum, row) => sum + row.reserved_tokens, 0);
   const diagnosticNotes: string[] = [];
   if (!knownUsage) diagnosticNotes.push(`Actual token usage is incomplete; ${totalReserved} reserved tokens remain conservatively accounted.`);
   if (input.outcome !== "SUCCEEDED") diagnosticNotes.push(`Run outcome: ${input.outcome}.`);
+  if (verifiedTool) diagnosticNotes.push(`OpenMinion registered tool verified: ${verifiedTool.name} (${verifiedTool.source_id}).`);
+  if (typeof input.data?.code === "string" && /^[A-Z0-9_]{1,64}$/.test(input.data.code)) {
+    diagnosticNotes.push(`Application workflow result: ${input.data.code}.`);
+  }
+  if (typeof input.data?.stage === "string" && /^[a-z_]{1,48}$/.test(input.data.stage)) {
+    diagnosticNotes.push(`Application stage: ${input.data.stage}.`);
+  }
+  const diagnostics = input.data?.diagnostics;
+  if (diagnostics && typeof diagnostics === "object" && !Array.isArray(diagnostics)) {
+    const outputBytes = diagnostics.output_bytes;
+    const outputHash = diagnostics.output_sha256;
+    if (Number.isSafeInteger(outputBytes) && outputBytes >= 0 && typeof outputHash === "string" && /^[a-f0-9]{64}$/.test(outputHash)) {
+      diagnosticNotes.push(`Unaccepted model response retained only as a ${outputBytes}-byte SHA-256 fingerprint: ${outputHash}.`);
+    }
+  }
 
   return {
     schema_version: "1.0",
@@ -204,13 +238,17 @@ export function buildRunReceiptBody(input: RunReceiptInput, rows: AttemptRow[]) 
     quality_checks: qualityChecks,
     accounting_coverage: input.mode !== "LIVE" ? "FIXTURE" : knownUsage ? "COMPLETE_OBSERVED" : observed ? "PARTIAL_OBSERVED" : "UNKNOWN",
     diagnostic_notes: diagnosticNotes,
-    artifact_refs: [`job:${input.jobId}`, `workload-revision:sha256:${input.revisionHash}`],
+    artifact_refs: [
+      `job:${input.jobId}`,
+      `workload-revision:sha256:${input.revisionHash}`,
+      ...(verifiedTool ? [`openminion-tool:${verifiedTool.name}:${verifiedTool.source_id}`] : []),
+    ],
   };
 }
 
 export async function persistRunReceipt(env: ReceiptEnv, input: RunReceiptInput, prompt: string) {
-  const query = "SELECT id,model,state,reserved_tokens,actual_tokens,http_status,started_at,finished_at FROM verification_attempts WHERE job_id=? ORDER BY started_at";
-  const result = await env.DB.prepare(query).bind(input.jobId).all<AttemptRow>();
+  const query = "SELECT id,model,state,reserved_tokens,actual_tokens,http_status,started_at,finished_at,provider_request_id,actual_model,provider_latency_ms FROM verification_attempts WHERE job_id=? AND workspace_id=? ORDER BY started_at";
+  const result = await env.DB.prepare(query).bind(input.jobId, input.workspaceId || "owner").all<AttemptRow>();
   const body = buildRunReceiptBody(input, result.results);
   // Use a keyed fingerprint so the prompt is neither stored nor dictionary-recoverable from the receipt.
   const hmacKey = await crypto.subtle.importKey("raw", encoder.encode(env.SESSION_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);

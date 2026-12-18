@@ -22,7 +22,16 @@ const body = buildRunReceiptBody({
       { check: "typed_output", outcome: "PASS" },
       { check: "bundled_source_citation", outcome: "PASS" },
       { check: "citation_is_in_reviewed_corpus", outcome: "PASS" },
+      { check: "openminion_registered_tool_invocation", outcome: "PASS" },
     ],
+    tool_execution: {
+      name: "lookup_berth_reference",
+      execution_mode: "OPENMINION_SDK_EXECUTE_TOOL_RUN",
+      verified: true,
+      source_id: "berth:planning:v1",
+      request_id: "tool-request-fixture",
+      session_id: "tool-session-fixture",
+    },
   },
 }, [
   {
@@ -34,6 +43,9 @@ const body = buildRunReceiptBody({
     http_status: 200,
     started_at: start,
     finished_at: end,
+    provider_request_id: "gw-fixture-123",
+    actual_model: "oss-20b",
+    provider_latency_ms: 2821,
   },
 ]);
 

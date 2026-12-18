@@ -36,6 +36,12 @@ class ReceiptTests(unittest.TestCase):
         self.assertEqual(document['derived_envelope'],envelope)
         self.assertEqual(set(envelope),{'schema_version','body','canonicalization','content_sha256','issuer_id','key_id','signature_algorithm','signature_base64'})
         validate_run_receipt_body(envelope['body'])
+        attempt=envelope['body']['attempts'][0]
+        self.assertEqual(attempt['safe_request_id'],'gw-fixture-123')
+        self.assertEqual(attempt['actual_model'],'oss-20b')
+        self.assertEqual(attempt['elapsed_ms'],2821)
+        self.assertIn('openminion-tool:lookup_berth_reference:berth:planning:v1',envelope['body']['artifact_refs'])
+        self.assertIn('openminion_registered_tool_invocation', {item['check_id'] for item in envelope['body']['quality_checks']})
         self.assertNotIn('output',envelope['body'])
         self.assertNotIn('private output',json.dumps(envelope['body']).lower())
         checked=verify_receipt_document(envelope,document['trust_store'])

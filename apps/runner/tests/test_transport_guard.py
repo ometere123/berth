@@ -414,6 +414,7 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual(result['tool_execution']['name'], 'lookup_berth_reference')
         self.assertTrue(result['tool_execution']['verified'])
         self.assertEqual(result['tool_execution']['source_id'], 'berth:planning:v1')
+        self.assertIn('openminion_registered_tool_invocation', {item['check'] for item in result['quality_checks']})
         self.assertTrue(all('tools' not in payload for payload in answers))
         self.assertFalse(any('Tool-calling contract' in json.dumps(payload['messages']) for payload in answers))
         self.assertEqual(result['llm_sdk_interface'], 'APIRuntime.llm.client.complete')
@@ -437,9 +438,11 @@ class TransportGuardTests(unittest.TestCase):
             os.environ['BERTH_OPENMINION_DATA'] = root + '/data'
             sdk_adapter._http_json_post = provider
             with patch.object(operations, 'execute_tool_run', side_effect=deny_tool):
-                with self.assertRaisesRegex(RuntimeError, 'did not pass its read-only policy'):
+                with self.assertRaises(agent.WorkloadExecutionFailure) as raised:
                     agent.run_docs('What does BERTH capacity planning do?', 'oss-20b', 'no-tool-job', 'no-tool-workload')
         self.assertEqual(provider_calls, [])
+        self.assertEqual(raised.exception.code, 'OPENMINION_TOOL_EXECUTION_FAILED')
+        self.assertEqual(raised.exception.stage, 'reference_tool')
 
     def test_docs_pack_accepts_the_reviewed_source_selected_for_the_question(self):
         import tempfile
@@ -469,6 +472,68 @@ class TransportGuardTests(unittest.TestCase):
         settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
         self.assertEqual(len(wire_calls), len(reservations))
         self.assertEqual(len(wire_calls), len(settlements))
+
+    def test_malformed_model_output_preserves_accounting_without_logging_output(self):
+        import tempfile
+
+        wire_calls = []
+        def provider(**kwargs):
+            wire_calls.append(kwargs['payload'])
+            return {
+                'model': 'oss-20b',
+                'choices': [{'message': {'role': 'assistant', 'content': 'private model text is not JSON'}}],
+                'usage': {'total_tokens': 55},
+            }
+
+        openai_adapter._http_json_post = provider
+        with tempfile.TemporaryDirectory() as root:
+            os.environ['BERTH_OPENMINION_HOME'] = root + '/home'
+            os.environ['BERTH_OPENMINION_DATA'] = root + '/data'
+            with self.assertRaises(agent.WorkloadExecutionFailure) as raised:
+                agent.run_docs('Explain a bounded capacity decision.', 'oss-20b', 'malformed-output-job', 'workload-fixture')
+
+        failure = raised.exception
+        settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
+        self.assertEqual(failure.code, 'MODEL_OUTPUT_JSON_INVALID')
+        self.assertEqual(failure.stage, 'typed_output_validation')
+        self.assertTrue(failure.provider_usage_settled)
+        self.assertEqual(len(wire_calls), 1)
+        self.assertEqual(len(settlements), 1)
+        self.assertEqual(settlements[0]['state'], 'SUCCEEDED')
+        self.assertEqual(settlements[0]['actual_tokens'], 55)
+        self.assertEqual(failure.diagnostics['output_bytes'], len('private model text is not JSON'))
+        self.assertNotIn('private model text', json.dumps(failure.diagnostics))
+
+    def test_failed_user_acceptance_predicate_rejects_a_settled_sdk_completion(self):
+        import tempfile
+
+        def provider(**_kwargs):
+            return {
+                'model': 'oss-20b',
+                'choices': [{'message': {'role': 'assistant', 'content': json.dumps({
+                    'answer': 'A BERTH plan is conditional on declared limits and never reserves provider capacity.',
+                    'citations': ['berth:planning:v1'], 'caveats': [], 'unknowns': ['Live provider capacity remains unknown.'],
+                })}}],
+                'usage': {'total_tokens': 83},
+            }
+
+        openai_adapter._http_json_post = provider
+        with tempfile.TemporaryDirectory() as root:
+            os.environ['BERTH_OPENMINION_HOME'] = root + '/home'
+            os.environ['BERTH_OPENMINION_DATA'] = root + '/data'
+            with self.assertRaises(agent.WorkloadExecutionFailure) as raised:
+                agent.run_workload(
+                    'docs-assistance', 'Explain a BERTH capacity plan.', 'oss-20b',
+                    'predicate-failure-job', 'workload-fixture',
+                    acceptance_criteria=['text:contains:never-present-marker'],
+                )
+
+        failure = raised.exception
+        self.assertEqual(failure.code, 'ACCEPTANCE_CRITERIA_FAILED')
+        self.assertEqual(failure.stage, 'acceptance_predicates')
+        self.assertTrue(failure.provider_usage_settled)
+        self.assertEqual(failure.quality_checks[-1]['outcome'], 'FAIL')
+        self.assertEqual(failure.diagnostics['failed_predicate_count'], 1)
 
     def test_release_and_incident_packs_use_typed_sdk_outputs(self):
         import tempfile

@@ -95,6 +95,52 @@ class RunnerApiTests(unittest.TestCase):
         self.assertEqual(response.json()['detail'], 'OpenMinion execution failed: RuntimeError')
         self.assertNotIn('fixture secret', response.text)
 
+    def test_settled_provider_response_with_rejected_application_output_is_not_unknown(self):
+        from berth_runner.agent import WorkloadExecutionFailure
+
+        failure = WorkloadExecutionFailure(
+            'MODEL_OUTPUT_SCHEMA_INVALID', 'typed_output_validation',
+            provider_attempts=[{
+                'attempt_id': 'attempt-fixture', 'outcome': 'SUCCEEDED', 'http_status': 200,
+                'actual_tokens': 67, 'provider_request_id': 'gw-fixture-123',
+                'actual_model': 'oss-20b', 'provider_latency_ms': 21500,
+            }],
+            tool_invocations=['berth:planning:v1'],
+            diagnostics={'output_bytes': 12, 'output_sha256': 'a' * 64},
+        )
+        body = {
+            'job_id': 'job-fixture', 'workload_id': 'workload-fixture',
+            'adapter_id': 'docs-assistance', 'question': 'Explain the safe retry boundary',
+            'model': 'oss-20b', 'workload_intent': 'Summarize bounded retry policy',
+            'acceptance_criteria': ['State the retry rule'],
+        }
+        with patch('berth_runner.main.run_workload', side_effect=failure):
+            response = self.client.post('/internal/execute', headers={'Authorization': 'Bearer fixture-runner-token'}, json=body)
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()['detail']['code'], 'MODEL_OUTPUT_SCHEMA_INVALID')
+        self.assertEqual(response.json()['detail']['provider_attempts'][0]['actual_tokens'], 67)
+        self.assertNotIn('actual provider output', response.text)
+
+    def test_unknown_provider_attempt_remains_server_error(self):
+        from berth_runner.agent import WorkloadExecutionFailure
+
+        failure = WorkloadExecutionFailure(
+            'PROVIDER_OUTCOME_UNKNOWN', 'provider_completion',
+            provider_attempts=[{'attempt_id': 'attempt-unknown', 'outcome': 'UNKNOWN', 'actual_tokens': None}],
+            tool_invocations=['berth:planning:v1'],
+        )
+        body = {
+            'job_id': 'job-fixture', 'workload_id': 'workload-fixture',
+            'adapter_id': 'docs-assistance', 'question': 'Explain the safe retry boundary',
+            'model': 'oss-20b', 'workload_intent': 'Summarize bounded retry policy',
+            'acceptance_criteria': ['State the retry rule'],
+        }
+        with patch('berth_runner.main.run_workload', side_effect=failure):
+            response = self.client.post('/internal/execute', headers={'Authorization': 'Bearer fixture-runner-token'}, json=body)
+        self.assertEqual(response.status_code, 502)
+        self.assertEqual(response.json()['detail']['code'], 'PROVIDER_OUTCOME_UNKNOWN')
+        self.assertIsNone(response.json()['detail']['provider_attempts'][0]['actual_tokens'])
+
     def test_workspace_credential_is_service_authenticated_and_fails_closed_until_enabled(self):
         body = {
             'job_id': 'job-workspace', 'workload_id': 'workload-workspace',
