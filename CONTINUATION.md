@@ -24,6 +24,11 @@ Updated: 2026-12-18 17:24 UTC. Repository: `ometere123/berth`. Working branch: `
 - The local core suite before that addition passed 102 tests (`.venv/bin/python -m unittest discover -s tests -q`). The system Python lacked pytest; the project uses unittest and the existing virtual environment.
 - A read-only D1 schema query confirmed `auth_sessions` and both migration 0023 indexes exist; it returned no `d1_migrations` table. The official DoraHacks candidate URL returned an outbound proxy 403; authoritative submission requirements remain unverified.
 
+## Submission route lead
+
+- GitHub search found multiple open Hackathon #5 entries in [cortensor/community-projects](https://github.com/cortensor/community-projects/pulls), for example [PR #272](https://github.com/cortensor/community-projects/pull/272). The repository's README describes a general contribution workflow, an `apps/` entry, `PROJECTS.yml`, README, STATUS, RELEASE, and shared MIT license. PR #272 itself claims a separate DoraHacks BUIDL entry. These are useful leads, not authoritative confirmation of event-specific current requirements, eligibility, cutoff or that a PR alone constitutes submission. A GitHub PR search for BERTH in that repository returned no results; this is not proof of absence from DoraHacks.
+- Do not submit until event-specific rules and destination are verified; direct access to the candidate event URL returned an outbound-policy 403. Prepare any required project contribution without exposing secrets or claiming submission.
+
 ## Exact revision and checkpoint status
 
 - Latest pushed checkpoint: `e3377071f6051b7d0169698350ef0fe8d4d70f99`; GitHub confirms `refs/heads/work` points to this SHA. The working tree currently contains uncommitted queue-recovery tests/evidence and handover refreshes; `HEAD` remains e337707 until the next checkpoint is pushed.
