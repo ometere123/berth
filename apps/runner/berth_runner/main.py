@@ -10,7 +10,7 @@ import sys
 # importable in a monorepo without relying on a developer's PYTHONPATH.
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from .agent import run_workload
+from .agent import AGENT_TURN_TIMEOUT_SECONDS, _PROVIDER_REQUEST_TIMEOUT_SECONDS, run_workload
 from berth.planner import Problem, Job, Window, plan
 from berth.simulation import simulate
 import os
@@ -64,7 +64,19 @@ class SimInput(BaseModel):
  backoff:int=Field(default=1,ge=0,le=100000)
  outage:list[list[int]]=Field(default_factory=list,max_length=100)
 @app.get('/healthz')
-def health():return {'ok':True,'service':'berth-runner','sdk':'0.1.27'}
+def health():return {
+ 'ok':True,
+ 'service':'berth-runner',
+ 'sdk':'0.1.27',
+ 'execution_policy':{
+  'provider_request_timeout_seconds':_PROVIDER_REQUEST_TIMEOUT_SECONDS,
+  'agent_turn_timeout_seconds':AGENT_TURN_TIMEOUT_SECONDS,
+  'llmctl_max_retries':0,
+  'provider_fallback_enabled':False,
+  'eligible_models':['oss-20b','qwen'],
+  'workspace_credential_scope':os.environ.get('RUNNER_CREDENTIAL_SCOPE')=='workspace-v1',
+ },
+}
 def require(token):
  if not os.environ.get('BERTH_RUNNER_TOKEN') or token!=f"Bearer {os.environ['BERTH_RUNNER_TOKEN']}":raise HTTPException(401,'unauthorized')
 @app.post('/internal/provider-credential-match')

@@ -35,3 +35,12 @@ independent graphite/violet identity. The matrix labels workspace captures as
 synthetic: they contain no production member, usage, credential, or provider
 data. The responsive suite additionally checks all listed workspace routes at
 768px and 1024px, even where separate tablet PNGs are not retained.
+
+The deployed public showcase was independently inspected on 2026-12-18. See
+the production desktop and mobile screenshots linked from the main README and
+the hosted review record at
+[`../../../evidence/hosted/showcase-browser-review-20261218.json`](../../../evidence/hosted/showcase-browser-review-20261218.json).
+It records HTTP 200, no horizontal overflow at 390/768/1024/1440/1920px,
+zero Axe violations, a working deterministic infeasible scenario, and a
+successful synthetic JSON export. This anonymous public path made no provider
+request.

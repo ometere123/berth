@@ -1,0 +1,81 @@
+{
+  "schema": "berth.hosted-workspace-isolation.v1",
+  "mode": "HOSTED_AUTHENTICATED_NO_INFERENCE",
+  "observed_at": "2026-12-18T01:09:45.852Z",
+  "source": {
+    "application": "https://berth-console-eight.vercel.app",
+    "frontend_revision": "ac291e7e98c893bf8fcb4e1c0606f45e34032052",
+    "control_plane_worker": "berth-control",
+    "worker_revision": "98d692581ba01aa52b5e9e2533508cdd1b2e140c",
+    "database": "Cloudflare D1 berth-control",
+    "database_id": "f8db61c6-8eb3-4de9-805b-7a133db358c2",
+    "read_method": "Cloudflare D1 Studio read-only query",
+    "d1_read_at_ms": 1797556185852
+  },
+  "migration_0020": {
+    "status": "HOSTED_SCHEMA_VERIFIED",
+    "workspace_attempt_scope_column": "verification_attempts.workspace_id TEXT NOT NULL DEFAULT 'owner'",
+    "workspace_tables_present": [
+      "workspaces",
+      "workspace_memberships",
+      "workspace_execution_budgets",
+      "workspace_cortensor_credentials",
+      "workspace_invitations"
+    ],
+    "reservation_guard": "verification_insert_guard_v2",
+    "legacy_owner_only_guard_present": false,
+    "pre_migration_bookmark": "0000002c-00000018-00005145-d41de8603ef83ecb27d231d808b713c2",
+    "historical_rows_rewritten": false
+  },
+  "hosted_workflow": {
+    "path": "normal owner login -> Vercel BFF -> Cloudflare Worker -> D1",
+    "owner_authentication": "PASS",
+    "workspaces_created": 2,
+    "workspace_create_http_statuses": [201, 201],
+    "independent_workspace_sessions": "PASS",
+    "independent_zero_usage_budgets": "PASS",
+    "cross_workspace_reads": "DENIED_HTTP_404",
+    "invitation_acceptance": "PASS",
+    "membership_role_update": "PASS",
+    "membership_revocation": "PASS",
+    "revoked_member_session": "DENIED",
+    "enable_without_verified_workspace_credential": "DENIED_HTTP_403",
+    "logout": "PASS",
+    "post_logout_session": "DENIED",
+    "qa_workspaces_disabled_after_test": 2,
+    "provider_requests": 0,
+    "owner_grant_attempts_consumed": 0,
+    "credential_revocation": {
+      "hosted": "NOT_TESTED_WITH_A_PROVIDER_CREDENTIAL",
+      "local_synthetic_d1_fixture": "PASS_CIPHERTEXT_ERASED_BUDGET_DISABLED_NEW_RESERVATION_DENIED",
+      "reason": "No separate eligible free-plan workspace credential was available; the private owner credential was not submitted or reused."
+    }
+  },
+  "owner_ledger_after_test": {
+    "attempts": 6,
+    "provider_reported_tokens": 116,
+    "unknown_attempts": 5,
+    "unknown_reserved_tokens": 50616,
+    "conservatively_accounted_tokens": 50732,
+    "authorized_attempt_cap": 30,
+    "authorized_token_cap": 100000,
+    "nominal_remaining_attempts": 24,
+    "nominal_remaining_tokens": 49268,
+    "active_jobs": 0,
+    "unknown_holds_released": false,
+    "owner_grant_modified": false
+  },
+  "verification": {
+    "github_actions_run_number": 38,
+    "github_actions_run_id": 50196350575,
+    "commit": "ac291e7e98c893bf8fcb4e1c0606f45e34032052",
+    "result": "PASS",
+    "scope": "core tests, runner tests, dependency audits, TypeScript, Wrangler dry-run, production web build, local vertical E2E, workspace-isolation fixture, Chromium/Firefox browser E2E"
+  },
+  "notes": [
+    "Workspace IDs, membership tokens, cookies, password, provider keys, and private request identifiers are omitted.",
+    "This evidence verifies authentication and tenant behavior through the deployed API; it does not claim live OpenMinion execution.",
+    "All production QA workspaces were disabled at the end of their hosted runs; records are retained by the workspace data policy.",
+    "The Portal usage snapshot remains owner-observed historical evidence and was not used to settle individual D1 attempts."
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "schema": "berth.hosted-public-showcase-review.v1",
+  "observed_at": "2026-12-18T01:27:08.596Z",
+  "mode": "ANONYMOUS_PUBLIC_SYNTHETIC_SCENARIO",
+  "url": "https://berth-console-eight.vercel.app/showcase",
+  "frontend_revision": "ac291e7e98c893bf8fcb4e1c0606f45e34032052",
+  "provider_requests": 0,
+  "checks": {
+    "http_status": 200,
+    "viewport_layouts": [
+      {
+        "width": 390,
+        "status": 200,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "title": "BERTH — Evidence-backed inference operations",
+        "no_horizontal_overflow": true
+      },
+      {
+        "width": 768,
+        "status": 200,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "title": "BERTH — Evidence-backed inference operations",
+        "no_horizontal_overflow": true
+      },
+      {
+        "width": 1024,
+        "status": 200,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "title": "BERTH — Evidence-backed inference operations",
+        "no_horizontal_overflow": true
+      },
+      {
+        "width": 1440,
+        "status": 200,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "title": "BERTH — Evidence-backed inference operations",
+        "no_horizontal_overflow": true
+      },
+      {
+        "width": 1920,
+        "status": 200,
+        "scrollWidth": 1920,
+        "clientWidth": 1920,
+        "title": "BERTH — Evidence-backed inference operations",
+        "no_horizontal_overflow": true
+      }
+    ],
+    "deterministic_infeasible_scenario": true,
+    "scenario_export_filename": "berth-synthetic-capacity-scenario.json",
+    "axe_violations": [],
+    "runtime_page_errors": []
+  },
+  "limits": [
+    "Scenario values are synthetic and public; no authentication or model request occurred.",
+    "Frontend revision records the last known Vercel source; exact deployment metadata should be rechecked after next release."
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "owner_auth": "PASS",
+  "created_workspace_statuses": [
+    201,
+    201
+  ],
+  "allocated_isolated_budgets": true,
+  "two_member_sessions_isolated": true,
+  "cross_tenant_denied": true,
+  "invitation_accepted": true,
+  "role_updated": true,
+  "membership_revoked": true,
+  "execution_without_credential_denied": true,
+  "logout_completed": true,
+  "post_logout_session_denied": true,
+  "cleanup_statuses": [
+    200,
+    200
+  ],
+  "cross_tenant_denial_status": 404,
+  "developer_cross_tenant_denied": true,
+  "enable_without_credential_status": 403,
+  "workspace_count_created": 2,
+  "cleanup_complete": true,
+  "tested_at": "2026-12-18T01:08:25.142261+00:00",
+  "path": "Vercel production BFF -> Cloudflare Worker -> D1",
+  "inference_requests": 0,
+  "owner_grant_attempts_consumed": 0,
+  "credential_revocation": "LOCAL_SYNTHETIC_D1_FIXTURE: ciphertext erasure, budget disablement, and new reservation denial verified; no production key submitted",
+  "all_safe_hosted_checks_passed": true
+}

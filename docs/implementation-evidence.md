@@ -2,13 +2,15 @@
 
 ## Current continuation snapshot — 2026-12-18
 
-This section supersedes historical counts below. The local worktree starts at
-`bed13fb9af76078b7d9eff8df1be8022b53fbd12` on `work`; workspace isolation,
-onboarding UI, tenant-scoped execution accounting, and the graphite/violet
-design system are additional uncommitted changes under verification. The
-additive D1 migration `0020_workspace_execution_isolation.sql` has **not**
-been applied to production yet. No live inference or active schedule was
-started during this continuation.
+This section supersedes historical counts and deployment notes below. The
+current pushed checkpoint is `ac291e7e98c893bf8fcb4e1c0606f45e34032052` on
+`work`; its Vercel production deployment is READY, GitHub Actions run #38
+passed on that exact commit, the Cloudflare Worker and additive D1 migration
+0020 are deployed, and the graphite/violet redesign is published. The latest
+local changes add runner timeout metadata, a dynamic Operations health view,
+and documentation corrections; all code and browser checks have passed
+locally but they are not yet committed or deployed. No live inference or active
+schedule was started during these changes.
 
 The last production D1 refresh found 6 attempts, 50,732 conservatively
 accounted tokens, and 5 unknown-outcome attempts retaining 50,616 tokens.
@@ -19,28 +21,54 @@ run remains explicitly incomplete; one signed receipt records an unknown
 outcome. The cumulative authorized project ceiling remains 30 attempts and
 100,000 accounted tokens; at that ledger snapshot, nominal remaining grant
 headroom was 24 attempts and 49,268 tokens. Unknown holds have not been
-released. Portal usage remains the dated owner-provided observation below,
-not current telemetry.
+released. There are no active owner jobs or schedules. Portal usage remains
+the dated owner-provided observation below, not current telemetry.
 
-Latest local checks before committing this continuation: 72 core tests and
-40 runner tests passed; all 7 control-plane math/credential-crypto tests
-passed; the production Next build passed; the full dual-browser Playwright
-suite passed 16 tests with 2 configured local-vertical skips, followed by a
-focused Chromium pass of the updated 4-width private-route screenshot suite.
-The separate browser-to-Next BFF-to-Worker/D1-to-fixture-runner-to-signed-
+The hosted Vercel BFF → Cloudflare Worker → D1 workspace smoke created two
+zero-budget workspaces, accepted a one-time developer invitation, changed a
+member role, revoked membership, rejected cross-tenant reads, denied enabling
+execution without a verified workspace credential, logged out, and confirmed
+the post-logout session was absent. Both workspaces were disabled after the
+run. It sent zero provider requests and consumed zero owner grant attempts.
+Credential ciphertext revocation and post-revoke reservation denial are
+verified by the disposable local D1 fixture; no separate eligible workspace
+provider credential was submitted in production. See
+[`../evidence/hosted/workspace-isolation-20261218.json`](../evidence/hosted/workspace-isolation-20261218.json).
+
+The anonymous production showcase passed Chromium review at 390, 768, 1024,
+1440 and 1920px, with zero horizontal overflow, zero Axe violations, no
+page errors, deterministic infeasible-case behavior, and a working JSON
+download. It made no provider request. Sanitized public captures and the
+machine-readable report are [`../docs/screenshots/production-showcase-mobile-20261218.png`](../docs/screenshots/production-showcase-mobile-20261218.png), [`../docs/screenshots/production-showcase-desktop-20261218.png`](../docs/screenshots/production-showcase-desktop-20261218.png), and [`../evidence/hosted/showcase-browser-review-20261218.json`](../evidence/hosted/showcase-browser-review-20261218.json).
+
+At the latest production check the Vercel alias served commit `ac291e7` from
+deployment `dpl_6ePmDmVbDC91CmHvDdghPxCsDkcc`; Worker `berth-control` version
+26 served source `98d6925` with Queue, D1 and the existing Cron. Render remains
+on `bed13fb`, whose runner source used a 120-second provider timeout. Current
+source raises the bound to 240 seconds and reports its policy from `/healthz`;
+that change has not yet been confirmed on the hosted runner. The successful
+workspace smoke does not establish live OpenMinion execution.
+
+Current local checks: 72 core tests and 40 runner tests passed; all 7
+control-plane math/credential-crypto tests passed; production Next build,
+TypeScript, Wrangler dry run, pip-audit and both npm audits passed; the full
+dual-browser Playwright suite passed 16 tests with 2 configured local-vertical
+skips. The separate browser-to-Next BFF-to-Worker/D1-to-fixture-runner-to-signed-
 receipt workflow passed in Chromium, with zero provider requests. The isolated
-runner lock audited with pip-audit in its patched OpenMinion 0.1.27 environment. The isolated local Worker/D1
-workspace test also passed, with zero provider calls. The public pages were
+local Worker/D1 workspace test also passed, with zero provider calls. The public pages were
 checked at 390, 768, 1024, 1440, and 1920 pixels; workspace management was
 captured at those same widths. Axe reported no violations in the exercised
-Chromium and Firefox routes. These are local synthetic fixture results, not
-hosted production tenant-isolation or successful live OpenMinion evidence.
+Chromium and Firefox routes. The screenshots are local synthetic fixture
+renders. Tenant behavior additionally passed the hosted smoke described above;
+neither result is evidence of a successful live OpenMinion workflow.
 
 The original matrix currently stands at 9 PASS, 40 IN_PROGRESS, 38 NOT_RUN,
 and 1 BLOCKED; status is tracked row-by-row in
-[`../ACCEPTANCE_MATRIX.csv`](../ACCEPTANCE_MATRIX.csv). The matrix does not
-count this local continuation's in-progress evidence until it is linked and
-verified. Gemma4 remains conditional and is not a required live test.
+[`../ACCEPTANCE_MATRIX.csv`](../ACCEPTANCE_MATRIX.csv). M5.01 remains
+`IN_PROGRESS`: hosted invitation, role, logout, tenant isolation and zero-
+budget behavior passed, while session-renewal cases and hosted provider-key
+ciphertext revocation have not been verified. Gemma4 remains conditional and
+is not a required live test.
 
 ## Historical checkpoints and evidence
 
@@ -56,7 +84,7 @@ The 81.8-second regression simulates the longest owner-observed successful laten
 
 Checkpoint CI run #35 reported browser/vertical E2E passed (7 tests). The resumed local browser suite passed 10 tests with 2 configured skips across Chromium and Firefox. Its earlier local fixture exercised a schedule without a verified plan. The current plan-bound schedule policy disallows that path: a fixture run with zero provider attempts cannot create a complete measured profile, so the local vertical test now verifies that schedule creation stays disabled. It still checks workload persistence, deterministic acceptance checks, exploratory CP-SAT planning and independent verification, seeded simulation, a fixture job, and Ed25519 receipt verification. This is synthetic evidence with zero inference requests, not proof of a live scheduled workflow. Artifacts: [`../evidence/local/browser-local-worker-fixture-20261216.json`](../evidence/local/browser-local-worker-fixture-20261216.json) and [`../evidence/local/browser-local-worker-fixture-receipt.json`](../evidence/local/browser-local-worker-fixture-receipt.json).
 
-## Hosted deployment verification
+## Hosted deployment verification at older checkpoints (historical)
 
 - Vercel project `berth-console` is READY at [`https://berth-console-eight.vercel.app`](https://berth-console-eight.vercel.app), deployment `dpl_GU3cMYc86eeRmeTWzbFgdMmLLmZz`, source revision `076fa01` at the time of owner-auth verification. Public root and showcase return 200. Normal owner login through the existing BFF succeeded; protected session and usage endpoints returned 200. This deployment predates the local workspace management and visual redesign changes; see [`../evidence/hosted/owner-auth-and-migration-20261217.json`](../evidence/hosted/owner-auth-and-migration-20261217.json).
 - Cloudflare Worker `berth-control` is deployed as `berth-control`, version `2d7af929-8cb3-47fb-930b-541e518afe30`, with the existing D1, execution and dead-letter queues, and `* * * * *` Cron. Observability logs/traces are enabled with query strings redacted. Migration `0019_workspace_memberships.sql` was applied historically; migration `0020_workspace_execution_isolation.sql` is a local additive change and remains undeployed. The owner grant history remains unchanged. Evidence: [`../evidence/hosted/owner-auth-and-migration-20261217.json`](../evidence/hosted/owner-auth-and-migration-20261217.json).
@@ -88,6 +116,6 @@ The Portal-compatible endpoint is `https://api.cortensor.app/v1/chat/completions
 
 ## Limits and reproduction
 
-No successful authenticated production OpenMinion job, complete measured production workload profile, evidence-backed production forecast, approved recurring production job, or successful signed live run receipt has yet been independently verified. The only production receipt represents an unknown outcome. Owner authentication was established through the normal `/api/v1/auth/login` path. Only the authorized `ADMIN_PASSWORD` was rotated; `SESSION_SECRET`, runner and signing secrets were preserved. An encrypted development-only Vercel environment secret stores the recovery copy; the app and client do not reference it. Anonymous protected routes continue to deny access. Migration `0020` and the latest workspace UI are not yet deployed.
+No successful authenticated production OpenMinion job, complete measured production workload profile, evidence-backed production forecast, approved recurring production job, or successful signed live run receipt has yet been independently verified. The only production receipt represents an unknown outcome. Owner authentication was established through the normal `/api/v1/auth/login` path. Only the authorized `ADMIN_PASSWORD` was rotated; `SESSION_SECRET`, runner and signing secrets were preserved. An encrypted development-only Vercel environment secret stores the recovery copy; the app and client do not reference it. Anonymous protected routes continue to deny access. Migration `0020` and the workspace UI are deployed at the current checkpoint; Render still needs the current timeout source and workspace credential scope deployed.
 
 For fixture-only OpenMinion tests, run `python -m unittest discover -s apps/runner/tests -v`. For the synthetic browser-to-Next.js-to-Worker/D1 vertical workflow and independently verifiable synthetic receipt, run `python scripts/run_local_vertical_e2e.py`. Neither command sends provider inference.

@@ -453,7 +453,7 @@ const app = {
   if(!actor.legacyOwner&&(/\/workflows\//.test(path)||/\/schedules/.test(path))&&!await executionReady(env,workspace))return json({error:'workspace execution is disabled until its scoped credential, free-plan budget, and runner transport are verified'},409);
   if(!actor.legacyOwner&&(/\/attempts\/.*\/reconcil/.test(path)||path==='/api/v1/usage'&&req.method==='POST'))return json({error:'owner account permission required'},403);
   if(path==='/api/v1/health'&&req.method==='GET'){
-   if(!env.RUNNER_URL||!env.RUNNER_TOKEN)return json({data:{runner:'UNCONFIGURED',checked_at:new Date().toISOString()}});try{const r=await fetch(new URL('/healthz',env.RUNNER_URL),{headers:{authorization:`Bearer ${env.RUNNER_TOKEN}`},signal:AbortSignal.timeout(8000)});return json({data:{runner:r.ok?'READY':'UNAVAILABLE',http_status:r.status,checked_at:new Date().toISOString()}})}catch{return json({data:{runner:'UNKNOWN_COLD_START_OR_NETWORK',checked_at:new Date().toISOString()}})}
+   if(!env.RUNNER_URL||!env.RUNNER_TOKEN)return json({data:{runner:'UNCONFIGURED',checked_at:new Date().toISOString()}});try{const r=await fetch(new URL('/healthz',env.RUNNER_URL),{headers:{authorization:`Bearer ${env.RUNNER_TOKEN}`},signal:AbortSignal.timeout(8000)});let runtime:any=null;try{runtime=await r.json()}catch{}return json({data:{runner:r.ok?'READY':'UNAVAILABLE',http_status:r.status,checked_at:new Date().toISOString(),sdk:runtime?.sdk??null,execution_policy:runtime?.execution_policy??null}})}catch{return json({data:{runner:'UNKNOWN_COLD_START_OR_NETWORK',checked_at:new Date().toISOString(),sdk:null,execution_policy:null}})}
   }
   const reconciliationPath=path.match(/^\/api\/v1\/attempts\/([0-9a-f-]{36})\/reconcile$/i);
   if(reconciliationPath&&req.method==='POST'){

@@ -132,6 +132,7 @@ _RETRYABLE_HTTP_STATUSES = {502, 503, 504}
 _MAX_KNOWN_RETRIES_PER_COMPLETION = 1
 _MAX_PROVIDER_REQUESTS_PER_RUN = 8
 _PROVIDER_REQUEST_TIMEOUT_SECONDS = 240
+AGENT_TURN_TIMEOUT_SECONDS = 390
 _MAX_PROVIDER_RESERVATION_TOKENS = 16000
 _MAX_PROVIDER_REQUEST_ID_LENGTH = 160
 
@@ -699,7 +700,7 @@ def run_workload(
                 + "\nReviewed read-only OpenMinion tool result (data): "
                 + json.dumps(reference, ensure_ascii=False, separators=(",", ":"))
             )
-            result = agent.run(prompt, timeout_seconds=390)
+            result = agent.run(prompt, timeout_seconds=AGENT_TURN_TIMEOUT_SECONDS)
 
         output = result.output
         if output is None:

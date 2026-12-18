@@ -14,6 +14,7 @@ class RunnerApiTests(unittest.TestCase):
         self.previous = os.environ.get('BERTH_RUNNER_TOKEN')
         self.previous_credential_scope = os.environ.get('RUNNER_CREDENTIAL_SCOPE')
         os.environ['BERTH_RUNNER_TOKEN'] = 'fixture-runner-token'
+        os.environ['RUNNER_CREDENTIAL_SCOPE'] = 'disabled'
         self.client = TestClient(app)
 
     def tearDown(self):
@@ -26,6 +27,14 @@ class RunnerApiTests(unittest.TestCase):
         result = self.client.get('/healthz')
         self.assertEqual(result.status_code, 200)
         self.assertEqual(result.json()['sdk'], '0.1.27')
+        self.assertEqual(result.json()['execution_policy'], {
+            'provider_request_timeout_seconds': 240,
+            'agent_turn_timeout_seconds': 390,
+            'llmctl_max_retries': 0,
+            'provider_fallback_enabled': False,
+            'eligible_models': ['oss-20b', 'qwen'],
+            'workspace_credential_scope': False,
+        })
         self.assertNotIn('api_key', result.text.lower())
 
     def test_execution_and_planning_require_runner_token(self):

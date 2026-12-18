@@ -1,0 +1,51 @@
+{
+  "schema": "berth.hosted-d1-ledger-read.v1",
+  "mode": "READ_ONLY_PRODUCTION_D1_OBSERVATION",
+  "observed_at": "2026-12-18T01:15:51.417Z",
+  "source": {
+    "service": "Cloudflare D1",
+    "database": "berth-control",
+    "database_id": "f8db61c6-8eb3-4de9-805b-7a133db358c2",
+    "account_id": "ee6e81060aab737063fa178982e86d4f",
+    "method": "Cloudflare D1 Studio read-only SQL",
+    "read_at_ms": 1797556551417
+  },
+  "grant": {
+    "authorized_attempt_cap": 30,
+    "authorized_token_cap": 100000,
+    "attempts_recorded": 6,
+    "conservatively_accounted_tokens": 50732,
+    "nominal_remaining_attempts": 24,
+    "nominal_remaining_tokens": 49268
+  },
+  "attempts": {
+    "successful_attempts": 1,
+    "provider_reported_tokens": 116,
+    "unknown_attempts": 5,
+    "unknown_reserved_tokens": 50616,
+    "holds_released": false,
+    "aggregate_portal_usage_apportioned": false
+  },
+  "durable_state": {
+    "owner_job_states": {"UNKNOWN_OUTCOME": 3},
+    "owner_schedules": 0,
+    "enabled_owner_schedules": 0,
+    "owner_profiles": 1,
+    "measured_owner_profiles": 0,
+    "owner_run_receipts": 1
+  },
+  "workspace_migration": {
+    "0020_schema_verified": true,
+    "workspace_attempt_scope_column": true,
+    "workspace_budget_and_credential_tables": true,
+    "workspace_aware_reservation_trigger": true,
+    "legacy_owner_grant_unchanged": true
+  },
+  "notes": [
+    "This is a production database snapshot read-only query; it is not continuous telemetry.",
+    "Provider-reported actual tokens and unknown D1 reservations are separate fields.",
+    "Unknown reservations remain fully counted against the project grant until exact, authoritative evidence supports settlement.",
+    "The owner-observed Portal aggregate is not used to settle or attribute any individual attempt.",
+    "No inference was initiated by this read and there were no active owner jobs or schedules."
+  ]
+}

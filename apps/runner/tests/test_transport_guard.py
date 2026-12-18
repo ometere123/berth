@@ -53,7 +53,8 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual(config['runtime']['tool_selection']['max_tools_per_turn'], 1)
         self.assertEqual(config['runtime']['tool_selection']['tool_prompt_token_budget'], 256)
         source = (Path(__file__).parents[1] / 'berth_runner' / 'agent.py').read_text()
-        self.assertIn('result = agent.run(prompt, timeout_seconds=390)', source)
+        self.assertIn('AGENT_TURN_TIMEOUT_SECONDS = 390', source)
+        self.assertIn('result = agent.run(prompt, timeout_seconds=AGENT_TURN_TIMEOUT_SECONDS)', source)
 
     def setUp(self):
         self.openai_original = openai_adapter._http_json_post
