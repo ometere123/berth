@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
 from pathlib import Path
+from typing import Literal
 import re
 import secrets
 import sys
@@ -16,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from .agent import WorkloadExecutionFailure, _PROVIDER_REQUEST_TIMEOUT_SECONDS, _safe_exception_diagnostics, run_workload
 from berth.planner import Problem, Job, Window, plan
 from berth.simulation import simulate
+from berth.quota_windows import PriorUsage, QuotaPolicy, compile_windows
 import os
 import logging
 
@@ -50,12 +52,31 @@ class WindowInput(BaseModel):
  end:int
  cap:int
  used:int=0
+class QuotaPolicyInput(BaseModel):
+ model_config=ConfigDict(extra='forbid',strict=True)
+ dimension:str=Field(min_length=1,max_length=120)
+ cap:int=Field(ge=0,le=10_000_000)
+ basis:Literal['ROLLING','CALENDAR_DAY','CALENDAR_WEEK','CALENDAR_MONTH']
+ timezone:str|None=Field(default=None,max_length=120)
+ rolling_seconds:int|None=Field(default=None,ge=1,le=31_622_400)
+class QuotaUsageInput(BaseModel):
+ model_config=ConfigDict(extra='forbid',strict=True)
+ dimension:str=Field(min_length=1,max_length=120)
+ timestamp:str=Field(max_length=40)
+ amount:int=Field(ge=0,le=10_000_000)
+class QuotaTimelineInput(BaseModel):
+ model_config=ConfigDict(extra='forbid',strict=True)
+ epoch:str=Field(max_length=40)
+ slot_seconds:int=Field(ge=1,le=86_400)
+ policies:list[QuotaPolicyInput]=Field(min_length=1,max_length=100)
+ prior_usage:list[QuotaUsageInput]=Field(max_length=4000)
 class PlanInput(BaseModel):
  model_config=ConfigDict(extra='forbid',strict=True)
  horizon:int
  concurrency:int
  jobs:list[JobInput]=Field(max_length=100)
  windows:list[WindowInput]=Field(max_length=1000)
+ quota_timeline:QuotaTimelineInput|None=None
 class SimInput(BaseModel):
  model_config=ConfigDict(extra='forbid',strict=True)
  arrivals:list[int]=Field(max_length=10000)
@@ -223,8 +244,21 @@ def execute(
 @app.post('/internal/plan')
 def make_plan(body:PlanInput,authorization:str|None=Header(default=None)):
  require(authorization)
- p=Problem(body.horizon,body.concurrency,tuple(Job(**j.model_dump()) for j in body.jobs),tuple(Window(**w.model_dump()) for w in body.windows))
- return plan(p)
+ try:
+  windows=tuple(Window(**w.model_dump()) for w in body.windows)
+  timeline=body.quota_timeline
+  if timeline is not None:
+   windows+=compile_windows(epoch=timeline.epoch,slot_seconds=timeline.slot_seconds,horizon=body.horizon,
+       policies=tuple(QuotaPolicy(**p.model_dump()) for p in timeline.policies),
+       prior_usage=tuple(PriorUsage(**u.model_dump()) for u in timeline.prior_usage))
+  problem=Problem(body.horizon,body.concurrency,tuple(Job(**j.model_dump()) for j in body.jobs),windows)
+  result=plan(problem)
+  if timeline is not None:
+   result['quota_windows']=[{'dimension':w.dimension,'start':w.start,'end':w.end,'cap':w.cap,'used':w.used} for w in windows]
+   result['quota_window_basis']='CALLER_DECLARED_NOT_PROVIDER_TELEMETRY'
+  return result
+ except ValueError as e:
+  raise HTTPException(422,str(e)) from e
 @app.post('/internal/simulate')
 def run_simulation(body:SimInput,authorization:str|None=Header(default=None)):
  require(authorization)

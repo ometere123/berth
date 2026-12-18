@@ -63,6 +63,28 @@ class RunnerApiTests(unittest.TestCase):
         self.assertEqual(allowed.status_code, 200, allowed.text)
         self.assertTrue(allowed.json()['verified'])
 
+    def test_declared_quota_windows_are_applied_and_invalid_times_rejected(self):
+        headers = {'Authorization': 'Bearer fixture-runner-token'}
+        body = {
+            'horizon': 4, 'concurrency': 1,
+            'jobs': [{'id': 'a', 'release': 0, 'deadline': 4, 'duration': 1, 'resources': {'requests': 1}}],
+            'windows': [{'dimension': 'requests', 'start': 0, 'end': 4, 'cap': 5}],
+            'quota_timeline': {
+                'epoch': '2026-12-18T23:30:00Z', 'slot_seconds': 1800,
+                'policies': [{'dimension': 'requests', 'cap': 1, 'basis': 'ROLLING', 'rolling_seconds': 3600}],
+                'prior_usage': [{'dimension': 'requests', 'timestamp': '2026-12-18T23:00:01Z', 'amount': 1}],
+            },
+        }
+        allowed = self.client.post('/internal/plan', headers=headers, json=body)
+        self.assertEqual(allowed.status_code, 200, allowed.text)
+        decision = allowed.json()
+        self.assertEqual(decision['quota_window_basis'], 'CALLER_DECLARED_NOT_PROVIDER_TELEMETRY')
+        self.assertTrue(decision['verified'])
+        self.assertGreaterEqual(decision['schedule']['a'], 2)
+        self.assertEqual(len(decision['quota_windows']), 5)
+        body['quota_timeline']['epoch'] = '2026-12-18T23:30:00'
+        self.assertEqual(self.client.post('/internal/plan', headers=headers, json=body).status_code, 422)
+
     def test_owner_provider_key_match_endpoint_is_internal_and_never_echoes_key(self):
         owner_key = 'owner-fixture-provider-key-0123456789'
         self.client.cookies.clear()

@@ -1,6 +1,17 @@
 # BERTH continuation handover
 
-Updated: 2026-12-18 17:24 UTC. Repository: `ometere123/berth`. Working branch: `work`.
+Updated: 2026-12-18 19:15 UTC. Repository: `ometere123/berth`. Working branch: `work`.
+
+## Product-readiness checkpoint (2026-12-18 19:15 UTC)
+
+- Recovered the only original remote branch, `work`, at `8cadc2e965b3a830d9b93495830f1541cd09e8ad` (the base for this update). Its [exact GitHub Actions run #75](https://github.com/ometere123/berth/actions/runs/50366881550) failed in the isolated workspace fixture while preparing a local Wrangler SQLite statement (`SQLITE_BUSY`). The [previous engineering commit's run](https://github.com/ometere123/berth/actions/runs/50362668955) passed. Do not confuse the two.
+- M2.02: added the declared UTC calendar/rolling quota compiler, authenticated deterministic runner entry point, and independent time-window tests. Matrix: **41 PASS, 32 IN_PROGRESS, 14 NOT_RUN, 1 BLOCKED**. The approval path and hosted deployment do not yet use this feature; no new provider telemetry or reservation is claimed. See [quota window setup and limits](docs/quota-window-planning.md).
+- Verification: 6 targeted quota tests passed, 70 runner tests passed, and the core suite ran 107 tests (1 skipped). Evidence manifest verified 213 artifacts; 274 repository links passed before adding this checkpoint. No hosted resource was written, no deploy was started, and no inference was sent.
+- Hosted read-only refresh: Vercel production is READY at `dpl_Fze4LtbwuQbxqhYtC4HAfKNqQY1L` from `a9437e1d5383313050190f59e50825929dbdf99c`; app, showcase, and registration responded 200 anonymously. Cloudflare `berth-control` serves secret-only deployment `5d28817f-b27c-4506-a710-9c984391cd82` at 100%, above code release `00119408-9591-422e-be7a-e93e68f6f6d0` from `a9437e1`; the one-minute Cron and queue are configured.
+- Production D1 schema contains the migration 0023 session table and both indexes; no migration-history table was present. Zero active jobs/schedules; five jobs have unknown outcomes. The grant ledger shows 14 attempts, 5,746 confirmed tokens and 70,628 held across seven unresolved usage records. Preserve all holds. Headroom under the cumulative grant is 16 attempts and 23,626 tokens (76,374 accounted; provider rolling quota still unknown).
+- Live Cloudflare configuration points to the Render runner. Its public `/healthz` returned HTTP 502 with `x-render-routing: no-deploy`; the old Render deployment record is historical. Next hosted step: confirm the correct Render workspace, inspect the current service and build/deploy logs, and recover plan/execution health without resetting D1 or sending inference merely to test.
+- **No submission or sign-in attempted on behalf of the owner.** Submission is paused; focus on finishing and verifying the product. Earlier submission work and historic state below are context, not current instructions.
+- Current files: `berth/quota_windows.py`, `apps/runner/berth_runner/main.py`, targeted planner/runner tests, `ACCEPTANCE_MATRIX.csv`, and the quota planning docs. Next code verification: use `bash apps/runner/install_runtime.sh` in the project venv, then `python -m unittest tests.test_quota_windows -v`, `python -m unittest discover -s apps/runner/tests -q`, and the manifest/link commands below. Check Render and Vercel Git integration before updating production-linked refs.
 
 ## Latest takeover checkpoint
 
