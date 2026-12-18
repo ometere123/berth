@@ -1,13 +1,13 @@
-# BERTH release record — 2026-12-18 17:04 UTC
+# BERTH release record — 2026-12-18 17:15 UTC
 
 **Release verdict: incomplete.** Existing live OpenMinion execution and scheduled evidence remain valid; the latest release adds revocable session storage, hosted migration/deployment verification, and an authenticated session lifecycle check. The 88 acceptance criteria are not all met.
 
 ## Revisions and production state
 
-- Git: `ometere123/berth`, `work`, source commit `a9437e1d5383313050190f59e50825929dbdf99c`.
-- CI: GitHub Actions [run #65](https://github.com/ometere123/berth/actions/runs/50337453217), ID `50337453217`, completed successfully against exact source `a9437e1`. It passed 102 core Python tests, 69 runner tests, 2 demand-contract tests, 40 Worker/D1 tests, dependency audits, TS/Wrangler validation, web production build, vertical/workspace isolation checks and 34 browser tests (2 skipped by configuration).
+- Git: `ometere123/berth`, `work`, latest pushed checkpoint `1c4d9d5c9236489a958d5ed6bdda4b1300397220`; the remote branch tip was independently confirmed with `git ls-remote`.
+- CI: [run #65](https://github.com/ometere123/berth/actions/runs/50337453217) passed on `a9437e1`. Exact checkpoint [run #66](https://github.com/ometere123/berth/actions/runs/50345959471) failed in the core suite because M1.11 evidence_ref contained prose after paths. The CSV was corrected to file-only references; `python -m unittest discover -s tests -v` then passed 102 tests locally. The fix awaits a new pushed exact-commit run.
 - Frontend: Vercel deployment `dpl_Fze4LtbwuQbxqhYtC4HAfKNqQY1L`, READY from `a9437e1`; production app is [berth-console-eight.vercel.app](https://berth-console-eight.vercel.app), public showcase `/showcase`.
-- Vercel Git is linked to the `work` production branch. An ignored-build command now skips that branch when only non-`apps/web` paths changed; commits that change the frontend continue to build. The current checkpoint contains no frontend source changes, so no new production build is intended.
+- Vercel Git is linked to the `work` production branch. An ignored-build command skips that branch when only non-`apps/web` paths changed; commits that change the frontend continue to build. Vercel record `dpl_Dw36xf5n7ZViGH2VmTKFnxczrHhv` for `1c4d9d5` is `CANCELED` because the ignore command returned exit code 0; this is the configured skip, not a failed build. The previous READY production deployment remains `a9437e1`, and `/showcase` returned HTTP 200 after the skip. Evidence: [ignored checkpoint](evidence/hosted/vercel-ignored-checkpoint-1c4d9d5-20261218.json).
 - Control plane: Worker code version `00119408-9591-422e-be7a-e93e68f6f6d0` from `a9437e1`; migration 0023 applied additively. The explicit owner-authorized secret rotation created secret-only deployment `5d28817f-b27c-4506-a710-9c984391cd82`, version `8af7aa2f-9ff1-4005-94cc-9b23cfb8b8de`, serving 100%. D1 and Queue bindings, DLQ and the existing one-minute Cron remain. D1 has no migration-history table; schema verification is direct, not a migration-ledger claim.
 - Runner: Render deployment `dep-dciilvcs728c738a33b0`, source `d64c91a`; no runner source changed here.
 - Evidence: [hosted session lifecycle](evidence/hosted/session-lifecycle-0023-20261218.json), [D1 migration and Worker deployment](evidence/hosted/d1-migration-0023-worker-deployment-20261218.json), [local session tests](evidence/local/session-lifecycle-0023-20261218.json), and [pre-migration quiescence](evidence/hosted/pre-migration-quiescence-0023-20261218.json).

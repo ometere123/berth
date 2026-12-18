@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "evidence_class": "HOSTED_DEPLOYMENT_CONTROL",
+  "observed_at": "2026-12-18T17:10:06Z",
+  "project": "berth-console",
+  "git_branch": "work",
+  "checkpoint_commit": "1c4d9d5c9236489a958d5ed6bdda4b1300397220",
+  "vercel_deployment_record": "dpl_Dw36xf5n7ZViGH2VmTKFnxczrHhv",
+  "vercel_record_state": "CANCELED",
+  "meaning": "The Vercel Ignored Build Step returned exit code 0, so Vercel skipped the frontend build for this non-frontend checkpoint. No new frontend production artifact was built or promoted.",
+  "previous_ready_production_deployment": {
+    "id": "dpl_Fze4LtbwuQbxqhYtC4HAfKNqQY1L",
+    "source_commit": "a9437e1d5383313050190f59e50825929dbdf99c",
+    "state": "READY"
+  },
+  "post_skip_public_showcase": {
+    "url": "https://berth-console-eight.vercel.app/showcase",
+    "status": 200
+  },
+  "ignore_rule_behavior_tested": {
+    "work_non_frontend_change": "ignored",
+    "work_frontend_change": "build",
+    "other_branch": "build"
+  },
+  "secret_values_included": false
+}

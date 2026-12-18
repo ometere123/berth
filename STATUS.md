@@ -1,12 +1,12 @@
-# BERTH status — 2026-12-18 17:04 UTC
+# BERTH status — 2026-12-18 17:15 UTC
 
 **Verdict: incomplete.** The live OpenMinion workload, one bounded scheduled occurrence, signed receipt, self-service registration, and hosted owner session lifecycle are verified. The original 88-row matrix still has substantial open work; this is not a completion claim.
 
 ## Current release
 
-- Repository `ometere123/berth`, branch `work`, source `a9437e1d5383313050190f59e50825929dbdf99c`.
-- Exact-commit GitHub Actions [run #65](https://github.com/ometere123/berth/actions/runs/50337453217), ID `50337453217`, completed successfully on the exact source commit. It passed 102 core Python tests, 69 runner tests, 2 demand-contract tests, 40 Worker/D1 Node tests, dependency audits, TypeScript, Wrangler dry-run, production web build, local vertical E2E, workspace-isolation checks, and the Chromium/Firefox browser suite (34 passed, 2 skipped by configuration).
-- Vercel production is READY at [`https://berth-console-eight.vercel.app`](https://berth-console-eight.vercel.app), deployment `dpl_Fze4LtbwuQbxqhYtC4HAfKNqQY1L` from source `a9437e1`; the [public showcase](https://berth-console-eight.vercel.app/showcase) remains credential-free and synthetic.
+- Repository `ometere123/berth`, branch `work`, latest pushed checkpoint `1c4d9d5c9236489a958d5ed6bdda4b1300397220`. Exact-commit GitHub Actions run #66 failed only because M1.11 evidence_ref included explanatory prose interpreted as a path; a file-only reference correction is local and the 102-test core suite passes after it. The last completed green CI remains #65 on `a9437e1d5383313050190f59e50825929dbdf99c`; the fix still needs a pushed exact-commit run.
+- Latest completed green exact-commit GitHub Actions [run #65](https://github.com/ometere123/berth/actions/runs/50337453217) passed on `a9437e1` with 102 core tests, 69 runner tests, 2 contract tests, 40 Worker/D1 tests, audits, TS/Wrangler, web build, vertical/workspace checks and 34 browser tests (2 skipped). Exact run #66 on `1c4d9d5` failed at `test_evidence_manifest.py` due to the M1.11 evidence-reference formatting; the corrected matrix reference passed all 102 core tests locally. The fix is not yet pushed or covered by green CI.
+- Vercel production remains READY at [`https://berth-console-eight.vercel.app`](https://berth-console-eight.vercel.app), deployment `dpl_Fze4LtbwuQbxqhYtC4HAfKNqQY1L` from source `a9437e1`; the [public showcase](https://berth-console-eight.vercel.app/showcase) remains credential-free and synthetic. Checkpoint `1c4d9d5` was skipped by Vercel Ignored Build Step; the public showcase returned HTTP 200 afterward. See [`vercel-ignored-checkpoint-1c4d9d5-20261218.json`](evidence/hosted/vercel-ignored-checkpoint-1c4d9d5-20261218.json).
 - Cloudflare Worker code version `00119408-9591-422e-be7a-e93e68f6f6d0` is from `a9437e1`. The production session migration is deployed. Following the owner-authorized credential rotation, secret-only deployment `5d28817f-b27c-4506-a710-9c984391cd82` / version `8af7aa2f-9ff1-4005-94cc-9b23cfb8b8de` serves 100%. D1, queues, dead-letter queue, and the existing `* * * * *` Cron remain bound.
 - Render remains on the previously verified runner deployment `dep-dciilvcs728c738a33b0` from `d64c91a`; the runner did not change in this release. No keep-alive traffic is used.
 

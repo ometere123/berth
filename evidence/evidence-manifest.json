@@ -762,6 +762,11 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/vercel-ignored-checkpoint-1c4d9d5-20261218.json",
+      "sha256": "f93940f44891cfcbdf3dbe5069100103aa579efe031c70daf739199dece43803",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/workspace-isolation-20261218.json",
       "sha256": "9f4ef16ff5abe41a3cf1d7a4d3e1310ca9f622eec9015ff006fbcabc202ef424",
       "evidence_class": "HOSTED_OBSERVATION"
@@ -904,6 +909,11 @@
     {
       "path": "evidence/local/cancel-revoke-regression-20261218.json",
       "sha256": "76bc0e4831d7cc1c72ba35abda27b80fa328d2fe250ea848a32cb8ce2767eec6",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/checkpoint-ci-fix-1c4d9d5-20261218.json",
+      "sha256": "6dae5f4d1ff111b7da31cfb996073c26b0a51147a1f63af1de1a6cdc587caa20",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {

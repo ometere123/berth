@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "evidence_class": "LOCAL_AND_GITHUB_CI_DIAGNOSTIC",
+  "recorded_at": "2026-12-18T17:15:13Z",
+  "source_checkpoint_with_failure": "1c4d9d5c9236489a958d5ed6bdda4b1300397220",
+  "github_actions_run": {
+    "run_number": 66,
+    "run_id": 50345959471,
+    "url": "https://github.com/ometere123/berth/actions/runs/50345959471",
+    "conclusion": "failure",
+    "failed_test": "test_pass_rows_resolve_to_existing_artifacts_and_manifested_evidence",
+    "root_cause": "M1.11 evidence_ref contained explanatory prose after file paths. The matrix test correctly treated the semicolon-delimited reference as a file path and rejected it."
+  },
+  "correction": "ACCEPTANCE_MATRIX.csv now contains only semicolon-delimited file references for M1.11; the synthetic evidence explanation remains in the linked JSON and documentation.",
+  "local_retest": {
+    "command": "python -m unittest discover -s tests -v",
+    "passed": 102,
+    "failed": 0,
+    "duration_seconds": 29.09
+  },
+  "provider_requests": 0,
+  "secrets_included": false,
+  "scope_note": "The failed GitHub run had no product-code test failures; the acceptance matrix path validation failed. The corrected source still requires a new exact-commit GitHub Actions run."
+}
