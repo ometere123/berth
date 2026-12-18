@@ -18,6 +18,10 @@ def evidence_class(path: str) -> str:
     parts = Path(path).parts
     if parts[0] == "evidence":
         if len(parts) > 1 and parts[1] == "live":
+            if Path(path).name.startswith("real-trace-replay-"):
+                return "LIVE_TRACE_REPLAY"
+            if Path(path).name.startswith("production-capacity-plan-"):
+                return "LIVE_DERIVED_PLAN"
             return "CORTENSOR_LIVE"
         if len(parts) > 1 and parts[1] == "hosted":
             return "HOSTED_OBSERVATION"

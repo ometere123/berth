@@ -49,6 +49,7 @@ test('public evidence is candid and mobile scenario has no horizontal overflow',
   await expect(page.getByRole('heading',{name:'Check the claim, then inspect the source.'})).toBeVisible();
   await page.getByRole('button',{name:'Make it infeasible'}).click();
   await expect(page.getByText(/BERTH admits 0/)).toBeVisible();
-  await expect(page.getByText(/no completed typed OpenMinion workload is established/)).toBeVisible();
+  await expect(page.getByText(/A separate authenticated production OpenMinion run completed/)).toBeVisible();
+  await expect(page.getByText(/one-sample profile is provisional/)).toBeVisible();
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

@@ -16,6 +16,17 @@ npm run build --prefix apps/web
 .venv/bin/python scripts/test_local_workspace_isolation.py
 ```
 
+Verify the sanitized production evidence without making provider requests:
+
+```bash
+.venv/bin/python -m berth verify-receipt evidence/live/openminion-run-4e3be0b2-receipt.json --trust-store docs/BERTH_RECEIPT_TRUST.json
+.venv/bin/python -m berth verify-plan evidence/live/production-capacity-plan-20261218.json
+.venv/bin/python scripts/replay_live_trace.py
+python scripts/build_evidence_manifest.py --check
+```
+
+The receipt command should report valid integrity and authenticity. The plan verifier checks the exported finite constraints and profile envelope; it does not assert backend hash authenticity because private context is omitted. The replay is one real trace and is not statistically meaningful.
+
 The runner's pinned OpenMinion installation uses [`apps/runner/install_runtime.sh`](../apps/runner/install_runtime.sh). The [CI workflow](../.github/workflows/ci.yml) is the authoritative clean-install sequence, including dependency audits, Wrangler dry run, browser tests and evidence-manifest verification.
 
 For the synthetic benchmark: `.venv/bin/python -c "from berth.benchmark import report; import json; print(json.dumps(report(), indent=2))"`. Compare to the committed [raw results](../evidence/local/benchmark-20261216.json); elapsed planning milliseconds naturally vary by machine. The benchmark sends no inference.

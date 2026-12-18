@@ -1,0 +1,106 @@
+{
+  "schema": "berth.live-trace-replay.v1",
+  "evidence_class": "LIVE_TRACE_REPLAY",
+  "trace": {
+    "run_id": "4e3be0b2-6db0-44d3-8d5b-fb1803c692b6",
+    "receipt_id": "1b7593e6-cb3c-41a6-b5d2-d50ab3a42cc1",
+    "workload_id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c",
+    "workload_revision": 2,
+    "model": "oss-20b",
+    "provider_latency_ms": 56730,
+    "observed_tokens": 970,
+    "observed_requests": 1,
+    "outcome": "SUCCEEDED",
+    "receipt_signature_verified": true
+  },
+  "common_constraints": {
+    "project_grant_attempts": 30,
+    "project_grant_tokens": 100000,
+    "remaining_attempts": 20,
+    "confirmed_provider_tokens": 1776,
+    "conservative_accounted_tokens": 72404,
+    "unresolved_token_exposure": 70628,
+    "provider_capacity": "UNKNOWN_NOT_RESERVED",
+    "provider_quota_freshness": "NO_CURRENT_READ_ONLY_TELEMETRY"
+  },
+  "baseline_assumptions": {
+    "naive": {
+      "tokens": 1000,
+      "requests": 1,
+      "ignores_unsettled_exposure": true
+    },
+    "historical_average": {
+      "tokens": 970,
+      "requests": 1,
+      "ignores_unsettled_exposure": true
+    },
+    "berth": {
+      "tokens": 3006,
+      "requests": 1,
+      "ignores_unsettled_exposure": false
+    }
+  },
+  "results": [
+    {
+      "strategy": "naive",
+      "source": "LIVE_TRACE_REPLAY",
+      "requested": 1,
+      "admitted": 1,
+      "successful_observed_workload_replay": 1,
+      "deadline_misses": null,
+      "capacity_violations_from_available_evidence": "UNKNOWN_UNSETTLED_PROVIDER_EXPOSURE",
+      "false_rejections_measurable": 0,
+      "predicted_tokens": 1000,
+      "observed_tokens": 970,
+      "prediction_error_observed_minus_predicted": -30,
+      "predicted_requests": 1,
+      "observed_requests": 1,
+      "request_amplification": 1,
+      "remaining_tokens_under_strategy_accounting": 97224,
+      "unsettled_attempts_preserved": 7,
+      "unsettled_token_exposure_preserved": 70628,
+      "planning_ms": null
+    },
+    {
+      "strategy": "historical_average",
+      "source": "LIVE_TRACE_REPLAY",
+      "requested": 1,
+      "admitted": 1,
+      "successful_observed_workload_replay": 1,
+      "deadline_misses": null,
+      "capacity_violations_from_available_evidence": "UNKNOWN_UNSETTLED_PROVIDER_EXPOSURE",
+      "false_rejections_measurable": 0,
+      "predicted_tokens": 970,
+      "observed_tokens": 970,
+      "prediction_error_observed_minus_predicted": 0,
+      "predicted_requests": 1,
+      "observed_requests": 1,
+      "request_amplification": 1,
+      "remaining_tokens_under_strategy_accounting": 97254,
+      "unsettled_attempts_preserved": 7,
+      "unsettled_token_exposure_preserved": 70628,
+      "planning_ms": null
+    },
+    {
+      "strategy": "berth",
+      "source": "LIVE_TRACE_REPLAY",
+      "requested": 1,
+      "admitted": 1,
+      "successful_observed_workload_replay": 1,
+      "deadline_misses": null,
+      "capacity_violations_from_available_evidence": "UNKNOWN_UNSETTLED_PROVIDER_EXPOSURE",
+      "false_rejections_measurable": 0,
+      "predicted_tokens": 3006,
+      "observed_tokens": 970,
+      "prediction_error_observed_minus_predicted": -2036,
+      "predicted_requests": 1,
+      "observed_requests": 1,
+      "request_amplification": 1,
+      "remaining_tokens_under_strategy_accounting": 24590,
+      "unsettled_attempts_preserved": 7,
+      "unsettled_token_exposure_preserved": 70628,
+      "planning_ms": null
+    }
+  ],
+  "interpretation": "All three methods admit this single observed workload. BERTH reserves 3006 tokens against 970 observed, a 2036-token conservative overestimate on this trace. This one trace is not a performance or reliability estimate; prior unknown provider exposure remains unmeasured."
+}

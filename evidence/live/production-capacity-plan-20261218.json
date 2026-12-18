@@ -1,0 +1,161 @@
+{
+  "schema": "berth.plan-evidence.v1",
+  "evidence_class": "LIVE",
+  "source": "Authenticated production evidence plan API and read-only D1 verification",
+  "observed_at": "2026-12-18T05:43:14.297Z",
+  "backend": {
+    "plan_id": "cb8eb5b8-cbd5-477d-8fc2-4547527f1c98",
+    "plan_hash": "872e41faa0e769f0ee2d0fdb99867a23d9c0d7ea2fd54ba637f26394dd525c72",
+    "state": "APPROVED",
+    "created_at": "2026-12-18T05:41:59.285Z",
+    "approved_at": "2026-12-18T05:42:37Z",
+    "expires_at": "2026-12-18T07:41:59.285Z",
+    "plan_hash_note": "Production Worker canonical hash reference. The public export omits the exact workload question and redacts private context, so this hash is not recomputed by the public verifier."
+  },
+  "live_workload": {
+    "workload_id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c",
+    "revision": 2,
+    "revision_sha256": "a39fb119ab5b3f342dd4cdb6d1ae14035b7c9f7e70926cdf5fb86fe8971c79cd",
+    "execution_question_sha256": "1168564c0af5653c5503e9f7000438589ca2c1f511d0be263c8e098d66933569",
+    "execution_question_included": false,
+    "model": "oss-20b"
+  },
+  "measured_scope": {
+    "profile_id": "06888bdd-7ff2-4d0b-8d2d-6aebf6ae0b3c",
+    "profile_version": 1,
+    "profile_status": "MEASURED",
+    "profile_sample_count": 1,
+    "successful_sample_count": 1,
+    "measured_token_p95": 970,
+    "successful_token_p95": 970,
+    "admission_tokens": 3006,
+    "measured_agent_elapsed_ms": 62123,
+    "provider_latency_ms": 56730,
+    "receipt_wall_duration_ms": 74808,
+    "latency_scopes": {
+      "measured_agent_elapsed_ms": "Runner job elapsed_ms in D1; excludes outer Worker dispatch and response setup.",
+      "provider_latency_ms": "Attempt-level provider transport latency from D1 and signed receipt.",
+      "receipt_wall_duration_ms": "Signed receipt ended_at minus started_at; includes outer Worker-to-runner request setup."
+    },
+    "confidence": "PROVISIONAL_SMALL_SAMPLE"
+  },
+  "admission": {
+    "tokens": 3006,
+    "requests": 1,
+    "source": "MAX_PROFILE_P95_AND_MATCHING_SUCCESSFUL_RESERVATION",
+    "policy_max_tokens": 32000,
+    "policy_max_requests": 8,
+    "forecast_horizon": "ONE_DAY",
+    "declared_runs_per_day": 1,
+    "forecast_tokens_p95": 970,
+    "forecast_requests": 1
+  },
+  "planning_input": {
+    "horizon": 24,
+    "concurrency": 1,
+    "jobs": [
+      {
+        "id": "c327eae7-e386-4f01-bbc1-e669b45d3b2c:1",
+        "release": 0,
+        "deadline": 24,
+        "duration": 1,
+        "resources": {
+          "total_tokens": 3006,
+          "requests": 1
+        },
+        "priority": 50
+      }
+    ],
+    "windows": [
+      {
+        "dimension": "total_tokens",
+        "start": 0,
+        "end": 24,
+        "cap": 100000,
+        "used": 72404
+      },
+      {
+        "dimension": "requests",
+        "start": 0,
+        "end": 24,
+        "cap": 30,
+        "used": 10
+      }
+    ]
+  },
+  "solver_result": {
+    "solver_status": "OPTIMAL",
+    "schedule": {
+      "c327eae7-e386-4f01-bbc1-e669b45d3b2c:1": 23
+    },
+    "verified": true,
+    "objective": 50,
+    "objective_bound": 50,
+    "decisions": {
+      "c327eae7-e386-4f01-bbc1-e669b45d3b2c:1": "ADMIT"
+    },
+    "scope": "Finite modeled horizon; integer envelopes charged at start. Plan admission is not provider capacity reservation or execution."
+  },
+  "ledger": {
+    "workspace_id": "owner",
+    "attempts": 10,
+    "accounted_tokens": 72404,
+    "confirmed_provider_tokens": 1776,
+    "unresolved_attempts": 7,
+    "unresolved_token_exposure": 70628,
+    "remaining_project_grant_attempts": 20,
+    "remaining_project_grant_tokens": 27596,
+    "unknown_holds_released": 0
+  },
+  "capacity": {
+    "project_grant": {
+      "attempts": 30,
+      "tokens": 100000,
+      "source": "Owner-authorized cumulative grant; base 50000 plus recorded 50000-token extension."
+    },
+    "provider_capacity": "UNKNOWN_NOT_RESERVED",
+    "provider_quota_freshness": "NO_CURRENT_READ_ONLY_TELEMETRY",
+    "portal_snapshot": {
+      "observed_at": "2026-12-16T08:32:00Z",
+      "plan": "Free",
+      "weekly_tokens_used": 7360,
+      "weekly_tokens_cap": 2000000,
+      "two_hour_tokens_used": 0,
+      "two_hour_tokens_cap": 200000,
+      "request_counter_note": "Recorded rollout telemetry; not a confirmed provider-enforced request limit.",
+      "provenance": "Owner-observed authenticated Portal snapshot; historical, not live."
+    }
+  },
+  "approval": {
+    "exact_plan_hash_approved": true,
+    "D1_state_verified": true
+  },
+  "schedule": {
+    "schedule_id": "0e56252e-d3ae-4a1b-92d5-ef8ecf8542ec",
+    "verified_plan_id": "cb8eb5b8-cbd5-477d-8fc2-4547527f1c98",
+    "verified_plan_hash": "872e41faa0e769f0ee2d0fdb99867a23d9c0d7ea2fd54ba637f26394dd525c72",
+    "enabled": true,
+    "interval_minutes": 60,
+    "remaining_runs": 1,
+    "next_run_at": "2026-12-18T06:42:37.923Z",
+    "queue_event_state": "SENT",
+    "dispatch": "CLOUDFLARE_QUEUE_DELAY",
+    "capacity_reservation": false,
+    "execution_status": "PENDING_AT_EVIDENCE_CAPTURE"
+  },
+  "receipt": {
+    "job_id": "4e3be0b2-6db0-44d3-8d5b-fb1803c692b6",
+    "receipt_id": "1b7593e6-cb3c-41a6-b5d2-d50ab3a42cc1",
+    "receipt_path": "evidence/live/openminion-run-4e3be0b2-receipt.json",
+    "tool_invoked": "lookup_berth_reference",
+    "accepted_output": true,
+    "accepted_user_predicates": 4,
+    "independent_receipt_verification": "python -m berth verify-receipt evidence/live/openminion-run-4e3be0b2-receipt.json --trust-store docs/BERTH_RECEIPT_TRUST.json"
+  },
+  "limitations": [
+    "The profile has one successful sample and is provisional, not a statistically stable percentile.",
+    "No current provider read-only quota telemetry was available; provider capacity is not reserved.",
+    "The public plan export intentionally omits the execution prompt and therefore does not recompute the production plan hash.",
+    "The bounded scheduled occurrence had not run at this evidence capture time."
+  ]
+}

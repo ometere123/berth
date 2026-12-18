@@ -1,63 +1,22 @@
 # Implementation evidence and limitations
 
-## Current verified state — 2026-12-18
+## Current verified state — 2026-12-18 06:00 UTC
 
-The current source checkpoint before the new diagnostics edits is
-`5dcbd90e50d4d19109e6155be3a2e54e0b0f67ca` on `work`; exact GitHub Actions run
-[#41](https://github.com/ometere123/berth/actions/runs/50219637680) passed on
-that commit. The present worktree adds safe SDK completion diagnostics,
-response-contract regression tests, and updated evidence. Those changes have
-passed local tests but require a new exact-commit Actions run and deployment.
+The latest committed source checkpoint is `0803b1689b344464a29694683fc678e9d1ba3134` on `work`. Exact GitHub Actions run [#44](https://github.com/ometere123/berth/actions/runs/50233148882) passed on that commit. It ran Python core and runner suites, dependency audits, TypeScript and control-plane checks, Wrangler dry run, Next.js production build, local Worker/D1 vertical workflow, workspace isolation, and Chromium/Firefox browser cases. This worktree adds independent public-plan verification, a one-trace replay, a public evidence-desk correction, and updated evidence documentation. Current local verification passes 82 core tests, 62 runner tests, 16 control-plane tests, TypeScript and the production web build. The exact final commit still requires its own Actions run.
 
-The production UI and control plane are deployed. The latest observed source
-revision for the frontend and runner predates this diagnostics change; the
-Cloudflare Worker, D1, Queue and one-minute Cron are present. Exact production
-service revisions must be refreshed from their platform records after the new
-runner revision is pushed.
+The application is deployed at [Vercel](https://berth-console-eight.vercel.app) with the public [showcase](https://berth-console-eight.vercel.app/showcase). The Vercel production deployment and Cloudflare `berth-control` Worker version 30 serve source `0803b168`; D1, Queue, dead-letter Queue and the existing one-minute Cron remain attached. Render's free `berth-runner` service is live at `d23f139435da316b5d88be19cc62ac9f37a1eda7`; no runner files differ between that revision and `0803b168`. Its health reports OpenMinion 0.1.27, 240-second SDK/provider timeout, one provider attempt per workload, 512 output tokens, zero retries and disabled fallback.
 
-Production job `d8593e06-e19e-439b-9979-739d3aacc641` had an `oss-20b`
-provider attempt return HTTP 200, 690 tokens and 33,645ms latency. Render
-reported an application `ValueError`, and the Worker persisted
-`UNKNOWN_OUTCOME`; no typed output or accepted predicates were retained. The
-original response body and failing substep were absent from the authorized
-D1/evidence stores. This cannot be replayed or attributed to a specific SDK
-normalization bug. Earlier job `6a8f01e2-b5ab-45ee-865f-e8c67f64b6a2` received
-two HTTP 502 responses with the unadvertised-function message. Details are in
-the [hosted response/application mismatch record](../evidence/hosted/openminion-provider-response-application-unknown-20261218.json).
+On 2026-12-18, owner authentication used the normal login route and a useful `docs-assistance` job completed through the hosted BFF → Worker/D1/Queue → Render → OpenMinion → Cortensor path. Job `4e3be0b2-6db0-44d3-8d5b-fb1803c692b6` used workload revision 2, called the registered read-only `lookup_berth_reference` tool, produced typed output, passed citation validation and four user-provided acceptance predicates, and settled one `oss-20b` provider attempt at 970 tokens / 56,730ms. No prompt or output text is included in the public receipt. Its Ed25519 signature verifies against the pinned trust store. See [`../evidence/live/openminion-run-4e3be0b2-receipt.json`](../evidence/live/openminion-run-4e3be0b2-receipt.json).
 
-The read-only D1 snapshot at `2026-12-18T04:17:56.678Z` records 9 cumulative
-attempts, 806 provider-reported tokens, 71,434 conservative project tokens,
-and 70,628 held across 7 attempts with unknown token usage. The nominal grant
-headroom is 21 attempts / 28,566 conservative tokens. There are no active jobs;
-three partial-telemetry profiles and three non-success receipts remain; no
-complete profile, verified plan, enabled schedule or active demand contract is
-present. No historical holds were released. See the
-[latest D1 evidence](../evidence/hosted/d1-ledger-read-20261218-response-diagnostics.json).
-Owner-provided Free Plan details remain historical (2026-12-16), not live
-quota telemetry.
+The job generated profile `06888bdd-7ff2-4d0b-8d2d-6aebf6ae0b3c`, with one complete successful sample, 970 measured tokens, 62,123ms runner elapsed time, and provisional confidence. Plan `cb8eb5b8-cbd5-477d-8fc2-4547527f1c98` is APPROVED for that exact profile/revision/model, uses a conservative 3,006-token/one-request admission envelope, and passed CP-SAT plus the separate deterministic verifier. Its hash is `872e41faa0e769f0ee2d0fdb99867a23d9c0d7ea2fd54ba637f26394dd525c72`. The public plan export independently checks modeled constraints but cannot recompute the backend hash because private plan context is omitted. The plan explicitly labels provider capacity `UNKNOWN_NOT_RESERVED`.
 
-The new source preserves one OpenMinion SDK completion after the registered
-read-only tool executes and keeps the provider request inside the D1
-reservation/settlement guard. It sets automatic retries to zero, caps each
-workload at one outbound request, and records safe validation stage, response
-shape, presence/length metadata, finish reason, token usage, and exception
-class/message length. It does not persist prompts, response bodies, reasoning
-or unrestricted exception strings. A 512-token output cap is covered by
-fixtures; the prior 690-token usage does not prove truncation was the historical
-cause.
+Schedule `0e56252e-d3ae-4a1b-92d5-ef8ecf8542ec` is bound to that approved plan/hash and has one run only, due 2026-12-18 06:42:37.923 UTC. It was pending at the evidence capture. It must disable after that occurrence; if its provider result is unknown, do not replay it.
 
-Local verification on the current source: 72 core tests, 61 runner tests,
-control-plane TypeScript and 16 Node tests, Wrangler dry run, Next.js production
-build, local vertical browser fixture, isolated two-workspace Worker/D1 test,
-and 16 Chromium/Firefox browser cases passed (2 configured local-vertical
-skips). npm audits found zero vulnerabilities; `pip-audit --strict` passed in a
-fresh temporary environment built with the repository's pinned patched
-OpenMinion wheel and runner lock. The task-specific test and limitation record
-is [here](../evidence/local/openminion-completion-contract-20261218.json).
-Fixtures and screenshots are not live provider evidence.
+The read-only D1 refresh before scheduling, at `2026-12-18T05:43:14.297Z`, recorded 10 attempts, 1,776 provider-reported tokens and 70,628 unresolved usage exposure, for 72,404 conservative tokens against the owner-authorized 100,000-token / 30-attempt project grant. Seven null-usage attempts remain held (five UNKNOWN and two HTTP 502). Nominal headroom then was 20 attempts / 27,596 tokens. No Portal aggregate was apportioned to any request. The owner-provided Free Plan/usage snapshot remains historical from 2026-12-16, and current provider rolling quota is unknown.
 
-The 88-row matrix currently records 9 PASS, 40 IN_PROGRESS, 38 NOT_RUN, and 1
-BLOCKED. These counts do not treat fixtures as hosted or live evidence.
+The prior job `d8593e06-e19e-439b-9979-739d3aacc641` returned provider HTTP 200, 690 tokens and 33,645ms, followed by application `ValueError`. Its sanitized response was not retained in the authorized evidence store; its exact failing substep cannot be recovered. Offline fixtures cover SDK rejection, empty final text, reasoning-only content, truncation, fenced and invalid JSON, schema/citation/tool/predicate failures, and settled provider usage followed by application rejection. These fixtures verify the current classification and redaction behavior, not the unavailable historical response. No Cortensor defect is established.
+
+Local verification in this worktree: 82 core tests, 62 runner tests, 16 control-plane tests, TypeScript checks, and Next.js production build passed. Exact run #44 additionally passed the clean CI/browser suite on its source commit. Public/sanitized artifacts include the live receipt, plan, one-trace replay, prior D1 capture, and local fixture results. The [acceptance matrix](../ACCEPTANCE_MATRIX.csv) records 24 PASS, 27 IN_PROGRESS, 36 NOT_RUN and 1 BLOCKED as of this update. Conditional Gemma4 and paid OpenAI tests remain unavailable/unauthorized.
 
 ## Historical continuation snapshot before the latest live attempt — superseded
 

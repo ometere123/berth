@@ -3,12 +3,13 @@ import json
 import sys
 from pathlib import Path
 from .core import illustrative_scenario, manifest_errors
+from .plan_evidence import verify_plan_evidence
 from .receipts import verify_receipt_document
 
 
 def main():
     parser = argparse.ArgumentParser(description="BERTH offline verification utilities")
-    parser.add_argument("command", choices=["scenario", "validate-manifest", "verify-receipt"])
+    parser.add_argument("command", choices=["scenario", "validate-manifest", "verify-receipt", "verify-plan"])
     parser.add_argument("path", type=Path)
     parser.add_argument("--trust-store", type=Path, help="out-of-band trusted Ed25519 keys in BERTH trust-store JSON format")
     args = parser.parse_args()
@@ -22,6 +23,8 @@ def main():
             if errors:
                 print(json.dumps(result, indent=2))
                 return 1
+        elif args.command == "verify-plan":
+            result = verify_plan_evidence(obj)
         else:
             envelope = obj.get("envelope") if isinstance(obj, dict) and "envelope" in obj else obj
             trust = json.loads(args.trust_store.read_text(encoding="utf-8")) if args.trust_store else None

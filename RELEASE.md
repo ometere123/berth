@@ -2,11 +2,13 @@
 
 ## Current verification checkpoint — 2026-12-18
 
-BERTH has no verified production release or official Hackathon #5 submission. The public console and synthetic showcase are deployed, and the control plane, D1, Queue, Cron and Render runner exist. A direct Cortensor smoke request succeeded, but no useful typed Cortensor-backed OpenMinion workflow has completed and been independently verified.
+BERTH has one successful, authenticated production OpenMinion 0.1.27 workflow against Cortensor `oss-20b`, a provisional measured profile, an independently constraint-checked and exact-hash-approved plan, and an independently verified Ed25519 run receipt. A one-run Queue schedule bound to that plan is pending its due occurrence at the latest evidence timestamp. This is not a completed release or an official Hackathon #5 submission.
 
-The latest production D1 observation contains eight cumulative attempts, 70,744 conservatively accounted tokens, and seven attempts with unknown token consumption holding 70,628 tokens. The 30-attempt / 100,000-token cumulative grant includes its auditable 50,000-token extension. Two partial telemetry profiles have zero complete samples; there is no verified production plan or schedule. Both production run receipts are `UNKNOWN_OUTCOME`.
+The successful workflow called the registered read-only `lookup_berth_reference` tool, returned typed output, and passed four supplied acceptance predicates. Its one provider attempt settled at 970 tokens and 56.730 seconds. The profile has one sample. The approved plan uses a conservative 3,006-token admission envelope and states that provider capacity is unknown and not reserved. The [sanitized live receipt](evidence/live/openminion-run-4e3be0b2-receipt.json), [plan evidence](evidence/live/production-capacity-plan-20261218.json), [single-trace replay](evidence/live/real-trace-replay-20261218.json), and [status record](STATUS.md) preserve scope and limitations.
 
-The current worktree includes a revised one-completion OpenMinion SDK path, responsive graphite/violet UI refinements, updated screenshots and evidence. These changes are not yet represented by a commit, CI run or production deployment. See [STATUS.md](STATUS.md), [the acceptance matrix](ACCEPTANCE_MATRIX.csv), and [current limitations](docs/LIMITATIONS.md).
+At the last D1 inspection before the pending schedule, 10 of 30 grant attempts and 72,404 of 100,000 conservative tokens were accounted; seven null-usage attempts retained 70,628 tokens. Historical owner Portal totals were not apportioned to those attempts. The schedule must be checked after dispatch and must terminate after its single authorized run.
+
+The historical production job that settled 690 tokens before an application `ValueError` has no retained response body, so its exact failing field cannot be reconstructed. Offline OpenMinion 0.1.27 fixtures classify the known response cases without exposing prompts, reasoning or output. See [current limitations](docs/LIMITATIONS.md), [the 88-row matrix](ACCEPTANCE_MATRIX.csv), and [implementation evidence](docs/implementation-evidence.md).
 
 ## Historical checkpoint — 2026-12-17
 
