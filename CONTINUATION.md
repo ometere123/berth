@@ -8,6 +8,8 @@ Updated: 2026-12-18 17:24 UTC. Repository: `ometere123/berth`. Working branch: `
 - GitHub Actions run [50349775730](https://github.com/ometere123/berth/actions/runs/50349775730) succeeded for that checkpoint. Evidence manifest check verified 213 artifacts; release link check passed 274 links. No inference or database writes were performed during this takeover.
 - Next: inspect the latest deployment and D1 state read-only, then independently verify the official submission destination and remaining criteria. The recorded D1 ledger and deployment revisions below are historical until refreshed. This environment reports restricted outbound networking and no configured secrets; availability of provider access remains to be established.
 
+- CI for `cebe925e4cfd593de6947c93ff99d33cc2c6885f` passed: [run 50360511810](https://github.com/ometere123/berth/actions/runs/50360511810). Corrected outdated deployment/CI claims in the draft submission body; deployment values remain historical, not freshly verified. Named hackathon specialist skills are not installed. A third-party project links DoraHacks event 2418 and Cortensor GitBook, but neither establishes current official submission requirements; verify against the organizer before submission.
+
 ## Exact revision and checkpoint status
 
 - Latest pushed checkpoint: `e3377071f6051b7d0169698350ef0fe8d4d70f99`; GitHub confirms `refs/heads/work` points to this SHA. The working tree currently contains uncommitted queue-recovery tests/evidence and handover refreshes; `HEAD` remains e337707 until the next checkpoint is pushed.
