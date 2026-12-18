@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const allowedMethods = ['GET', 'POST', 'OPTIONS'] as const;
+const allowedMethods = ['GET', 'POST', 'PUT', 'OPTIONS'] as const;
 
 async function forward(request: NextRequest) {
   const backend = process.env.BERTH_CONTROL_ORIGIN;
@@ -47,6 +47,7 @@ async function forward(request: NextRequest) {
 
 export async function GET(request: NextRequest) { return forward(request); }
 export async function POST(request: NextRequest) { return forward(request); }
+export async function PUT(request: NextRequest) { return forward(request); }
 export async function OPTIONS(request: NextRequest) {
   if (!allowedMethods.includes(request.method as (typeof allowedMethods)[number])) return NextResponse.json({ error: 'method denied' }, { status: 405 });
   return new NextResponse(null, { status: 204, headers: { 'allow': 'GET, POST, OPTIONS' } });
