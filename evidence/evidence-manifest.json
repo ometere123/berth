@@ -642,6 +642,11 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/owner-ledger-refresh-20261218T1515Z.json",
+      "sha256": "a537c0c88955c51f7b2e3f6a86584766f20ec278db3dbe1db48b7c8b73139657",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/portal-attempt-reconciliation-deployment-20261216.json",
       "sha256": "ec8b506798ac7487d457f05928a81419d114209d4b0f21e3c1968f42b6932d89",
       "evidence_class": "HOSTED_OBSERVATION"
