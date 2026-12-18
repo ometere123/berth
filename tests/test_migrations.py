@@ -19,7 +19,9 @@ class MigrationAndContractTests(unittest.TestCase):
 
     def test_all_control_plane_migrations_apply_in_order(self):
         tables = {row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        self.assertTrue({'workloads', 'workload_revisions', 'workload_profiles', 'verified_plans', 'schedules', 'schedule_queue_events', 'queue_dead_letters', 'demand_contracts', 'demand_contract_revisions', 'run_receipts', 'verification_attempts', 'verification_attempt_reconciliations'} <= tables)
+        self.assertTrue({'workloads', 'workload_revisions', 'workload_profiles', 'verified_plans', 'schedules', 'schedule_queue_events', 'queue_dead_letters', 'demand_contracts', 'demand_contract_revisions', 'run_receipts', 'verification_attempts', 'verification_attempt_reconciliations', 'job_lease_renewals'} <= tables)
+        job_columns = {row[1] for row in self.db.execute('PRAGMA table_info(jobs)')}
+        self.assertIn('lease_renewal_key', job_columns)
         columns = {row[1] for row in self.db.execute('PRAGMA table_info(workloads)')}
         self.assertTrue({'revision', 'manifest_json', 'intent', 'acceptance_criteria_json'} <= columns)
         profile_columns = {row[1] for row in self.db.execute('PRAGMA table_info(workload_profiles)')}
@@ -56,6 +58,18 @@ class MigrationAndContractTests(unittest.TestCase):
         self.assertEqual(self.db.execute(sql,('{"answer":"old"}','late',1)).rowcount,0)
         self.assertEqual(self.db.execute("SELECT state,output_json FROM jobs WHERE id='late'").fetchone(),('RUNNING',None))
         self.assertEqual(self.db.execute(sql,('{"answer":"current"}','late',2)).rowcount,1)
+
+    def test_job_lease_renewal_receipt_is_idempotent_per_fence(self):
+        self.db.execute("INSERT INTO jobs(id,workspace_id,kind,state,idempotency_key,created_at,fencing_token) VALUES('renew','owner','docs-assistance','RUNNING','renew','2026-12-18',7)")
+        insert = "INSERT INTO job_lease_renewals(workspace_id,job_id,fencing_token,idempotency_key,lease_expires_at,created_at) VALUES(?,?,?,?,?,?)"
+        row = ('owner','renew',7,'renewal-idempotency-key-0001','2026-12-18T12:08:00.000Z','2026-12-18T12:00:00Z')
+        self.db.execute(insert, row)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(insert, row)
+        # A new fencing generation is an independent lease and can use a fresh
+        # idempotency key; an old generation cannot be replayed as the new one.
+        self.db.execute(insert, ('owner','renew',8,'renewal-idempotency-key-0002','2026-12-18T12:16:00.000Z','2026-12-18T12:08:00Z'))
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM job_lease_renewals WHERE job_id='renew'").fetchone()[0], 2)
 
     def test_approval_requires_exact_hash_and_can_be_used_only_once(self):
         self.db.execute("INSERT INTO verified_plans(id,workspace_id,plan_hash,input_json,result_json,scope_json,state,created_at,expires_at) VALUES('plan','owner','hash','{}','{}','{}','VERIFIED','2026-12-16','2099-01-01')")

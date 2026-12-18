@@ -639,6 +639,9 @@ def install_transport_guard() -> None:
                 if not control or not secret:
                     raise RuntimeError("Authoritative reservation service unavailable")
                 run = _RUN_CONTEXT.get()
+                lease_lost_event = run.get("lease_lost_event")
+                if lease_lost_event is not None and lease_lost_event.is_set():
+                    raise LLMCtlError("BERTH_LEASE_LOST", "Durable job lease is no longer active")
                 workspace_id = run.get("workspace_id")
                 workspace_credential = run.get("workspace_credential")
                 if workspace_credential:
@@ -877,6 +880,12 @@ def install_transport_guard() -> None:
                         "Cortensor response did not include a usable total-token count",
                         {"berth_outcome": "UNKNOWN"},
                     )
+                if lease_lost_event is not None and lease_lost_event.is_set():
+                    raise LLMCtlError(
+                        "BERTH_LEASE_LOST",
+                        "Provider usage was settled, but the durable job lease was lost",
+                        {"berth_outcome": "FAILED", "provider_usage_settled": True},
+                    )
                 return response
 
             guarded._berth_guard = True
@@ -897,6 +906,7 @@ def run_workload(
     acceptance_criteria: list[str] | None = None,
     workspace_id: str | None = None,
     workspace_credential: str | None = None,
+    lease_lost_event: threading.Event | None = None,
 ) -> dict[str, Any]:
     if model not in {"oss-20b", "qwen"}:
         raise ValueError("Model is not authorized")
@@ -945,6 +955,8 @@ def run_workload(
         "provider_attempts": [],
         "provider_response_shapes": [],
     }
+    if lease_lost_event is not None:
+        run_context["lease_lost_event"] = lease_lost_event
     if workspace_id is not None or workspace_credential is not None:
         if (
             not workspace_id
@@ -1117,6 +1129,14 @@ def run_workload(
                 tool_invocations=tool_evidence,
                 diagnostics=exc.diagnostics,
             ) from exc
+        if lease_lost_event is not None and lease_lost_event.is_set():
+            raise WorkloadExecutionFailure(
+                "JOB_LEASE_LOST",
+                "lease_verification",
+                provider_attempts=list(run_context["provider_attempts"]),
+                tool_invocations=tool_evidence,
+                diagnostics={"validation_stage": "lease_verification", "provider_usage_settled": True},
+            )
         completion_diagnostics["provider_response_shapes"] = list(
             run_context.get("provider_response_shapes") or []
         )[:8]
@@ -1189,6 +1209,15 @@ def run_workload(
                 diagnostics={**completion_diagnostics, "validation_stage": "acceptance_predicates", "failed_predicate_count": len(failed_criteria)},
                 quality_checks=checks,
             )
+        if lease_lost_event is not None and lease_lost_event.is_set():
+            raise WorkloadExecutionFailure(
+                "JOB_LEASE_LOST",
+                "lease_verification",
+                provider_attempts=list(run_context["provider_attempts"]),
+                tool_invocations=tool_evidence,
+                diagnostics={**completion_diagnostics, "validation_stage": "lease_verification", "provider_usage_settled": True},
+                quality_checks=checks,
+            )
         run_context["stage"] = "completed"
         reported_models = run_context["reported_models"]
         actual_model = reported_models[0] if reported_models and all(isinstance(x, str) and x for x in reported_models) and len(set(reported_models)) == 1 else None
@@ -1228,7 +1257,9 @@ def run_workload(
         attempts = list(run_context.get("provider_attempts") or [])
         stage = str(run_context.get("stage") or "openminion_execution")
         latest = attempts[-1] if attempts else {}
-        if stage == "reference_tool":
+        if run_context.get("lease_lost_event") is not None and run_context["lease_lost_event"].is_set():
+            code = "JOB_LEASE_LOST"
+        elif stage == "reference_tool":
             code = "OPENMINION_TOOL_EXECUTION_FAILED"
         elif stage in {"provider_completion", "sdk_completion"} and latest.get("outcome") == "UNKNOWN":
             code = "PROVIDER_OUTCOME_UNKNOWN"

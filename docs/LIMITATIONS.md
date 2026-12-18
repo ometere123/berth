@@ -1,26 +1,27 @@
 # Current limitations — 2026-12-18
 
-BERTH is not release complete. The latest live scheduled OpenMinion run succeeded, but self-service onboarding has not yet been migrated/deployed to production, and final exact-commit CI is pending.
+BERTH is not release complete. The production OpenMinion workflow, measured profile, independently verified plan, one bounded scheduled occurrence, signed receipt, and no-provider self-service onboarding are verified. The acceptance matrix still contains open engineering and proof requirements.
 
-## Production evidence and accounting
+## Production behavior and accounting
 
-- The signed scheduled occurrence is a real OpenMinion 0.1.27 / Cortensor `oss-20b` execution. It invoked the registered `lookup_berth_reference` tool, passed typed-output validation and four workload predicates, settled one request at 1,070 provider tokens, and completed in 188.338 seconds. The schedule ran once and disabled itself. See the [receipt](../evidence/live/openminion-scheduled-occurrence-5740470a-receipt.json) and [sanitized observation](../evidence/live/openminion-scheduled-occurrence-5740470a-observation.json).
-- The measured profile has three complete outcomes, two successful application runs, and one failed application run. Its 1,033 mean-token and 1,070 p95 figures, plus 47.079/188.338-second latency p50/p95, are provisional sample statistics, not a stable forecast.
-- D1's latest captured production ledger (2026-12-18 09:55 UTC) records 14 attempts, 5,746 confirmed provider tokens, and 70,628 tokens held across seven unsettled attempts (76,374 conservatively accounted). Nominal grant headroom is 16 requests / 23,626 tokens. Holds remain request-specific and are not reconciled from aggregate Portal usage.
-- Current provider rolling quota cannot be read through an authorized endpoint. The Free Plan screenshot is an owner-observed historical snapshot dated 2026-12-16. Provider request counters are recorded telemetry, not provider-enforced limits. A BERTH plan is an internal resource commitment, not a Cortensor reservation.
-- One successful scheduled run does not establish sustained reliability. The approved plan references an earlier profile version than the final measured profile and would need re-planning before another occurrence.
+- The latest one-run scheduled workload used OpenMinion 0.1.27 and Cortensor `oss-20b`, called the registered read-only `lookup_berth_reference` tool, passed typed-output validation and four workload predicates, and settled 1,070 provider tokens in 184.781 seconds. The signed receipt and sanitized observation are linked from [STATUS.md](../STATUS.md). The schedule disabled after its single occurrence.
+- The current measured profile has only three complete outcomes: two successful application runs and one failed application run. The mean/p95 token values (1,033/1,070) and latency p50/p95 (47.079/188.338 seconds) are provisional, not a stable forecast or reliability claim. The approved schedule used an earlier profile revision.
+- At the latest verified D1 accounting observation, 14 of 30 authorized owner attempts and 76,374 of 100,000 conservative tokens are accounted. This comprises 5,746 provider-confirmed tokens and 70,628 still-held reservations across seven unsettled attempts (two failed application outcomes, five unknown). Nominal internal-grant headroom is 16 attempts / 23,626 tokens. No hold has been released or allocated using aggregate Portal usage.
+- Current provider rolling quota is `UNKNOWN`. The owner-observed Free Plan dashboard is dated 2026-12-16 and is historical evidence, not current telemetry. Portal token limits and rollout request counters have different provenance; request counters are not represented as enforced limits. BERTH plans are internal commitments, not provider reservations.
 
-## Onboarding and tenant execution
+## Workspace onboarding and BYOK
 
-- Self-service registration, recovery, independent zero-budget workspaces, workspace-scoped BYOK encryption, explicit budget and provider consent, revocation, and rate limits are locally verified against isolated Worker/D1 fixtures. No live tenant credential or external tenant inference was used. The production D1 migration is pending; production registration and tenant isolation have not been hosted-verified.
-- A developer's model-list response cannot prove the provider plan, account identity, or remaining quota. BERTH reports entitlement/quota as unknown or user-attested and enforces per-workspace caps. The account owner’s Cortensor key and cumulative test grant are not inherited by new workspaces.
-- Demand-contract create/import/dedupe/revision/withdrawal paths and aggregation thresholds are fixture-tested. No production contract was created. Contract imports accept only pre-registered trust keys; the source has no automatic revocation feed, so later signed revisions or an externally supplied revocation record are required.
+- Self-service registration is hosted-verified through the production BFF, Worker and D1. New workspaces have zero allowance, inference disabled, no inherited owner credential or grant, and quota `UNKNOWN`. The hosted test verified login/CSRF/logout, own-workspace scope, cross-tenant budget denial, export and disable/revocation without provider calls.
+- No independent developer's real Cortensor key was used. The BYOK setup and encrypted credential boundary have local fixture coverage, but external tenant credential verification and tenant inference are unverified. Model discovery cannot establish the provider plan, account identity or quota. The platform does not silently route a missing tenant key to the platform owner's key.
+- The hosted registration test retained two explicitly labeled disabled test workspaces under the documented data-retention behavior. A separate unconfigured self-service record observed in D1 was left untouched; this is not evidence of adoption or independent organization count.
+- Demand-contract lifecycle and privacy-floor behavior are fixture-tested. No production demand contract exists; source-side revocation after signed import has no automatic feed and requires a later signed revision or separately supplied revocation evidence.
 
-## Models, SDK, and media
+## Reliability, security, and product scope
 
-- The live request used the text-compatible OpenMinion adapter. Native Cortensor function calling is unverified and not claimed; BERTH's useful tool invocation is an SDK registered tool executed under the application's permission boundary.
-- `oss-20b` is the only model with this live BERTH workflow evidence. `qwen` is eligible but not compared live. Gemma4 testing remains conditional on team coordination and is not treated as a mandatory release gate.
-- Paid OpenAI fallback is disabled. The local 88-second captioned MP4 shows the synthetic public scenario and saved sanitized evidence. It is not a recording of live inference. The narrated 1–5 minute judge video remains outstanding; use `docs/demo-script.md` and do not portray saved evidence as a fresh run.
-- Contract and evidence flows have local reproducibility tests, but hosted fault injection/recovery, sustained multi-workspace demand and an external independent source-revocation feed remain unverified.
+- Hosted fault injection for queue loss/redelivery, runner restart, lease expiry/fencing, cancellation and late completion has not been completed. Local tests do not establish production recovery behavior.
+- The full set of RBAC and IDOR checks across every resource, session expiry/refresh, secret-leak canaries, rollback/restore, and negative security review remain open in the matrix.
+- No live qwen comparison has been run. Gemma4 remains conditional on hackathon-team coordination. Paid OpenAI fallback is disabled; no paid inference or infrastructure is authorized.
+- The public showcase is credential-free and synthetic. The 138.64-second [captioned browser recording](../evidence/hosted/berth-hackathon5-demo-20261218.mp4) shows hosted public routes and saved live evidence beside labeled synthetic scenarios. Its voiceover is locally synthesized and the capture sent no inference. It does not show a private authenticated session or a fresh run.
+- No hackathon submission, upstream public issue, security report, or fix PR has been published. The official submission destination and current rules still require authoritative confirmation before any external submission.
 
-The matrix retains 88 criteria and currently distinguishes 30 PASS, 26 IN_PROGRESS, 31 NOT_RUN, and one conditional BLOCKED gate. Read [`STATUS.md`](../STATUS.md) and [`ACCEPTANCE_MATRIX.csv`](../ACCEPTANCE_MATRIX.csv) for the release checkpoint and evidence.
+The exact criterion state and evidence links are in [`ACCEPTANCE_MATRIX.csv`](../ACCEPTANCE_MATRIX.csv); the truthful release summary is in [`STATUS.md`](../STATUS.md). These limitations do not waive conditional or untested requirements.

@@ -1,30 +1,24 @@
-# BERTH release record — 2026-12-18 10:28 UTC
+# BERTH release record — 2026-12-18
 
-**Release verdict: incomplete.** The authorized one-run production schedule completed successfully and is disabled. Self-service onboarding, signed contract import, and evidence-provenance checks are implemented and locally verified, but production migration/deployment, hosted registration verification, exact-final-commit CI, and final judge media remain outstanding.
+**Release verdict: incomplete.** The real OpenMinion workload and its one bounded scheduled occurrence are complete, signed, and independently verifiable. Production self-service registration now works without inference or platform-owner approval. Many original criteria remain in progress or unverified; see the 88-row [`ACCEPTANCE_MATRIX.csv`](ACCEPTANCE_MATRIX.csv).
 
-## Live scheduled workflow
+## Production evidence
 
-- Schedule `b366f8f1-265e-4a1b-89b0-4077fafdf49c` was bound to exact verified plan `a26d4387-6369-43d9-8145-ca0d6986d8e4` (hash `5ddf598259b261aed42851c75a928f68ca9fad7e734f546fc1fd153011b7e5db`) and dispatched exactly one job, `5740470a-687d-41fd-9d9e-42e2119f45e8`. It auto-disabled with zero remaining runs.
-- The live OpenMinion 0.1.27 → Cortensor `oss-20b` call invoked registered `lookup_berth_reference`, returned validated typed output, passed four workload predicates, and settled 1,070 tokens at 184.781 seconds. Application duration was 188.338 seconds; no retry was sent.
-- Receipt `5e60df3e-85ff-462f-b18c-5c2e1a4c91ca` verifies Ed25519 integrity and authenticity. See the [receipt](evidence/live/openminion-scheduled-occurrence-5740470a-receipt.json) and [sanitized observation](evidence/live/openminion-scheduled-occurrence-5740470a-observation.json).
-- Profile `c3814908-0636-488a-bbbc-d82ea3080550` contains 3 complete observations (2 application successes, 1 application failure, 0 unknown among those runs); mean 1,033 tokens, p95 1,070 tokens, latency p50/p95 47.079/188.338 seconds. It is provisional and the schedule used the earlier profile revision.
+- Live scheduled job `5740470a-687d-41fd-9d9e-42e2119f45e8` succeeded using OpenMinion 0.1.27, Cortensor `oss-20b`, registered tool `lookup_berth_reference`, typed validation, and four acceptance predicates. Provider usage: one request, 1,070 tokens, 184.781 seconds; no retry. The schedule auto-disabled after one occurrence.
+- Receipt `5e60df3e-85ff-462f-b18c-5c2e1a4c91ca` is signed and passes independent integrity/authenticity checks. Profile `c3814908-0636-488a-bbbc-d82ea3080550` is provisional (3 complete outcomes, 2 app successes, 1 app failure); the approved schedule used an earlier profile revision.
+- D1 migration 0021 preserved existing records and unresolved reservations. The hosted onboarding test created no provider credential, had zero allowance and zero inference, denied cross-tenant access, verified session recovery and disabled the test workspace. No owner-grant accounting changed.
+- Vercel, Worker/D1/Queue/Cron and Render deployments are documented in [`deployment-verification-b103d9e-20261218.json`](evidence/hosted/deployment-verification-b103d9e-20261218.json). The deployed schedule has already terminated; no additional schedule was created.
 
-## Ledger and deployment state
+## Source and checks
 
-- Read-only production D1 at 09:55 UTC: 14 owner attempts, 5,746 confirmed tokens, 7 unsettled holds totaling 70,628 tokens, 76,374 conservatively accounted out of the 100,000-token cumulative cap. Nominal remaining grant: 16 requests / 23,626 tokens. No running job, enabled schedule, or active reservation. Provider rolling quota remains unknown; historical owner Portal evidence dated 2026-12-16 is not current telemetry.
-- Existing app URLs: [console](https://berth-console-eight.vercel.app) and [showcase](https://berth-console-eight.vercel.app/showcase). Production at the previous checkpoint used Vercel/Render source `f08b8f1` and Cloudflare Worker version 35. This working tree is not deployed. Migration `0021_self_service_onboarding.sql` is additive, locally exercised, and not yet applied to production. Pre-migration bookmark and quiescence evidence: [migration precheck](evidence/hosted/d1-migration-precheck-0021-20261218.json).
+- Source: `ometere123/berth`, branch `work`, revision `b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6`.
+- GitHub Actions [run #52](https://github.com/ometere123/berth/actions/runs/50277812777), run ID `50277812777`, passed on that exact commit. It ran core and runner suites, audits, Worker type/Node tests, Wrangler dry-run, web production build, local vertical E2E, workspace isolation and browser E2E.
+- Clean-clone evidence records installation, plan/receipt checks and tamper rejection at this revision: [`clean-clone-verification-b103d9e-20261218.json`](evidence/local/clean-clone-verification-b103d9e-20261218.json). No provider call was made.
 
-## Current local verification
+## Resource accounting and limits
 
-- Core Python **97 passed**, runner Python **63 passed**, Worker Node tests **19 passed**, contract lifecycle **2 passed**, evidence manifest/public bundle **6 passed**.
-- Chromium/Firefox browser suite: **24 passed, 2 skipped**; the skips are the separate local vertical tests. Local vertical Browser → BFF → Worker/D1 → fixture runner → signed receipt passed **1/1** with **zero provider requests**. Workspace isolation fixture passed sequentially; it covered two self-service identities plus two owner-managed fixtures, with zero provider calls.
-- Web production build, control-plane TypeScript check, Wrangler dry-run, npm audits (0 findings at the configured high threshold), and `pip-audit` against the project virtual environment passed. `git diff --check` and the 171-file evidence manifest check passed.
-- Earlier GitHub Actions run [#50](https://github.com/ometere123/berth/actions/runs/50255764109) passed on `f08b8f1`; it is not for this working tree. The current acceptance matrix contains 88 rows: **30 PASS, 26 IN_PROGRESS, 31 NOT_RUN, 1 BLOCKED**.
+The latest read-only D1 observation ([12:02 UTC record](evidence/hosted/owner-grant-observation-20261218T1202Z.json)) confirms 14 of 30 cumulative owner-grant attempts were used. D1 reported 5,746 provider-confirmed tokens and retains 70,628 reserved tokens across seven unsettled attempts (two `FAILED` app outcomes, five `UNKNOWN_OUTCOME`); conservative accounting is 76,374/100,000. Nominal internal headroom is 16 attempts / 23,626 tokens. Unknown holds remain. Provider rolling quota is `UNKNOWN`; dated owner Portal observations are not current telemetry and aggregate counts are not apportioned to requests.
 
-## Remaining release limitations
+The hosted BYOK path has not been exercised with a separate real tenant credential. There is no independent provider quota endpoint verification. No current qwen comparison, Gemma4 request or paid OpenAI inference is claimed. OpenAI fallback remains disabled. A 138.64-second browser recording of the public app and saved evidence, with separate synthetic scenarios, captions, and disclosed locally synthesized narration, is included at `evidence/hosted/berth-hackathon5-demo-20261218.mp4`. It does not depict a fresh live inference request. The official submission destination remains unverified.
 
-- The self-service registration interface and isolated BYOK boundaries have only local fixture verification so far. No production onboarding request or external tenant inference has been made.
-- Seven historical holds totaling 70,628 tokens remain unsettled; no inference has been made in this checkpoint.
-- The contract import uses pre-registered trust keys and has no source-side revocation feed. No production contract is recorded.
-- The current 88-second captioned MP4 is a synthetic public showcase walkthrough, not the full live execution demonstration. The 1–5 minute recording and official submission are pending; no submission has been made.
-- Gemma4 remains conditional on team coordination; qwen has no live BERTH comparison. Paid inference stays disabled.
+No hackathon submission, public upstream issue, security report, or fix PR is claimed. This release record is not a completion or prize claim.

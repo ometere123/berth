@@ -1,0 +1,84 @@
+{
+  "schema": "berth.lease-renewal-verification.v1",
+  "evidence_class": "LOCAL_REGRESSION_TESTS",
+  "captured_at": "2026-12-18T12:38:45Z",
+  "base_commit": "b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6",
+  "working_tree_changes": true,
+  "migration": "apps/control-plane/migrations/0022_fenced_lease_renewals.sql",
+  "production_migration_applied": false,
+  "production_deployment_performed": false,
+  "inference_requests": 0,
+  "checks": [
+    {
+      "command": "node --experimental-strip-types --test apps/control-plane/tests/lease_renewal.test.mjs",
+      "result": "PASS",
+      "passed": 6,
+      "failed": 0,
+      "scope": "Actual Worker handler with all D1 migrations on node:sqlite; renewal cap, expiry, fencing, revocation, tenant scope, authentication, idempotency and concurrent replay"
+    },
+    {
+      "command": "node --experimental-strip-types --test apps/control-plane/tests/profile_math.test.mjs apps/control-plane/tests/workspace_crypto.test.mjs apps/control-plane/tests/execution_outcome.test.mjs apps/control-plane/tests/runner_result.test.mjs apps/control-plane/tests/workload_manifest.test.mjs apps/control-plane/tests/lease_renewal.test.mjs",
+      "result": "PASS",
+      "passed": 25,
+      "failed": 0,
+      "scope": "Control-plane contract and Worker integration regressions"
+    },
+    {
+      "command": "python -m unittest discover -s apps/runner/tests -v",
+      "result": "PASS",
+      "passed": 68,
+      "failed": 0,
+      "scope": "Runner API, immediate pre-execution renewal, cold-start margin, denied-lease fail-closed behavior, heartbeat lifecycle, stale lease, and settled/unknown provider accounting"
+    },
+    {
+      "command": "python -m unittest tests.test_migrations -v",
+      "result": "PASS",
+      "passed": 10,
+      "failed": 0,
+      "scope": "SQLite migration order, idempotent renewal history, schedule claims, and stale fencing"
+    },
+    {
+      "command": "npm run check --prefix apps/control-plane",
+      "result": "PASS"
+    },
+    {
+      "command": "npx wrangler deploy --dry-run --outdir /tmp/berth-control-lease-bundle",
+      "result": "PASS",
+      "scope": "Pinned Wrangler 4.173.1; bundled Worker retains D1 and Queue bindings"
+    },
+    {
+      "command": "python -m unittest discover -s tests -v",
+      "result": "PASS",
+      "passed": 100,
+      "failed": 0
+    },
+    {
+      "command": "BERTH_SKIP_BUILD=1 python scripts/run_local_vertical_e2e.py",
+      "result": "PASS",
+      "passed": 1,
+      "failed": 0,
+      "provider_calls": 0,
+      "scope": "Browser → Next BFF → local Worker/D1 → fixture runner → signed receipt; synthetic plan/approval hash chain verified"
+    },
+    {
+      "command": "python scripts/test_local_workspace_isolation.py",
+      "result": "PASS",
+      "provider_calls": 0,
+      "scope": "Isolated local D1/Worker tenant, registration replay, independent limits and revocation checks"
+    },
+    {
+      "command": "npm run e2e --prefix apps/web",
+      "result": "PASS",
+      "passed": 24,
+      "skipped": 2,
+      "failed": 0,
+      "browsers": ["Chromium", "Firefox"]
+    },
+    {
+      "command": "npm audit --audit-level=high --prefix apps/control-plane && npm audit --audit-level=high --prefix apps/web",
+      "result": "PASS",
+      "known_vulnerabilities": 0
+    }
+  ],
+  "accounting_note": "No live provider call or D1 write was performed for these tests. Production unknown-attempt reservations remain untouched."
+}

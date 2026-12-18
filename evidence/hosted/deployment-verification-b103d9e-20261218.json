@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "HOSTED_DEPLOYMENT_AND_MIGRATION_VERIFICATION",
+  "observed_at": "2026-12-18T10:59:05Z",
+  "source_revision": "b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6",
+  "ci": {
+    "workflow": "BERTH verification",
+    "run_number": 52,
+    "run_id": "50277812777",
+    "conclusion": "success",
+    "head_sha": "b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6"
+  },
+  "frontend": {
+    "provider": "Vercel",
+    "deployment_id": "dpl_5eD2mYqMZG83ib5td5vQWJ5UZnsR",
+    "state": "READY",
+    "source_revision": "b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6",
+    "primary_url": "https://berth-console-eight.vercel.app",
+    "showcase_url": "https://berth-console-eight.vercel.app/showcase",
+    "registration_route": {"url": "https://berth-console-eight.vercel.app/register", "status": 200},
+    "recovery_route": {"url": "https://berth-console-eight.vercel.app/recover", "status": 200}
+  },
+  "control_plane": {
+    "provider": "Cloudflare Workers",
+    "name": "berth-control",
+    "source_revision": "b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6",
+    "deployment_id": "d06cc374-f0d6-4f8a-9fba-0c67f3cf89dd",
+    "version_id": "fba9b4d6-3642-4d1f-bad1-d96f8f24e14b",
+    "d1_binding": "berth-control",
+    "execution_queue_binding": "berth-executions",
+    "dead_letter_queue_binding": "berth-executions-dead-letter",
+    "cron_preserved": "* * * * *",
+    "cron_after_deploy": {
+      "observed": true,
+      "sample_control_event_times_utc": ["2026-12-18T10:57:05Z", "2026-12-18T10:58:05Z", "2026-12-18T10:59:05Z"],
+      "dispatch_claim": "No active schedule existed after the bounded production occurrence completed. Cron ticks were observed; no new production dispatch was created for this verification."
+    },
+    "migration": {
+      "name": "0021_self_service_onboarding.sql",
+      "evidence": "evidence/hosted/d1-migration-0021-self-service-20261218.json",
+      "additive": true,
+      "preexisting_rows_preserved": true
+    }
+  },
+  "runner": {
+    "provider": "Render",
+    "service_id": "srv-dcgv95mk1f9s738nm4h0",
+    "deployment_id": "dep-dcih1jflot8c73aopps0",
+    "state": "live",
+    "source_revision": "b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6",
+    "health_url": "https://berth-runner.onrender.com/healthz",
+    "health_status": 200,
+    "reported_sdk": "0.1.27",
+    "reported_provider_timeout_seconds": 240,
+    "provider_attempts_per_workload": 1,
+    "fallback_enabled": false
+  },
+  "database": {
+    "provider": "Cloudflare D1",
+    "name": "berth-control",
+    "id": "f8db61c6-8eb3-4de9-805b-7a133db358c2",
+    "migration_evidence": "evidence/hosted/d1-migration-0021-self-service-20261218.json",
+    "onboarding_evidence": "evidence/hosted/self-service-onboarding-20261218.json"
+  },
+  "scope_and_limits": [
+    "The same-origin Vercel BFF completed a hosted registration flow through the deployed Worker and D1.",
+    "A real bounded schedule completed before this deployment and is disabled; its signed receipt is published separately.",
+    "This deployment verification did not recreate a production schedule or send provider inference.",
+    "The Render free service may cold-start; no artificial keep-alive traffic was sent.",
+    "Public workers.dev direct access is not used as the product path; the production app calls the Worker through the authenticated BFF."
+  ]
+}

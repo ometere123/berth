@@ -1,12 +1,13 @@
 import os
 import sys
+import threading
 import unittest
 from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fastapi.testclient import TestClient
-from berth_runner.main import app
+from berth_runner.main import LeaseHeartbeat, app
 
 
 class RunnerApiTests(unittest.TestCase):
@@ -112,6 +113,130 @@ class RunnerApiTests(unittest.TestCase):
         self.assertEqual(detail['diagnostics']['exception_type'], 'RuntimeError')
         self.assertGreater(detail['diagnostics']['exception_message_bytes'], 0)
         self.assertNotIn('fixture secret', response.text)
+
+    def test_fenced_execution_starts_and_stops_lease_heartbeat(self):
+        created = []
+        class FakeHeartbeat:
+            def __init__(self, *args):
+                self.args = args
+                self.lease_lost_event = threading.Event()
+                self.started = False
+                self.stopped = False
+                created.append(self)
+            def start(self): self.started = True; return True
+            def stop(self): self.stopped = True
+
+        body = {
+            'job_id': 'job-heartbeat', 'workload_id': 'workload-heartbeat',
+            'adapter_id': 'docs-assistance', 'question': 'Explain bounded lease renewal',
+            'model': 'oss-20b', 'workload_intent': 'Explain bounded lease renewal safely',
+            'acceptance_criteria': ['State the bounded lease rule'], 'fencing_token': 11,
+        }
+        result = {'provider_attempts': [], 'tool_invocations': {'source_ids': []}, 'quality_checks': []}
+        with patch.dict(os.environ, {'BERTH_CONTROL_URL': 'https://control.example', 'BERTH_RUNNER_TOKEN': 'fixture-runner-token'}):
+            with patch('berth_runner.main.LeaseHeartbeat', FakeHeartbeat):
+                with patch('berth_runner.main.run_workload', return_value=result) as execute:
+                    response = self.client.post('/internal/execute', headers={'Authorization': 'Bearer fixture-runner-token'}, json=body)
+        self.assertEqual(response.status_code, 200, response.text)
+        heartbeat = created[0]
+        self.assertTrue(heartbeat.started)
+        self.assertTrue(heartbeat.stopped)
+        self.assertEqual(heartbeat.args, ('job-heartbeat', 'owner', 11, 'https://control.example', 'fixture-runner-token'))
+        self.assertIs(execute.call_args.kwargs['lease_lost_event'], heartbeat.lease_lost_event)
+
+    def test_fenced_execution_fails_closed_if_heartbeat_authority_is_unavailable(self):
+        body = {
+            'job_id': 'job-heartbeat', 'workload_id': 'workload-heartbeat',
+            'adapter_id': 'docs-assistance', 'question': 'Explain bounded lease renewal',
+            'model': 'oss-20b', 'workload_intent': 'Explain bounded lease renewal safely',
+            'acceptance_criteria': ['State the bounded lease rule'], 'fencing_token': 11,
+        }
+        with patch.dict(os.environ, {'BERTH_CONTROL_URL': '', 'BERTH_RUNNER_TOKEN': 'fixture-runner-token'}):
+            with patch('berth_runner.main.run_workload') as execute:
+                response = self.client.post('/internal/execute', headers={'Authorization': 'Bearer fixture-runner-token'}, json=body)
+        self.assertEqual(response.status_code, 503)
+        execute.assert_not_called()
+
+    def test_lost_lease_prevents_runner_success_even_after_workload_returns(self):
+        from berth_runner.agent import WorkloadExecutionFailure
+
+        class LostHeartbeat:
+            def __init__(self, *args):
+                self.lease_lost_event = threading.Event()
+            def start(self): self.lease_lost_event.set(); return True
+            def stop(self): pass
+
+        body = {
+            'job_id': 'job-heartbeat', 'workload_id': 'workload-heartbeat',
+            'adapter_id': 'docs-assistance', 'question': 'Explain bounded lease renewal',
+            'model': 'oss-20b', 'workload_intent': 'Explain bounded lease renewal safely',
+            'acceptance_criteria': ['State the bounded lease rule'], 'fencing_token': 11,
+        }
+        result = {
+            'provider_attempts': [{'outcome': 'SUCCEEDED', 'actual_tokens': 123, 'http_status': 200}],
+            'tool_invocations': {'source_ids': ['berth:planning:v1']},
+            'quality_checks': [],
+        }
+        with patch.dict(os.environ, {'BERTH_CONTROL_URL': 'https://control.example', 'BERTH_RUNNER_TOKEN': 'fixture-runner-token'}):
+            with patch('berth_runner.main.LeaseHeartbeat', LostHeartbeat):
+                with patch('berth_runner.main.run_workload', return_value=result):
+                    response = self.client.post('/internal/execute', headers={'Authorization': 'Bearer fixture-runner-token'}, json=body)
+        self.assertEqual(response.status_code, 422)
+        detail = response.json()['detail']
+        self.assertEqual(detail['code'], 'JOB_LEASE_LOST')
+        self.assertTrue(detail['provider_outcome_settled'])
+        self.assertTrue(detail['provider_usage_settled'])
+        self.assertEqual(detail['provider_attempts'][0]['actual_tokens'], 123)
+
+    def test_immediate_lease_denial_prevents_workload_execution(self):
+        class DeniedHeartbeat:
+            def __init__(self, *args):
+                self.lease_lost_event = threading.Event()
+            def start(self):
+                self.lease_lost_event.set()
+                return False
+            def stop(self): pass
+
+        body = {
+            'job_id': 'job-heartbeat', 'workload_id': 'workload-heartbeat',
+            'adapter_id': 'docs-assistance', 'question': 'Explain bounded lease renewal',
+            'model': 'oss-20b', 'workload_intent': 'Explain bounded lease renewal safely',
+            'acceptance_criteria': ['State the bounded lease rule'], 'fencing_token': 11,
+        }
+        with patch.dict(os.environ, {'BERTH_CONTROL_URL': 'https://control.example', 'BERTH_RUNNER_TOKEN': 'fixture-runner-token'}):
+            with patch('berth_runner.main.LeaseHeartbeat', DeniedHeartbeat):
+                with patch('berth_runner.main.run_workload') as execute:
+                    response = self.client.post('/internal/execute', headers={'Authorization': 'Bearer fixture-runner-token'}, json=body)
+        self.assertEqual(response.status_code, 409)
+        self.assertIn('execution was not started', response.text)
+        execute.assert_not_called()
+
+    def test_lease_heartbeat_posts_fenced_idempotent_request_and_stops_on_revocation(self):
+        posted = threading.Event()
+        call = {}
+        class Response:
+            status_code = 409
+        class Client:
+            def __init__(self, **kwargs): call['client'] = kwargs
+            def __enter__(self): return self
+            def __exit__(self, *args): pass
+            def post(self, url, *, headers, json):
+                call.update(url=url, headers=headers, json=json)
+                posted.set()
+                return Response()
+        with patch('berth_runner.main.httpx.Client', Client):
+            heartbeat = LeaseHeartbeat('job-heartbeat', 'workspace-heartbeat', 11, 'https://control.example/', 'secret-runner-token', interval_seconds=0.01)
+            started = heartbeat.start()
+            self.assertTrue(posted.wait(1))
+            self.assertTrue(heartbeat.lease_lost_event.wait(1))
+            heartbeat.stop()
+        self.assertFalse(started)
+        self.assertFalse(heartbeat.thread.is_alive(), 'a denied initial renewal must not start the heartbeat loop')
+        self.assertEqual(call['url'], 'https://control.example/internal/jobs/job-heartbeat/lease/renew')
+        self.assertEqual(call['headers']['authorization'], 'Bearer secret-runner-token')
+        self.assertRegex(call['headers']['idempotency-key'], r'^runner-lease:job-heartbeat:11:[0-9a-f-]{36}$')
+        self.assertEqual(call['json'], {'workspace_id': 'workspace-heartbeat', 'fencing_token': 11})
+        self.assertNotIn('secret-runner-token', str(call['json']))
 
     def test_settled_provider_response_with_rejected_application_output_is_not_unknown(self):
         from berth_runner.agent import WorkloadExecutionFailure

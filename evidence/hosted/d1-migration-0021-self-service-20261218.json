@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "HOSTED_ADDITIVE_MIGRATION_VERIFICATION",
+  "migration": "apps/control-plane/migrations/0021_self_service_onboarding.sql",
+  "source_revision": "b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6",
+  "ci": {
+    "workflow": "BERTH verification",
+    "run_number": 52,
+    "run_id": 50277812777,
+    "conclusion": "success",
+    "tested_revision": "b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6"
+  },
+  "database": {
+    "name": "berth-control",
+    "id": "f8db61c6-8eb3-4de9-805b-7a133db358c2",
+    "before_bookmark": "0000002e-000002b0-00005145-826ddeabf64606e3372d1f37bfb66d51",
+    "after_bookmark": "0000002e-000002e4-00005145-08787a6ad0fe43e4452111c15dec900a",
+    "post_migration_read_at": "2026-12-18T10:46:39.359Z",
+    "migration_write_completed_before": "2026-12-18T10:46:39.359Z",
+    "application_method": "Authenticated Cloudflare D1 API batch of 27 parsed SQL statements",
+    "pre_migration_counts": {
+      "workspaces": 11,
+      "memberships": 15,
+      "invitations": 5,
+      "execution_budgets": 10,
+      "provider_credentials": 0
+    },
+    "post_migration_counts_before_registration": {
+      "workspaces": 11,
+      "memberships": 15,
+      "invitations": 5,
+      "execution_budgets": 10,
+      "provider_credentials": 0
+    },
+    "post_migration_schema_objects_verified": 10,
+    "existing_memberships_with_confirmation_timestamp": 15,
+    "existing_membership_session_version_minimum": 1,
+    "non_owner_enabled_budgets_before_migration": 0,
+    "active_owner_jobs_before_and_after": 0,
+    "enabled_owner_schedules_before_and_after": 0
+  },
+  "owner_grant": {
+    "attempts_before_and_after": 14,
+    "provider_reported_tokens_before_and_after": 5746,
+    "conservatively_accounted_tokens_before_and_after": 76374,
+    "failed_attempt_reservations": 20012,
+    "unknown_attempts": 5,
+    "unknown_reserved_tokens": 50616,
+    "active_reserved_attempts_after": 0,
+    "unknown_holds_released": false
+  },
+  "worker": {
+    "name": "berth-control",
+    "source_revision": "b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6",
+    "deployment_id": "d06cc374-f0d6-4f8a-9fba-0c67f3cf89dd",
+    "version_id": "fba9b4d6-3642-4d1f-bad1-d96f8f24e14b",
+    "entry_point": "index.js",
+    "cron_preserved": "* * * * *",
+    "d1_and_queue_bindings_preserved": true,
+    "secret_names_preserved_without_reading_values": [
+      "ADMIN_PASSWORD",
+      "RECEIPT_PRIVATE_KEY",
+      "RUNNER_TOKEN",
+      "SESSION_SECRET"
+    ],
+    "observability_preserved": true
+  },
+  "limitations": [
+    "The D1 bookmark is a time-travel recovery reference, not a SQL export.",
+    "The migration is additive and the application code can be rolled back while retaining the new schema.",
+    "No provider request was made during migration or hosted onboarding verification."
+  ]
+}

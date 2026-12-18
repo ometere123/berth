@@ -42,9 +42,11 @@ class EvidenceManifestTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "evidence/live").mkdir(parents=True)
+            (root / "evidence/hosted").mkdir(parents=True)
             (root / "evidence/local").mkdir(parents=True)
             (root / "docs/screenshots").mkdir(parents=True)
             (root / "evidence/live/smoke.json").write_text("live", encoding="utf-8")
+            (root / "evidence/hosted/berth-hackathon5-demo-example.mp4").write_bytes(b"demo")
             (root / "evidence/local/fixture.json").write_text("fixture", encoding="utf-8")
             (root / "docs/screenshots/private-evidence-fixture-chromium-390.png").write_bytes(b"local")
             (root / "docs/screenshots/production-showcase-mobile.png").write_bytes(b"hosted")
@@ -58,6 +60,7 @@ class EvidenceManifestTests(unittest.TestCase):
                     "docs/screenshots/private-evidence-fixture-chromium-390.png": "LOCAL_SYNTHETIC_UI",
                     "docs/screenshots/production-showcase-mobile.png": "HOSTED_PUBLIC_SHOWCASE_SYNTHETIC_FIXTURE",
                     "evidence/live/smoke.json": "CORTENSOR_LIVE",
+                    "evidence/hosted/berth-hackathon5-demo-example.mp4": "PUBLIC_DEMO_MIXED_EVIDENCE",
                     "evidence/local/fixture.json": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE",
                 },
             )

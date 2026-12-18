@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "HOSTED_PUBLIC_RELEASE_VERIFICATION",
+  "observed_at": "2026-12-18T12:09:00Z",
+  "source_revision_base": "b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6",
+  "runtime_deployment_source_revision": "b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6",
+  "scope_note": "Repository changes after the deployment revision are tests, manifest tooling, documentation, and evidence. No deployed application runtime was changed by this verification.",
+  "relative_markdown_links": {
+    "command": "python scripts/check_release_links.py --json",
+    "markdown_files": 47,
+    "links_checked": 242,
+    "broken_links": 0,
+    "result": "PASS"
+  },
+  "public_http_gets": [
+    {
+      "url": "https://berth-console-eight.vercel.app/",
+      "status": 200
+    },
+    {
+      "url": "https://berth-console-eight.vercel.app/showcase",
+      "status": 200
+    },
+    {
+      "url": "https://berth-console-eight.vercel.app/register",
+      "status": 200
+    },
+    {
+      "url": "https://berth-console-eight.vercel.app/recover",
+      "status": 200
+    },
+    {
+      "url": "https://github.com/ometere123/berth",
+      "status": 200
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ometere123/berth/b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6/evidence/live/openminion-scheduled-occurrence-5740470a-receipt.json",
+      "status": 200
+    }
+  ],
+  "demo_media": {
+    "path": "evidence/hosted/berth-hackathon5-demo-20261218.mp4",
+    "sha256": "23cc6315f25afe21deccdfe7fb78b104c684357297559bafcd058414bd0059c7",
+    "duration_seconds": 138.64,
+    "dimensions_px": [
+      1440,
+      810
+    ],
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "caption_file": "evidence/hosted/berth-hackathon5-demo-20261218.vtt",
+    "capture_metadata": "evidence/hosted/berth-hackathon5-demo-20261218.json",
+    "provider_requests_during_capture": 0
+  },
+  "evidence_manifest_verification": {
+    "command": "python scripts/build_evidence_manifest.py --check",
+    "result": "PASS",
+    "artifact_count": 190
+  },
+  "exact_final_commit_ci": {
+    "status": "PENDING",
+    "note": "Exact final release commit must pass the checked-in workflow; existing run #52 is for the deployed b103d9e2 checkpoint."
+  }
+}

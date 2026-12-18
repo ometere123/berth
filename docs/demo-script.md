@@ -1,20 +1,24 @@
-# BERTH demonstration script
+# BERTH demonstration
 
-Target: 2:45–3:15. Present the private run as a completed, persistent production record, not as a fresh inference. Do not trigger new provider work while recording. The public scenario is synthetic. Never show credentials, private prompts, full model responses, cookies, or provider authorization headers.
+## Recorded artifact
 
-## Recording sequence
+The [2:18.640 MP4](../evidence/hosted/berth-hackathon5-demo-20261218.mp4) is an actual browser recording of the public BERTH app and saved repository evidence. It has [synchronized captions](../evidence/hosted/berth-hackathon5-demo-20261218.vtt), a [thumbnail](../evidence/hosted/berth-hackathon5-demo-thumbnail-20261218.png), and [capture metadata](../evidence/hosted/berth-hackathon5-demo-20261218.json). The voiceover was locally synthesized with FFmpeg `flite`; it is not a human narrator. The recording made zero provider requests.
 
-| Time | Screen and narration |
+The public playground is labeled `SYNTHETIC`; its feasible and infeasible scenarios use deterministic fixture inputs. The evidence desk links saved `LIVE` production records. The receipt and profile sections open saved repository material. No old result is presented as a fresh execution. The demo does not show a private authenticated workspace session.
+
+## Timeline
+
+| Time | Screen and point |
 |---|---|
-| 0:00–0:25 | Open the public [showcase](https://berth-console-eight.vercel.app/showcase). “BERTH answers which OpenMinion workloads a builder can safely commit to with remaining capacity. Agent calls may take minutes, fail after provider acceptance, or consume tokens without a usable result. The public scenario is synthetic and cannot spend anyone’s inference budget.” Lower the synthetic token limit to demonstrate a deterministic refusal and its binding reason. |
-| 0:25–0:55 | Open the private workspace only in an already authenticated browser, or use the sanitized live record if authentication is unavailable. “This is the saved run from the deployed BFF through Cloudflare D1 and Queue, Render, OpenMinion 0.1.27 and Cortensor `oss-20b`. The SDK called the registered read-only `lookup_berth_reference` tool. The application validated typed output and all four declared workload predicates.” Do not call Run. |
-| 0:55–1:20 | Show the sanitized scheduled [observation](../evidence/live/openminion-scheduled-occurrence-5740470a-observation.json). “The plan-bound scheduled occurrence completed once: one provider request, 1,070 reported tokens, 184.781 seconds at the provider, 188.338 seconds end to end. The request settled within its reservation. The schedule disabled itself after one run.” |
-| 1:20–1:50 | Show the profile block in the sanitized [scheduled-run observation](../evidence/live/openminion-scheduled-occurrence-5740470a-observation.json) and explain: “Three complete observations, two accepted runs and one failed application run. This is a small provisional sample; it is not a reliability claim. The schedule used an earlier profile revision, which is disclosed in the evidence.” |
-| 1:50–2:20 | Open the sanitized [verified plan](../evidence/live/production-capacity-plan-rev3-20261218.json). Run `python -m berth verify-plan …` in a separate capture or show the recorded independent verification result. Explain the exact-hash approval and one admitted workload. “The 16,000-token envelope is BERTH’s internal conservative bound. It is neither measured usage nor a Cortensor reservation.” |
-| 2:20–2:45 | Show [D1 ledger evidence](../evidence/hosted/production-ledger-observation-20261218T0937Z.json) and [receipt](../evidence/live/openminion-scheduled-occurrence-5740470a-receipt.json). “The project ledger records 14 attempts, 5,746 confirmed provider tokens, and 70,628 tokens of unresolved exposure across seven unsettled attempts. Those holds remain; an aggregate Portal number cannot settle a particular request.” Verify the receipt with `python -m berth verify-receipt <receipt> --trust-store docs/BERTH_RECEIPT_TRUST.json`; show integrity and authenticity. |
-| 2:45–3:05 | Show the [real-trace replay](../evidence/live/real-trace-replay-revision3-20261218.json), [synthetic benchmark](BENCHMARKS.md) and [Cortensor findings](cortensor-observations.md). “The replay compares the same observed workload with naive, successful-history average and conservative planning. Its sample is small and the conservative plan over-reserved. Live request latencies reached 184.781 seconds, so the previous 120-second client bound was inadequate; the deployed correction allows up to 240 seconds without blind retry.” |
-| 3:05–3:15 | End on the [keyless quickstart](QUICKSTART.md) and public showcase. “Reproduce the solver and receipt checks offline; inspect the sanitized evidence bundle without a Cortensor key.” |
+| 0:02 | BERTH landing page: capacity decisions for Cortensor-backed OpenMinion workloads; anonymous visitors cannot request inference. |
+| 0:17 | `/register`: isolated workspace onboarding; zero limits, inference disabled, no provider key, quota unknown. |
+| 0:35 | Public synthetic playground: expose assumptions and evaluate a deterministic scenario. |
+| 0:51 | Make the fixture infeasible and inspect the planning refusal; no real reservation is created. |
+| 1:05 | Public evidence desk: inspect the saved OpenMinion 0.1.27 workflow and four accepted workload predicates. |
+| 1:25 | Open the saved scheduled receipt: one `oss-20b` request, 1,070 tokens, 184.781 seconds; the one-use schedule is disabled. |
+| 1:42 | Open the saved profile/findings: three complete observations, two application successes, one application failure, a provisional estimate and its conservative tradeoff. |
+| 2:04 | Return to the evidence desk and point to the keyless reproduction path. |
 
-## Existing recording
+The displayed scheduled run completed previously through Vercel BFF → Cloudflare Worker/D1/Queue → Render → OpenMinion → Cortensor. The walkthrough is not an authenticated app session and does not trigger new model work. Never show credentials, private prompts, full model responses, cookies, or provider authorization headers.
 
-[`../evidence/hosted/berth-public-judge-walkthrough-20261218-captioned.mp4`](../evidence/hosted/berth-public-judge-walkthrough-20261218-captioned.mp4) is an 88-second captioned recording of the public synthetic showcase and sanitized evidence viewer. It is supplemental only. It predates the completed schedule and does not show private login or live model execution. A full narrated capture of the live workflow is not included; do not describe the supplemental MP4 as one.
+The earlier [88-second public walkthrough](../evidence/hosted/berth-public-judge-walkthrough-20261218-captioned.mp4) remains supplemental footage.

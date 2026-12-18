@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "HOSTED_SELF_SERVICE_NO_PROVIDER_VERIFICATION",
+  "observed_at": "2026-12-18T10:53:08Z",
+  "source": {
+    "application": "https://berth-console-eight.vercel.app",
+    "frontend_revision": "b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6",
+    "control_plane_worker": "berth-control",
+    "worker_version": "fba9b4d6-3642-4d1f-bad1-d96f8f24e14b",
+    "database": "Cloudflare D1 berth-control",
+    "access_path": "Public Vercel BFF to Cloudflare Worker to D1",
+    "workspace_id_sha256_prefix": "33a4d60af6af5612"
+  },
+  "registration": {
+    "http_status": 201,
+    "invitation_or_owner_approval_required": false,
+    "one_time_access_and_recovery_disclosure": "PASS",
+    "session_cookie_and_csrf_confirmation": "PASS",
+    "logout_and_key_login": "PASS",
+    "owner_role_scoped_to_new_workspace": "PASS",
+    "workspace_switcher_scope": "ONLY_OWN_WORKSPACE"
+  },
+  "execution_boundary": {
+    "request_cap": 0,
+    "token_cap": 0,
+    "execution_enabled": false,
+    "provider_quota_status": "UNKNOWN",
+    "provider_credential_configured": false,
+    "provider_calls": 0,
+    "owner_grant_visible_to_tenant": false,
+    "owner_grant_modified": false,
+    "tenant_attempts": 0
+  },
+  "security_and_lifecycle": {
+    "cross_workspace_budget_read": "DENIED_HTTP_404",
+    "own_workspace_export": "PASS",
+    "workspace_disable": "PASS",
+    "disabled_workspace_session": "DENIED",
+    "records_retained_after_disable": true
+  },
+  "production_database_after_test": {
+    "workspace_rows": 14,
+    "membership_rows": 18,
+    "invitation_rows": 5,
+    "execution_budget_rows": 13,
+    "provider_credential_rows": 0,
+    "self_service_workspace_rows": 3,
+    "disabled_self_service_rows": 2,
+    "self_service_enabled_budget_rows": 0,
+    "self_service_request_cap_sum": 0,
+    "self_service_token_cap_sum": 0,
+    "active_owner_jobs": 0,
+    "enabled_owner_schedules": 0,
+    "owner_attempts": 14,
+    "owner_confirmed_provider_tokens": 5746,
+    "owner_conservatively_accounted_tokens": 76374,
+    "owner_failed_attempt_reservations": 20012,
+    "owner_unknown_attempts": 5,
+    "owner_unknown_reserved_tokens": 50616
+  },
+  "checks": [
+    "anonymous_session_is_not_authenticated",
+    "registration_created_without_owner_invite",
+    "one_time_access_and_recovery_material_returned",
+    "registration_session_scoped_to_created_workspace",
+    "key_confirmation_enforced_with_csrf",
+    "logout_revokes_cookie_session",
+    "self_service_owner_can_sign_in_with_created_key",
+    "signed_in_session_has_workspace_owner_role",
+    "workspace_switcher_lists_only_own_workspace",
+    "new_workspace_budget_is_zero_disabled_and_quota_unknown",
+    "owner_grant_is_not_visible_and_tenant_usage_is_zero",
+    "no_provider_credential_is_configured_or_returned",
+    "cross_workspace_budget_read_is_denied",
+    "workspace_owner_can_export_own_data",
+    "owner_can_disable_workspace_and_revoke_credentials",
+    "disabled_workspace_session_fails_closed"
+  ],
+  "additional_observation": "One other active but unconfigured self-service workspace was observed in D1. It had no provider credential or attempts and was left untouched; no customer or independent-organization claim is made.",
+  "limitations": [
+    "The hosted test used no Cortensor credential and did not issue inference.",
+    "This verifies onboarding and tenant isolation but not a real external tenant BYOK connection.",
+    "Provider quota remains UNKNOWN; model discovery and user attestations are not independent quota telemetry.",
+    "The verification created two labeled, disabled self-service test workspaces; retained records follow the workspace data policy."
+  ]
+}

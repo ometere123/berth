@@ -4,6 +4,9 @@ from pathlib import Path
 import re
 import secrets
 import sys
+import threading
+import uuid
+import httpx
 
 # Render starts the native service from the repository root but Uvicorn's
 # --app-dir can narrow import resolution. Keep the sibling `berth` engine
@@ -27,6 +30,7 @@ class WorkloadRequest(BaseModel):
  model:str=Field(pattern='^(oss-20b|qwen)$')
  workload_intent:str=Field(min_length=10,max_length=3000)
  acceptance_criteria:list[str]=Field(min_length=1,max_length=10)
+ fencing_token:int|None=Field(default=None,ge=1,le=2147483647)
 class CredentialMatchRequest(BaseModel):
  model_config=ConfigDict(extra='forbid',strict=True)
  api_key:str=Field(min_length=20,max_length=512,pattern=r'^[\x21-\x7e]+$')
@@ -86,6 +90,54 @@ def health():
 }
 def require(token):
  if not os.environ.get('BERTH_RUNNER_TOKEN') or token!=f"Bearer {os.environ['BERTH_RUNNER_TOKEN']}":raise HTTPException(401,'unauthorized')
+
+class LeaseHeartbeat:
+ """Renew a durable Worker lease while one bounded OpenMinion call is active."""
+ def __init__(self,job_id,workspace_id,fencing_token,control_url,runner_token,interval_seconds=180):
+  self.job_id=job_id
+  self.workspace_id=workspace_id
+  self.fencing_token=fencing_token
+  self.control_url=control_url.rstrip('/')
+  self.runner_token=runner_token
+  self.interval_seconds=interval_seconds
+  self.stop_event=threading.Event()
+  self.lease_lost_event=threading.Event()
+  self.thread=threading.Thread(target=self._run,name='berth-lease-heartbeat',daemon=True)
+ def start(self):
+  # Worker creates the initial eight-minute lease before dispatching to Render.
+  # Renew synchronously on runner arrival so a free-service cold start cannot
+  # consume most of the lease before the first heartbeat is attempted.
+  outcome=self._renew_once()
+  if outcome is False:return False
+  self.thread.start()
+  return True
+ def stop(self):
+  self.stop_event.set()
+  if self.thread.is_alive():self.thread.join(timeout=6)
+ def _run(self):
+  while not self.stop_event.wait(self.interval_seconds):
+   if self._renew_once() is False:return
+ def _renew_once(self):
+  key=f"runner-lease:{self.job_id}:{self.fencing_token}:{uuid.uuid4()}"
+  try:
+   with httpx.Client(timeout=5,follow_redirects=False) as client:
+    response=client.post(
+     f"{self.control_url}/internal/jobs/{self.job_id}/lease/renew",
+     headers={'authorization':f'Bearer {self.runner_token}','idempotency-key':key},
+     json={'workspace_id':self.workspace_id,'fencing_token':self.fencing_token},
+    )
+  except Exception:
+   # A lost acknowledgement is not evidence that a renewal failed. Keep the
+   # job bounded by the dispatch timeout and try again on the next interval.
+   logger.warning('lease_heartbeat_transport_unknown')
+   return None
+  if response.status_code==200:return True
+  if response.status_code>=500:return None
+  # Expired/fenced/revoked lease or invalid service authority is terminal for
+  # application acceptance; the provider transport checks this before send.
+  self.lease_lost_event.set()
+  logger.warning('lease_heartbeat_denied status=%s',response.status_code)
+  return False
 @app.post('/internal/provider-credential-match')
 def provider_credential_match(body:CredentialMatchRequest,authorization:str|None=Header(default=None)):
  require(authorization)
@@ -108,12 +160,37 @@ def execute(
    raise HTTPException(503,'workspace-scoped credentials are not enabled')
   if not re.fullmatch(r'[0-9a-fA-F-]{36}',workspace_id) or len(workspace_credential or '')<20 or len(workspace_credential or '')>512 or not re.fullmatch(r'[\x21-\x7e]+',workspace_credential or ''):
    raise HTTPException(422,'workspace credential scope is invalid')
+ heartbeat=None
+ if body.fencing_token is not None:
+  control_url=os.environ.get('BERTH_CONTROL_URL','').rstrip('/')
+  runner_token=os.environ.get('BERTH_RUNNER_TOKEN','')
+  if not control_url or not runner_token:
+   raise HTTPException(503,'durable lease renewal is unavailable; execution was not started')
+  heartbeat=LeaseHeartbeat(body.job_id,workspace_id or 'owner',body.fencing_token,control_url,runner_token)
+  if not heartbeat.start():
+   raise HTTPException(409,'durable job lease was denied; execution was not started')
  try:
-  return run_workload(
+  if heartbeat is None:
+   return run_workload(
+    body.adapter_id,body.question,body.model,body.job_id,body.workload_id,
+    body.workload_intent,body.acceptance_criteria,
+    workspace_id=workspace_id,workspace_credential=workspace_credential,
+   )
+  result=run_workload(
    body.adapter_id,body.question,body.model,body.job_id,body.workload_id,
    body.workload_intent,body.acceptance_criteria,
    workspace_id=workspace_id,workspace_credential=workspace_credential,
+   lease_lost_event=heartbeat.lease_lost_event,
   )
+  if heartbeat.lease_lost_event.is_set():
+   raise WorkloadExecutionFailure(
+    'JOB_LEASE_LOST','lease_verification',
+    provider_attempts=result.get('provider_attempts',[]),
+    tool_invocations=result.get('tool_invocations',{}).get('source_ids',[]),
+    diagnostics={'validation_stage':'lease_verification','provider_usage_settled':True},
+    quality_checks=result.get('quality_checks',[]),
+   )
+  return result
  except WorkloadExecutionFailure as e:
   status=422 if not e.provider_attempts or e.provider_outcome_settled else 502
   logger.warning(
@@ -141,6 +218,8 @@ def execute(
    'stage':'runner_entry',
    'diagnostics':safe_diagnostics,
   })
+ finally:
+  if heartbeat is not None:heartbeat.stop()
 @app.post('/internal/plan')
 def make_plan(body:PlanInput,authorization:str|None=Header(default=None)):
  require(authorization)

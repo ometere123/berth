@@ -250,7 +250,7 @@ async function queueBatch(batch:MessageBatch<QueueBody>,env:Env){
     message.ack();continue;
    }
   }else if(current.state!=='QUEUED'){message.ack();continue}
-  const claimed=await env.DB.prepare("UPDATE jobs SET state='LEASED',fencing_token=fencing_token+1,lease_expires_at=datetime('now','+8 minutes') WHERE id=? AND state='QUEUED'").bind(id).run();
+  const claimed=await env.DB.prepare("UPDATE jobs SET state='LEASED',fencing_token=fencing_token+1,lease_expires_at=datetime('now','+8 minutes'),lease_renewal_key=NULL WHERE id=? AND state='QUEUED'").bind(id).run();
   if(!claimed.meta.changes){message.retry({delaySeconds:30});continue}
   const job=await env.DB.prepare('SELECT id,workspace_id,kind,fencing_token,payload_json,revision_hash,created_at FROM jobs WHERE id=? AND state=\'LEASED\'').bind(id).first<{id:string;workspace_id:string;kind:string;fencing_token:number;payload_json:string;revision_hash:string;created_at:string}>();if(!job){message.ack();continue}
   const payload=JSON.parse(job.payload_json);if(!supportedAcceptanceCriteria(payload.adapter_id||job.kind,payload.acceptance_criteria)){await env.DB.prepare("UPDATE jobs SET state='FAILED',error_code='UNSUPPORTED_ACCEPTANCE_CRITERIA',lease_expires_at=NULL WHERE id=? AND state='LEASED' AND fencing_token=?").bind(id,job.fencing_token).run();message.ack();continue}
@@ -266,7 +266,7 @@ async function queueBatch(batch:MessageBatch<QueueBody>,env:Env){
   const runStartedAt=new Date().toISOString();try{
    if(!env.RUNNER_URL||!env.RUNNER_TOKEN)throw new Error('runner_unavailable');
    const headers=new Headers({'content-type':'application/json','authorization':`Bearer ${env.RUNNER_TOKEN}`});if(workspaceCredential){headers.set('x-berth-workspace-id',job.workspace_id);headers.set('x-berth-cortensor-key',workspaceCredential)}
-   const response=await fetch(new URL('/internal/execute',env.RUNNER_URL),{method:'POST',headers,body:JSON.stringify({job_id:id,workload_id:payload.workload_id,adapter_id:payload.adapter_id||job.kind,question:payload.question,model:payload.model,workload_intent:payload.workload_intent,acceptance_criteria:payload.acceptance_criteria}),signal:AbortSignal.timeout(420000)});const data:any=await response.json();const rejectedDetail=data?.detail&&typeof data.detail==='object'?data.detail:null;const evidenceData=response.ok?data:rejectedDetail||data;const outputVerified=response.ok&&verifyAgentResult(data,payload.acceptance_criteria,dataMode(env)==='LIVE');const classified=classifyRunnerOutcome(response.status,outputVerified,rejectedDetail?.code);const state=classified.state;
+   const response=await fetch(new URL('/internal/execute',env.RUNNER_URL),{method:'POST',headers,body:JSON.stringify({job_id:id,workload_id:payload.workload_id,adapter_id:payload.adapter_id||job.kind,question:payload.question,model:payload.model,workload_intent:payload.workload_intent,acceptance_criteria:payload.acceptance_criteria,fencing_token:job.fencing_token}),signal:AbortSignal.timeout(420000)});const data:any=await response.json();const rejectedDetail=data?.detail&&typeof data.detail==='object'?data.detail:null;const evidenceData=response.ok?data:rejectedDetail||data;const outputVerified=response.ok&&verifyAgentResult(data,payload.acceptance_criteria,dataMode(env)==='LIVE');const classified=classifyRunnerOutcome(response.status,outputVerified,rejectedDetail?.code);const state=classified.state;
    const endedAt=new Date().toISOString();const committed=await env.DB.prepare('UPDATE jobs SET state=?,output_json=?,error_code=?,lease_expires_at=NULL WHERE id=? AND state=\'RUNNING\' AND fencing_token=?').bind(state,response.ok?JSON.stringify(data):null,classified.errorCode,id,job.fencing_token).run();
    if(!committed.meta.changes){message.ack();continue}
    try{await saveEvidence(env,{workspaceId:job.workspace_id,jobId:id,workloadId:payload.workload_id,revision:payload.revision||1,revisionHash:job.revision_hash||payload.revision_hash,model:payload.model,adapterId:payload.adapter_id||job.kind,inputFingerprint:'pending',mode:data?.mode||dataMode(env),outcome:state,startedAt:runStartedAt,endedAt,data:evidenceData},payload.question)}catch{}
@@ -401,6 +401,36 @@ const app = {
   if(path.startsWith('/internal/')){
    if(!internal(req,env))return json({error:'unauthorized'},401);
    try{
+    const leaseRenewal=path.match(/^\/internal\/jobs\/([0-9a-f-]{36})\/lease\/renew$/i);
+    if(leaseRenewal){
+     if(req.method!=='POST')return json({error:'method not allowed'},405);
+     const id=leaseRenewal[1],idempotencyKey=req.headers.get('idempotency-key')||'';
+     if(!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey))return json({error:'lease renewal idempotency key is required'},422);
+     const b=await readJson(req);
+     if(!b||!(b.workspace_id==='owner'||typeof b.workspace_id==='string'&&/^[0-9a-f-]{36}$/i.test(b.workspace_id))||!Number.isSafeInteger(b.fencing_token)||b.fencing_token<1||b.fencing_token>2147483647)return json({error:'invalid lease renewal'},422);
+     const workspaceId=b.workspace_id as string,fencingToken=b.fencing_token as number;
+     if(workspaceId!=='owner'&&env.RUNNER_CREDENTIAL_SCOPE!=='workspace-v1')return json({error:'workspace runner credential scope is not enabled'},409);
+     const renewalSql='SELECT lease_expires_at,created_at FROM job_lease_renewals WHERE workspace_id=? AND job_id=? AND fencing_token=? AND idempotency_key=?';
+     const prior=await env.DB.prepare(renewalSql).bind(workspaceId,id,fencingToken,idempotencyKey).first<{lease_expires_at:string;created_at:string}>();
+     if(prior)return json({data:{job_id:id,workspace_id:workspaceId,fencing_token:fencingToken,renewed:true,replayed:true,lease_expires_at:prior.lease_expires_at,renewed_at:prior.created_at}});
+     const activeScope=`EXISTS(SELECT 1 FROM workspaces w WHERE w.id=j.workspace_id AND w.disabled_at IS NULL AND (w.registration_mode<>'SELF_SERVICE' OR w.owner_key_confirmed_at IS NOT NULL)) AND (j.workspace_id='owner' OR EXISTS(SELECT 1 FROM workspace_execution_budgets b JOIN workspace_cortensor_credentials c ON c.workspace_id=b.workspace_id WHERE b.workspace_id=j.workspace_id AND b.enabled=1 AND b.provider_free_plan_confirmed=1 AND b.provider_billing_acknowledged=1 AND b.execution_consent_id IS NOT NULL AND b.provider_plan_attestation='FREE' AND b.provider_entitlement_status='USER_ATTESTED_NOT_INDEPENDENTLY_VERIFIED' AND c.provider='cortensor' AND c.enabled=1 AND c.verified_at IS NOT NULL AND c.revoked_at IS NULL AND c.ciphertext_b64 IS NOT NULL AND EXISTS(SELECT 1 FROM json_each(c.eligible_models_json) WHERE value=json_extract(j.payload_json,'$.model'))))`;
+     const current=await env.DB.prepare(`SELECT j.lease_expires_at FROM jobs j WHERE j.id=? AND j.workspace_id=? AND j.state='RUNNING' AND j.fencing_token=? AND j.lease_expires_at IS NOT NULL AND julianday(j.lease_expires_at)>julianday('now') AND ${activeScope}`).bind(id,workspaceId,fencingToken).first<{lease_expires_at:string}>();
+     if(!current)return json({error:'active, unexpired lease is unavailable'},409);
+     // Derive the expiry entirely from D1's clock. JavaScript wall-clock skew
+     // must not create an expiry that is rejected by the authoritative DB or
+     // returned differently from the value committed there.
+     const clock=await env.DB.prepare("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now','+8 minutes') AS lease_expires_at").first<{lease_expires_at:string}>();
+     const renewedUntil=clock?.lease_expires_at;
+     if(!renewedUntil||!Number.isFinite(Date.parse(renewedUntil)))return json({error:'lease clock is unavailable'},503);
+     const updated=await env.DB.batch([
+      env.DB.prepare(`UPDATE jobs AS j SET lease_expires_at=?,lease_renewal_key=? WHERE j.id=? AND j.workspace_id=? AND j.state='RUNNING' AND j.fencing_token=? AND j.lease_expires_at=? AND julianday(j.lease_expires_at)>julianday('now') AND julianday(?)<=julianday('now','+8 minutes') AND julianday(?)>julianday(j.lease_expires_at) AND ${activeScope} AND NOT EXISTS(SELECT 1 FROM job_lease_renewals r WHERE r.workspace_id=j.workspace_id AND r.job_id=j.id AND r.fencing_token=j.fencing_token AND r.idempotency_key=?)`).bind(renewedUntil,idempotencyKey,id,workspaceId,fencingToken,current.lease_expires_at,renewedUntil,renewedUntil,idempotencyKey),
+      env.DB.prepare(`INSERT OR IGNORE INTO job_lease_renewals(workspace_id,job_id,fencing_token,idempotency_key,lease_expires_at,created_at) SELECT j.workspace_id,j.id,j.fencing_token,?,j.lease_expires_at,datetime('now') FROM jobs j WHERE j.id=? AND j.workspace_id=? AND j.state='RUNNING' AND j.fencing_token=? AND j.lease_expires_at=? AND j.lease_renewal_key=? AND ${activeScope}`).bind(idempotencyKey,id,workspaceId,fencingToken,renewedUntil,idempotencyKey),
+     ]);
+     if(updated[0]?.meta.changes===1&&updated[1]?.meta.changes===1)return json({data:{job_id:id,workspace_id:workspaceId,fencing_token:fencingToken,renewed:true,replayed:false,lease_expires_at:renewedUntil}});
+     const raced=await env.DB.prepare(renewalSql).bind(workspaceId,id,fencingToken,idempotencyKey).first<{lease_expires_at:string;created_at:string}>();
+     if(raced)return json({data:{job_id:id,workspace_id:workspaceId,fencing_token:fencingToken,renewed:true,replayed:true,lease_expires_at:raced.lease_expires_at,renewed_at:raced.created_at}});
+     return json({error:'active lease changed, expired, or was revoked before renewal'},409);
+    }
     if(path==='/internal/reserve'&&req.method==='POST'){
      const b=await readJson(req);if(!['oss-20b','qwen'].includes(b.model)||typeof b.id!=='string'||b.id.length>100||!Number.isInteger(b.reserve_tokens)||b.reserve_tokens<1||b.reserve_tokens>16000||typeof b.job_id!=='string'||b.job_id.length>120||typeof b.workload_id!=='string'||b.workload_id.length>120||typeof b.session_id!=='string'||b.session_id.length>100)return json({error:'invalid reservation'},422);
      const job=await env.DB.prepare("SELECT j.workspace_id,j.state,w.disabled_at FROM jobs j JOIN workspaces w ON w.id=j.workspace_id WHERE j.id=?").bind(b.job_id).first<{workspace_id:string;state:string;disabled_at:string|null}>();if(!job||job.state!=='RUNNING'||job.disabled_at)return json({error:'active workspace job required'},409);

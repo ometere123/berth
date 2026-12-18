@@ -1,0 +1,115 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "CLEAN_CLONE_KEYLESS_REPRODUCTION",
+  "source_revision": "b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6",
+  "environment": {
+    "python": "3.12.14",
+    "node": "24.22.3",
+    "npm": "11.19.1",
+    "platform": "Linux x86_64"
+  },
+  "commands": [
+    "git clone <public repository> <clean directory>",
+    "git checkout b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6",
+    "python -m venv .venv",
+    "bash apps/runner/install_runtime.sh",
+    "npm ci --prefix apps/control-plane",
+    "npm ci --prefix apps/web",
+    ".venv/bin/python -m unittest discover -s tests -v",
+    ".venv/bin/python -m unittest discover -s apps/runner/tests -v",
+    "npm run check --prefix apps/control-plane",
+    "npm run build --prefix apps/web",
+    ".venv/bin/python scripts/run_local_vertical_e2e.py",
+    ".venv/bin/python scripts/test_local_workspace_isolation.py",
+    ".venv/bin/python -m berth scenario BERTH_Builder_Package/fixtures/illustrative_capacity_scenario.json",
+    ".venv/bin/python -m berth validate-manifest BERTH_Builder_Package/fixtures/synthetic_workload_manifest.json",
+    "Draft202012Validator(workload_manifest.schema.json).validate(synthetic_workload_manifest.json)",
+    ".venv/bin/python -m berth verify-receipt evidence/live/openminion-scheduled-occurrence-5740470a-receipt.json --trust-store docs/BERTH_RECEIPT_TRUST.json",
+    ".venv/bin/python -m berth verify-plan evidence/live/production-capacity-plan-rev3-20261218.json",
+    ".venv/bin/python scripts/build_evidence_manifest.py --check"
+  ],
+  "installation": {
+    "openminion_version": "0.1.27",
+    "pip_check": "PASS_NO_BROKEN_REQUIREMENTS",
+    "provider_calls": 0
+  },
+  "receipt_verification": {
+    "integrity": true,
+    "authenticity": true
+  },
+  "plan_verification": {
+    "independently_verified": true,
+    "admitted_jobs": 1,
+    "provider_capacity": "UNKNOWN_NOT_RESERVED",
+    "backend_plan_hash_recomputed": false
+  },
+  "tamper_check": {
+    "modified_field": "content_sha256",
+    "command_exit_code": 2,
+    "result": "REJECTED",
+    "diagnostic": "content hash mismatch"
+  },
+  "evidence_manifest": {
+    "verified_artifacts": 171,
+    "result": "PASS"
+  },
+  "limitations": [
+    "This was an offline clean-clone reproduction; it did not execute a new Cortensor workload or use provider credentials.",
+    "The sanitized plan export verifies constraints but cannot recompute the private backend canonical plan hash.",
+    "The local E2E fixture refreshes four synthetic artifacts; regenerate the clone-local manifest after running it.",
+    "This does not prove a separate tenant BYOK run or full production fault recovery."
+  ],
+  "reproduction_results": {
+    "core_python_tests": {
+      "passed": 97,
+      "failed": 0
+    },
+    "runner_python_tests": {
+      "passed": 63,
+      "failed": 0
+    },
+    "control_plane_typescript": "PASS",
+    "web_production_build": "PASS",
+    "local_vertical_browser_worker_runner_fixture": {
+      "passed": 1,
+      "failed": 0,
+      "provider_calls": 0,
+      "signed_receipt_verified": true
+    },
+    "local_workspace_isolation": {
+      "result": "PASS",
+      "provider_calls": 0,
+      "owner_grant_modified": false
+    },
+    "illustrative_scenario_cli": {
+      "mode": "SIMULATION",
+      "requested_requests": 155,
+      "excess_requests": 55
+    },
+    "synthetic_manifest_cli": {
+      "semantic_errors": 0,
+      "json_schema": "VALID"
+    },
+    "production_receipt_cli": {
+      "integrity": true,
+      "authenticity": true
+    },
+    "production_plan_cli": {
+      "independently_verified": true,
+      "admitted_jobs": 1,
+      "backend_hash_recomputed": false,
+      "provider_capacity": "UNKNOWN_NOT_RESERVED"
+    }
+  },
+  "manifest_behavior": {
+    "committed_manifest_check_before_local_e2e": "PASS_171_ARTIFACTS",
+    "local_e2e_regenerated_tracked_synthetic_artifacts": [
+      "docs/screenshots/local-worker-fixture-20261218/local-worker-fixture-desktop.png",
+      "docs/screenshots/local-worker-fixture-20261218/local-worker-fixture-mobile.png",
+      "evidence/local/browser-local-worker-fixture-20261218-receipt.json",
+      "evidence/local/browser-local-worker-fixture-20261218.json"
+    ],
+    "regenerated_local_manifest_check": "PASS_171_ARTIFACTS",
+    "interpretation": "The local E2E harness refreshes dated synthetic evidence; the clone-local manifest was rebuilt after its output changed. No production evidence was altered."
+  }
+}

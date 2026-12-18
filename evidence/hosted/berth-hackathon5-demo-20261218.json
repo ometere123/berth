@@ -1,0 +1,79 @@
+{
+  "created_at_utc": "2026-12-18",
+  "kind": "actual browser recording of public BERTH web application plus saved public repository evidence",
+  "source_revision": "b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6",
+  "application": "https://berth-console-eight.vercel.app",
+  "viewport_px": {
+    "width": 1440,
+    "height": 810
+  },
+  "duration_seconds": 138.64,
+  "voiceover": "locally synthesized with FFmpeg flite slt voice; not a human narrator",
+  "captions": "berth-hackathon5-demo-20261218.vtt",
+  "thumbnail": "berth-hackathon5-demo-thumbnail-20261218.png",
+  "provider_requests_during_recording": 0,
+  "labels": [
+    "LIVE saved production evidence",
+    "SYNTHETIC public playground",
+    "REPLAY provisional profile"
+  ],
+  "segments": [
+    {
+      "id": "intro",
+      "url": "https://berth-console-eight.vercel.app/",
+      "label": "BERTH \u00b7 LIVE PRODUCT OVERVIEW",
+      "caption": "BERTH helps Cortensor builders decide which OpenMinion workloads they can safely schedule within known capacity. The public showcase is synthetic and cannot issue a provider request.",
+      "audio_start_seconds": 2.638
+    },
+    {
+      "id": "onboarding",
+      "url": "https://berth-console-eight.vercel.app/register",
+      "label": "SELF-SERVICE \u00b7 ZERO ALLOWANCE",
+      "caption": "Developers can create a private workspace without an invitation. New workspaces start with zero request and token limits, inference disabled, no provider credential, and quota unknown.",
+      "audio_start_seconds": 17.334
+    },
+    {
+      "id": "scenario",
+      "url": "https://berth-console-eight.vercel.app/showcase#playground",
+      "label": "SYNTHETIC \u00b7 NO MODEL CALLS",
+      "caption": "The public playground exposes its assumptions. Change job count and capacity to explore the deterministic decision; these values are not provider measurements.",
+      "audio_start_seconds": 35.526
+    },
+    {
+      "id": "infeasible",
+      "url": "https://berth-console-eight.vercel.app/showcase#playground",
+      "label": "SYNTHETIC \u00b7 EXPLAINED REFUSAL",
+      "caption": "Make the scenario infeasible. BERTH identifies the binding limit and rejects the plan. It does not reserve real provider capacity.",
+      "audio_start_seconds": 51.278
+    },
+    {
+      "id": "live-evidence",
+      "url": "https://berth-console-eight.vercel.app/showcase#judge-evidence",
+      "label": "LIVE \u00b7 SAVED PRODUCTION EVIDENCE",
+      "caption": "The evidence desk links a completed OpenMinion 0.1.27 workflow. Its registered read-only tool ran; typed output passed four declared predicates. No new run is being triggered.",
+      "audio_start_seconds": 65.729
+    },
+    {
+      "id": "receipt",
+      "url": "https://github.com/ometere123/berth/blob/b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6/evidence/live/openminion-scheduled-occurrence-5740470a-receipt.json",
+      "label": "LIVE \u00b7 ONE SCHEDULED OCCURRENCE",
+      "caption": "The exact-plan scheduled occurrence settled 1,070 tokens at 184.781 seconds and auto-disabled after one run. Its signed receipt is independently verifiable.",
+      "audio_start_seconds": 85.893
+    },
+    {
+      "id": "tradeoff",
+      "url": "https://github.com/ometere123/berth/blob/b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6/docs/what-we-learned.md",
+      "label": "REPLAY \u00b7 PROVISIONAL PROFILE",
+      "caption": "Three observations support a provisional profile: two application successes and one failure. On one saved trace, BERTH\u2019s 16,000-token envelope overestimated the 1,070-token run; uncertainty and the tradeoff stay visible.",
+      "audio_start_seconds": 102.663
+    },
+    {
+      "id": "close",
+      "url": "https://berth-console-eight.vercel.app/showcase#judge-evidence",
+      "label": "REPRODUCIBLE \u00b7 NO CREDENTIAL REQUIRED",
+      "caption": "Reproduce the plan and receipt checks from the keyless Quickstart, inspect the checksummed evidence, and try the public scenario. This recording sends no inference.",
+      "audio_start_seconds": 123.975
+    }
+  ],
+  "limitation": "This recording shows saved evidence and does not start a fresh live execution. It includes live UI routes and repository evidence pages; the interactive playground is deterministic synthetic data."
+}

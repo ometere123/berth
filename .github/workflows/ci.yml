@@ -16,6 +16,7 @@ jobs:
         with:
           node-version: '22'
       - run: python scripts/build_evidence_manifest.py --check
+      - run: python scripts/check_release_links.py
       - run: bash apps/runner/install_runtime.sh
       - run: python -m unittest discover -s tests -v
       - run: python -m unittest discover -s apps/runner/tests -v
@@ -26,7 +27,7 @@ jobs:
       - run: npm audit --audit-level=high --prefix apps/control-plane
       - run: npm run check --prefix apps/control-plane
       - run: python -m unittest tests.test_demand_contract_lifecycle -v
-      - run: node --experimental-strip-types --test apps/control-plane/tests/profile_math.test.mjs apps/control-plane/tests/workspace_crypto.test.mjs apps/control-plane/tests/execution_outcome.test.mjs apps/control-plane/tests/runner_result.test.mjs apps/control-plane/tests/workload_manifest.test.mjs
+      - run: node --experimental-strip-types --test apps/control-plane/tests/profile_math.test.mjs apps/control-plane/tests/workspace_crypto.test.mjs apps/control-plane/tests/execution_outcome.test.mjs apps/control-plane/tests/runner_result.test.mjs apps/control-plane/tests/workload_manifest.test.mjs apps/control-plane/tests/lease_renewal.test.mjs
       - run: npx wrangler deploy --dry-run
         working-directory: apps/control-plane
       - run: npm ci --prefix apps/web

@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "HOSTED_READ_ONLY_OWNER_GRANT_LEDGER",
+  "observed_at": "2026-12-18T12:02:00.519Z",
+  "database": {
+    "provider": "Cloudflare D1",
+    "name": "berth-control",
+    "id": "f8db61c6-8eb3-4de9-805b-7a133db358c2"
+  },
+  "query": "SELECT g.request_cap + COALESCE(e.request_delta,0) AS authorized_attempt_cap, g.token_cap + COALESCE(e.token_delta,0) AS authorized_token_cap, (SELECT COUNT(*) FROM verification_attempts a WHERE a.workspace_id='owner') AS cumulative_attempts, (SELECT COALESCE(SUM(actual_tokens),0) FROM verification_attempts a WHERE a.workspace_id='owner' AND actual_tokens IS NOT NULL) AS provider_reported_tokens, (SELECT COALESCE(SUM(reserved_tokens),0) FROM verification_attempts a WHERE a.workspace_id='owner' AND actual_tokens IS NULL) AS unsettled_token_holds, (SELECT COUNT(*) FROM verification_attempts a WHERE a.workspace_id='owner' AND actual_tokens IS NULL) AS unsettled_attempts FROM verification_grant g LEFT JOIN (SELECT grant_id,SUM(request_delta) request_delta,SUM(token_delta) token_delta FROM verification_grant_extensions WHERE grant_id='initial-2026-12-16') e ON e.grant_id=g.id WHERE g.id='initial-2026-12-16'",
+  "result": {
+    "authorized_attempt_cap": 30,
+    "authorized_token_cap": 100000,
+    "cumulative_attempts": 14,
+    "provider_reported_tokens": 5746,
+    "unsettled_token_holds": 70628,
+    "unsettled_attempts": 7,
+    "conservatively_accounted_tokens": 76374,
+    "nominal_internal_attempt_headroom": 16,
+    "nominal_internal_token_headroom": 23626
+  },
+  "provenance": {
+    "provider_usage": "D1 attempt rows with numeric actual_tokens only",
+    "unsettled_exposure": "sum of reserved_tokens for owner rows with actual_tokens NULL",
+    "aggregate_portal_counters_used_for_settlement": false,
+    "unknown_holds_released": false
+  },
+  "context": "A same-time D1 activity query found five UNKNOWN_OUTCOME jobs, no queued/leased/running jobs, no enabled schedules, and no RESERVED attempts. The grant ledger includes seven unsettled attempt holds and is authoritative for the cumulative BERTH grant. Current external provider rolling quota remains UNKNOWN."
+}

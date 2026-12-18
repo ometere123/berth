@@ -17,6 +17,10 @@ MANIFEST_PATH = Path("evidence/evidence-manifest.json")
 def evidence_class(path: str) -> str:
     parts = Path(path).parts
     if parts[0] == "evidence":
+        if len(parts) > 1 and parts[1] == "hosted" and Path(path).name.startswith(
+            "berth-hackathon5-demo-"
+        ):
+            return "PUBLIC_DEMO_MIXED_EVIDENCE"
         if len(parts) > 1 and parts[1] == "live":
             if Path(path).name.startswith("real-trace-replay-"):
                 return "LIVE_TRACE_REPLAY"

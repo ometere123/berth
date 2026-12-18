@@ -104,7 +104,7 @@ class TransportGuardTests(unittest.TestCase):
         os.environ['CORTENSOR_API_KEY'] = 'owner-fixture-credential-should-not-be-sent'
         os.environ['RUNNER_CREDENTIAL_SCOPE'] = 'workspace-v1'
         call, kwargs = self.guarded(original=lambda **kw: (wire_authorization.append(kw['headers']['Authorization']) or {'usage': {'total_tokens': 73}, 'model': 'oss-20b'}))
-        kwargs['headers']['Authorization'] = 'Bearer owner-fixture-credential-should-not-be-sent'
+        kwargs['headers']['Authorization'] = 'Bearer header-fixture'
         run = agent._RUN_CONTEXT.get()
         run.update(workspace_id=workspace_id, workspace_credential=workspace_key)
         result = call(**kwargs)

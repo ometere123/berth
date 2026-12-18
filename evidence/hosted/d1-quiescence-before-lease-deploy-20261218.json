@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "HOSTED_READ_ONLY_MIGRATION_PRECONDITION",
+  "database": {
+    "provider": "Cloudflare D1",
+    "name": "berth-control",
+    "id": "f8db61c6-8eb3-4de9-805b-7a133db358c2"
+  },
+  "source_commit_before_change": "b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6",
+  "quiescence_observed_at": "2026-12-18T12:33:31.799Z",
+  "quiescence_query": "SELECT (SELECT COUNT(*) FROM jobs WHERE state IN ('QUEUED','LEASED','RUNNING')) AS nonterminal_jobs, (SELECT COUNT(*) FROM jobs WHERE state='UNKNOWN_OUTCOME') AS unknown_outcome_jobs, (SELECT COUNT(*) FROM schedules WHERE enabled=1) AS enabled_schedules, (SELECT COUNT(*) FROM schedules WHERE enabled=1 AND next_run_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now')) AS due_enabled_schedules, (SELECT COUNT(*) FROM verification_attempts WHERE state='RESERVED') AS reserved_attempts",
+  "quiescence_result": {
+    "nonterminal_jobs": 0,
+    "unknown_outcome_jobs": 5,
+    "enabled_schedules": 0,
+    "due_enabled_schedules": 0,
+    "reserved_attempts": 0
+  },
+  "schema_observed_at": "2026-12-18T12:35:22.121Z",
+  "jobs_columns_before_migration": [
+    "id", "workspace_id", "kind", "state", "idempotency_key", "revision_hash",
+    "created_at", "output_json", "error_code", "lease_expires_at", "fencing_token",
+    "schedule_id", "payload_json", "queue_enqueued_at"
+  ],
+  "worker_configuration_before_deployment": {
+    "name": "berth-control",
+    "version_id": "fba9b4d6-3642-4d1f-bad1-d96f8f24e14b",
+    "deployment_id": "d06cc374-f0d6-4f8a-9fba-0c67f3cf89dd",
+    "cron": "* * * * *",
+    "queue": "berth-executions",
+    "dead_letter_queue": "berth-executions-dead-letter",
+    "d1_binding": "berth-control"
+  },
+  "migration": "apps/control-plane/migrations/0022_fenced_lease_renewals.sql",
+  "migration_state_at_capture": "not applied",
+  "interpretation": "This is a read-only snapshot before the lease-renewal deployment. It establishes that the one-use production schedule has already terminated and the production D1 has no queued, leased or running jobs. The five historical unknown-outcome attempts remain held; the zero RESERVED count is not a zero-exposure statement. No inference or writes occurred during these observations."
+}

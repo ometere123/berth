@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "HOSTED_PUBLIC_ROUTE_BROWSER_VERIFICATION",
+  "observed_at": "2026-12-18T11:03:02Z",
+  "source": {
+    "url": "https://berth-console-eight.vercel.app/register",
+    "frontend_revision": "b103d9e2e4f0fda213a13f543e89f0e3b44cfaa6",
+    "browser": "Playwright Chromium",
+    "test_method": "Fresh browser page per viewport; no credentials submitted"
+  },
+  "viewports": [
+    {"width": 390, "height": 844, "status": 200, "heading": "Create your workspace.", "document_scroll_width": 390, "body_scroll_width": 390, "horizontal_overflow": false},
+    {"width": 768, "height": 1024, "status": 200, "heading": "Create your workspace.", "document_scroll_width": 768, "body_scroll_width": 768, "horizontal_overflow": false},
+    {"width": 1024, "height": 1024, "status": 200, "heading": "Create your workspace.", "document_scroll_width": 1024, "body_scroll_width": 1024, "horizontal_overflow": false},
+    {"width": 1440, "height": 1000, "status": 200, "heading": "Create your workspace.", "document_scroll_width": 1440, "body_scroll_width": 1440, "horizontal_overflow": false},
+    {"width": 1920, "height": 1000, "status": 200, "heading": "Create your workspace.", "document_scroll_width": 1920, "body_scroll_width": 1920, "horizontal_overflow": false}
+  ],
+  "screenshots": [
+    {"path": "docs/screenshots/berth-self-service-production-20261218/register-390.png", "pixels": "390x960", "sha256": "7129ea673889cac542f540afa54182f49a444f3961e8373ac0416269ae86df04"},
+    {"path": "docs/screenshots/berth-self-service-production-20261218/register-768.png", "pixels": "768x960", "sha256": "13ccf7c6b63e0d3f9b3392bf600924dc680739e3109ebe29cb9b89a915f07676"},
+    {"path": "docs/screenshots/berth-self-service-production-20261218/register-1024.png", "pixels": "1024x960", "sha256": "b1e844e11298a69fb193bc2d455e7bf8033efcfa6e10c6269400ba33fd70cb9d"},
+    {"path": "docs/screenshots/berth-self-service-production-20261218/register-1440.png", "pixels": "1440x960", "sha256": "3d6402d686a61cc8e423b17a5d78aeabebdd1dbe2c4d93e45e9011157c00618c"},
+    {"path": "docs/screenshots/berth-self-service-production-20261218/register-1920.png", "pixels": "1920x960", "sha256": "7d56301b0dd2fca38bd932c70ee76326a91f7ae778091a3e90af70af8e963275"}
+  ],
+  "limits": [
+    "This verifies the public registration page render and horizontal layout only.",
+    "No account creation or provider request was made by this browser check; hosted lifecycle is covered by self-service-onboarding-20261218.json."
+  ]
+}

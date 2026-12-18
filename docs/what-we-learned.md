@@ -34,6 +34,10 @@ A practical provider improvement would be an authenticated read-only per-request
 
 The successful flow demonstrates one useful registered tool, typed output, session isolation, acceptance predicates and one provider completion. The model is not authoritative for budget, optimization, approval or dispatch: CP-SAT plus an independent verifier makes the capacity decision. Durable memory, full native skills, delegation and every task/session lifecycle feature have not all been demonstrated in production and are not claimed based on fixtures.
 
+## Self-service onboarding finding
+
+The production registration route now creates a private workspace through the normal Vercel BFF → Worker → D1 path without an owner-issued invite. The hosted test confirmed a zero-request/zero-token budget, execution disabled, provider quota `UNKNOWN`, no credential, denied cross-tenant budget read, own-data export, and workspace disablement. It sent no provider request and left the owner ledger unchanged. This proves the no-provider onboarding boundary, not external tenant adoption, separate Cortensor organization identity, BYOK credential validity, or a tenant model workflow. The UI and screenshots make that distinction explicit at first use.
+
 ## Reproduction
 
 Verify the latest signed run and plan, then replay offline:

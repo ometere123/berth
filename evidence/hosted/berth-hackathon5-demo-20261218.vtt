@@ -1,0 +1,25 @@
+WEBVTT
+
+00:00:02.638 --> 00:00:14.579
+BERTH helps Cortensor builders decide which OpenMinion workloads they can safely schedule within known capacity. The public showcase is synthetic and cannot issue a provider request.
+
+00:00:17.334 --> 00:00:31.889
+Developers can create a private workspace without an invitation. New workspaces start with zero request and token limits, inference disabled, no provider credential, and quota unknown.
+
+00:00:35.526 --> 00:00:48.133
+The public playground exposes its assumptions. Change job count and capacity to explore the deterministic decision; these values are not provider measurements.
+
+00:00:51.278 --> 00:01:03.535
+Make the scenario infeasible. BERTH identifies the binding limit and rejects the plan. It does not reserve real provider capacity.
+
+00:01:05.729 --> 00:01:21.436
+The evidence desk links a completed OpenMinion 0.1.27 workflow. Its registered read-only tool ran; typed output passed four declared predicates. No new run is being triggered.
+
+00:01:25.893 --> 00:01:38.983
+The exact-plan scheduled occurrence settled 1,070 tokens at 184.781 seconds and auto-disabled after one run. Its signed receipt is independently verifiable.
+
+00:01:42.663 --> 00:02:00.460
+Three observations support a provisional profile: two application successes and one failure. On one saved trace, BERTH’s 16,000-token envelope overestimated the 1,070-token run; uncertainty and the tradeoff stay visible.
+
+00:02:03.975 --> 00:02:15.235
+Reproduce the plan and receipt checks from the keyless Quickstart, inspect the checksummed evidence, and try the public scenario. This recording sends no inference.

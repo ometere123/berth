@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "HOSTED_READ_ONLY_D1_QUIESCENCE",
+  "observed_at": "2026-12-18T11:57:13.190Z",
+  "database": {
+    "provider": "Cloudflare D1",
+    "name": "berth-control",
+    "id": "f8db61c6-8eb3-4de9-805b-7a133db358c2"
+  },
+  "query": "SELECT (SELECT COUNT(*) FROM jobs WHERE state IN ('QUEUED','LEASED','RUNNING')) AS nonterminal_jobs, (SELECT COUNT(*) FROM jobs WHERE state='UNKNOWN_OUTCOME') AS unknown_outcome_jobs, (SELECT COUNT(*) FROM schedules WHERE enabled=1) AS enabled_schedules, (SELECT COUNT(*) FROM schedules WHERE enabled=1 AND next_run_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now')) AS due_enabled_schedules, (SELECT COUNT(*) FROM verification_attempts WHERE state='RESERVED') AS reserved_attempts",
+  "result": {
+    "nonterminal_jobs": 0,
+    "unknown_outcome_jobs": 5,
+    "enabled_schedules": 0,
+    "due_enabled_schedules": 0,
+    "reserved_attempts": 0
+  },
+  "interpretation": "The one-use schedule is terminal and disabled; no job is queued, leased, or running. Five historical unknown-outcome jobs remain recorded. This read does not reconcile or release token holds, and the zero RESERVED count is not a zero-exposure statement.",
+  "operation": "read_only; no rows modified"
+}
