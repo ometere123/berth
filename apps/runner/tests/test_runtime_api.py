@@ -30,7 +30,10 @@ class RunnerApiTests(unittest.TestCase):
         self.assertEqual(result.json()['execution_policy'], {
             'provider_request_timeout_seconds': 240,
             'sdk_completion_timeout_seconds': 240,
+            'provider_attempts_per_workload': 1,
+            'max_output_tokens': 512,
             'llmctl_max_retries': 0,
+            'known_failure_retries': 0,
             'provider_fallback_enabled': False,
             'eligible_models': ['oss-20b', 'qwen'],
             'workspace_credential_scope': False,
@@ -92,7 +95,11 @@ class RunnerApiTests(unittest.TestCase):
         with patch('berth_runner.main.run_workload', side_effect=RuntimeError('fixture secret must not escape')):
             response = self.client.post('/internal/execute', headers={'Authorization': 'Bearer fixture-runner-token'}, json=body)
         self.assertEqual(response.status_code, 502)
-        self.assertEqual(response.json()['detail'], 'OpenMinion execution failed: RuntimeError')
+        detail = response.json()['detail']
+        self.assertEqual(detail['code'], 'UNEXPECTED_INTERNAL_EXCEPTION')
+        self.assertEqual(detail['stage'], 'runner_entry')
+        self.assertEqual(detail['diagnostics']['exception_type'], 'RuntimeError')
+        self.assertGreater(detail['diagnostics']['exception_message_bytes'], 0)
         self.assertNotIn('fixture secret', response.text)
 
     def test_settled_provider_response_with_rejected_application_output_is_not_unknown(self):
@@ -118,6 +125,8 @@ class RunnerApiTests(unittest.TestCase):
             response = self.client.post('/internal/execute', headers={'Authorization': 'Bearer fixture-runner-token'}, json=body)
         self.assertEqual(response.status_code, 422)
         self.assertEqual(response.json()['detail']['code'], 'MODEL_OUTPUT_SCHEMA_INVALID')
+        self.assertTrue(response.json()['detail']['provider_outcome_settled'])
+        self.assertTrue(response.json()['detail']['provider_usage_settled'])
         self.assertEqual(response.json()['detail']['provider_attempts'][0]['actual_tokens'], 67)
         self.assertNotIn('actual provider output', response.text)
 
@@ -139,6 +148,31 @@ class RunnerApiTests(unittest.TestCase):
             response = self.client.post('/internal/execute', headers={'Authorization': 'Bearer fixture-runner-token'}, json=body)
         self.assertEqual(response.status_code, 502)
         self.assertEqual(response.json()['detail']['code'], 'PROVIDER_OUTCOME_UNKNOWN')
+
+    def test_known_provider_failure_is_application_failed_but_usage_remains_unknown(self):
+        from berth_runner.agent import WorkloadExecutionFailure
+
+        failure = WorkloadExecutionFailure(
+            'PROVIDER_REQUEST_FAILED', 'sdk_completion',
+            provider_attempts=[{
+                'attempt_id': 'known-failed-attempt', 'outcome': 'FAILED', 'http_status': 503,
+                'actual_tokens': None, 'provider_latency_ms': 1200,
+            }],
+            tool_invocations=[],
+            diagnostics={'validation_stage': 'sdk_completion'},
+        )
+        body = {
+            'job_id': 'job-known-failed', 'workload_id': 'workload-fixture',
+            'adapter_id': 'docs-assistance', 'question': 'Explain known failure accounting',
+            'model': 'oss-20b', 'workload_intent': 'Explain settled provider failure',
+            'acceptance_criteria': ['preserve unknown token usage'],
+        }
+        with patch('berth_runner.main.run_workload', side_effect=failure):
+            response = self.client.post('/internal/execute', headers={'Authorization': 'Bearer fixture-runner-token'}, json=body)
+        self.assertEqual(response.status_code, 422)
+        detail = response.json()['detail']
+        self.assertTrue(detail['provider_outcome_settled'])
+        self.assertFalse(detail['provider_usage_settled'])
         self.assertIsNone(response.json()['detail']['provider_attempts'][0]['actual_tokens'])
 
     def test_workspace_credential_is_service_authenticated_and_fails_closed_until_enabled(self):

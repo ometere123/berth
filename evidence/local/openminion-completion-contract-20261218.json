@@ -1,0 +1,54 @@
+{
+  "schema": "berth.local-test-evidence.v1",
+  "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE",
+  "verified_at": "2026-12-18T04:38:33Z",
+  "source_revision": "worktree based on checkpoint 5dcbd90e50d4d19109e6155be3a2e54e0b0f67ca",
+  "purpose": "Offline diagnosis and regression coverage for OpenMinion 0.1.27 response normalization after provider HTTP success.",
+  "openminion": {
+    "pinned_version": "0.1.27",
+    "fixture_test_count": 13,
+    "fixture_cases": [
+      "valid typed JSON response",
+      "HTTP 200 with empty final content",
+      "reasoning-only response with reasoning redaction",
+      "length finish reason and truncated JSON",
+      "complete Markdown JSON fence normalization",
+      "malformed JSON redaction",
+      "missing required output fields",
+      "invalid and missing required citations",
+      "SDK response rejection despite provider HTTP 200",
+      "response content present in raw SDK payload but absent from normalized output",
+      "missing registered-tool invocation evidence",
+      "Cortensor OpenAI-compatible retry profile",
+      "unexpected SDK/application exception redaction"
+    ],
+    "integration_assertions": [
+      "provider response HTTP 200 and usage 55 tokens are settled even when SDK normalization raises ValueError",
+      "the application output remains rejected and is not marked successful",
+      "one provider request receives one reservation and one settlement; no retry is made",
+      "raw output and exception message content are absent from diagnostics",
+      "safe diagnostic fields are included in an Ed25519 signed receipt that the Python verifier authenticates",
+      "legacy output-response hashes and unrestricted failure messages are not copied into receipts"
+    ]
+  },
+  "test_results": {
+    "core_python": {"tests": 72, "result": "PASS"},
+    "runner_python": {"tests": 61, "result": "PASS"},
+    "control_plane_typescript": {"result": "PASS"},
+    "control_plane_node": {"tests": 16, "result": "PASS"},
+    "wrangler_dry_run": {"result": "PASS"},
+    "web_production_build": {"result": "PASS"},
+    "web_npm_audit": {"known_vulnerabilities": 0, "result": "PASS"},
+    "control_plane_npm_audit": {"known_vulnerabilities": 0, "result": "PASS"},
+    "python_pip_audit": {"environment": "fresh temporary venv using apps/runner/install_runtime.sh", "known_vulnerabilities": 0, "result": "PASS"},
+    "local_vertical_browser_fixture": {"tests": 1, "provider_calls": 0, "result": "PASS"},
+    "workspace_isolation_fixture": {"workspaces": 2, "provider_calls": 0, "result": "PASS"},
+    "playwright": {"passed": 16, "skipped": 2, "browsers": ["Chromium", "Firefox"], "result": "PASS"}
+  },
+  "limitations": [
+    "All response tests use deterministic fixtures; no new live inference was sent.",
+    "The prior production response body and exact failing substep were not retained, so the historical ValueError cause remains unknown.",
+    "These checks do not establish a successful production OpenMinion workflow, measured profile, verified plan, scheduled live execution, or signed live receipt.",
+    "This test run is against source preceding a new exact-commit GitHub Actions run; CI must run after the changes are committed."
+  ]
+}

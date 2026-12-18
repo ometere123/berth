@@ -10,7 +10,7 @@ import sys
 # importable in a monorepo without relying on a developer's PYTHONPATH.
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from .agent import WorkloadExecutionFailure, _PROVIDER_REQUEST_TIMEOUT_SECONDS, run_workload
+from .agent import WorkloadExecutionFailure, _PROVIDER_REQUEST_TIMEOUT_SECONDS, _safe_exception_diagnostics, run_workload
 from berth.planner import Problem, Job, Window, plan
 from berth.simulation import simulate
 import os
@@ -71,7 +71,10 @@ def health():return {
  'execution_policy':{
   'provider_request_timeout_seconds':_PROVIDER_REQUEST_TIMEOUT_SECONDS,
   'sdk_completion_timeout_seconds':_PROVIDER_REQUEST_TIMEOUT_SECONDS,
+  'provider_attempts_per_workload':1,
+  'max_output_tokens':512,
   'llmctl_max_retries':0,
+  'known_failure_retries':0,
   'provider_fallback_enabled':False,
   'eligible_models':['oss-20b','qwen'],
   'workspace_credential_scope':os.environ.get('RUNNER_CREDENTIAL_SCOPE')=='workspace-v1',
@@ -108,23 +111,32 @@ def execute(
    workspace_id=workspace_id,workspace_credential=workspace_credential,
   )
  except WorkloadExecutionFailure as e:
-  status=422 if not e.provider_attempts or e.provider_usage_settled else 502
+  status=422 if not e.provider_attempts or e.provider_outcome_settled else 502
   logger.warning(
-   'OpenMinion workload rejected code=%s stage=%s provider_attempts=%s provider_usage_settled=%s',
-   e.code,e.stage,len(e.provider_attempts),e.provider_usage_settled,
+   'OpenMinion workload rejected code=%s stage=%s provider_attempts=%s provider_outcome_settled=%s provider_usage_settled=%s',
+   e.code,e.stage,len(e.provider_attempts),e.provider_outcome_settled,e.provider_usage_settled,
   )
   raise HTTPException(status,{
    'code':e.code,
    'stage':e.stage,
    'provider_attempts':e.provider_attempts,
+   'provider_outcome_settled':e.provider_outcome_settled,
+   'provider_usage_settled':e.provider_usage_settled,
    'tool_invocations':e.tool_invocations,
    'diagnostics':e.diagnostics,
    'quality_checks':e.quality_checks,
   })
  except Exception as e:
-  error_type=type(e).__name__
-  logger.warning('OpenMinion execution failed exception_type=%s',error_type)
-  raise HTTPException(502,'OpenMinion execution failed: '+error_type)
+  safe_diagnostics=_safe_exception_diagnostics(e)
+  logger.error(
+   'OpenMinion execution failed code=UNEXPECTED_INTERNAL_EXCEPTION stage=runner_entry exception_type=%s exception_message_bytes=%s',
+   safe_diagnostics.get('exception_type'),safe_diagnostics.get('exception_message_bytes'),
+  )
+  raise HTTPException(502,{
+   'code':'UNEXPECTED_INTERNAL_EXCEPTION',
+   'stage':'runner_entry',
+   'diagnostics':safe_diagnostics,
+  })
 @app.post('/internal/plan')
 def make_plan(body:PlanInput,authorization:str|None=Header(default=None)):
  require(authorization)

@@ -45,8 +45,8 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual(config['providers']['openai']['tool_call_strategy'], 'fallback')
         self.assertEqual(config['gateway']['api_turn_timeout_seconds'], 390)
         self.assertEqual(config['runtime']['chat_turn_timeout_seconds'], 390.0)
-        self.assertEqual(config['runtime']['provider_retry_max_attempts'], 1)
-        self.assertEqual(config['providers']['openai']['max_tokens'], 192)
+        self.assertEqual(config['runtime']['provider_retry_max_attempts'], 0)
+        self.assertEqual(config['providers']['openai']['max_tokens'], 512)
         self.assertLess(240, config['gateway']['api_turn_timeout_seconds'])
         self.assertLess(config['gateway']['api_turn_timeout_seconds'], 420)
         self.assertLess(420, 480)  # Durable D1 lease is eight minutes.
@@ -259,7 +259,7 @@ class TransportGuardTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'credential unavailable'): call(**kwargs)
         self.assertEqual(FakeClient.events, [])
 
-    def test_known_upstream_failure_is_settled_before_explicit_retry(self):
+    def test_known_upstream_failure_is_settled_and_retries_are_disabled(self):
         error = LLMCtlError('PROVIDER_ERROR', 'fixture upstream failure', {'status_code': 503})
         calls = []
         def provider(**kwargs):
@@ -271,13 +271,13 @@ class TransportGuardTests(unittest.TestCase):
         with self.assertRaises(LLMCtlError) as caught: call(**kwargs)
         self.assertIs(caught.exception, error)
         self.assertEqual(caught.exception.code, 'PROVIDER_ERROR')
-        result = call(**kwargs)  # an explicit caller retry re-enters the shared boundary
-        self.assertEqual(result['usage']['total_tokens'], 17)
+        with self.assertRaises(LLMCtlError) as halted: call(**kwargs)
+        self.assertEqual(halted.exception.code, 'POLICY_DENIED')
         reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
         settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
-        self.assertEqual(len(calls), 2)
-        self.assertEqual(len({x['id'] for x in reservations}), 2)
-        self.assertEqual([x['state'] for x in settlements], ['FAILED', 'SUCCEEDED'])
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len({x['id'] for x in reservations}), 1)
+        self.assertEqual([x['state'] for x in settlements], ['FAILED'])
         self.assertEqual(settlements[0]['http_status'], 503)
 
     def test_direct_sdk_completion_does_not_hide_retry_attempts(self):
@@ -404,8 +404,8 @@ class TransportGuardTests(unittest.TestCase):
         self.assertTrue(all(url == 'https://api.cortensor.app/v1/chat/completions' for url in wire_urls))
         self.assertEqual(transport_timeouts, [240] * len(answers))
         payload_bytes = [len(json.dumps(payload, ensure_ascii=False, separators=(',', ':')).encode()) for payload in answers]
-        self.assertTrue(all(payload['max_tokens'] == 192 for payload in answers))
-        self.assertLessEqual(max(payload_bytes) + 192, 16000)
+        self.assertTrue(all(payload['max_tokens'] == 512 for payload in answers))
+        self.assertLessEqual(max(payload_bytes) + 512, 16000)
         self.assertEqual(result['sdk_version'], '0.1.27')
         self.assertEqual(result['actual_model'], 'oss-20b')
         self.assertEqual(result['actual_model_source'], 'PROVIDER_RESPONSE')
@@ -497,12 +497,86 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual(failure.code, 'MODEL_OUTPUT_JSON_INVALID')
         self.assertEqual(failure.stage, 'typed_output_validation')
         self.assertTrue(failure.provider_usage_settled)
+        self.assertTrue(failure.provider_outcome_settled)
         self.assertEqual(len(wire_calls), 1)
         self.assertEqual(len(settlements), 1)
         self.assertEqual(settlements[0]['state'], 'SUCCEEDED')
         self.assertEqual(settlements[0]['actual_tokens'], 55)
         self.assertEqual(failure.diagnostics['output_bytes'], len('private model text is not JSON'))
         self.assertNotIn('private model text', json.dumps(failure.diagnostics))
+
+    def test_sdk_value_error_after_http_200_is_classified_without_response_leak(self):
+        import tempfile
+
+        wire_calls = []
+        def provider(**kwargs):
+            wire_calls.append(kwargs['payload'])
+            return {
+                'model': 'oss-20b',
+                'choices': [{'message': {'role': 'assistant', 'content': '{"answer":"not retained"}'}, 'finish_reason': 'stop'}],
+                'usage': {'prompt_tokens': 44, 'completion_tokens': 11, 'total_tokens': 55},
+            }
+
+        openai_adapter._http_json_post = provider
+        with tempfile.TemporaryDirectory() as root:
+            os.environ['BERTH_OPENMINION_HOME'] = root + '/home'
+            os.environ['BERTH_OPENMINION_DATA'] = root + '/data'
+            with patch.object(openai_adapter, '_resolve_openai_response_content', side_effect=ValueError('PRIVATE_RESPONSE_TEXT must not escape')):
+                with self.assertRaises(agent.WorkloadExecutionFailure) as raised:
+                    agent.run_docs('Explain the conservative reservation rule.', 'oss-20b', 'sdk-value-error', 'workload-fixture')
+
+        failure = raised.exception
+        settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
+        reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
+        self.assertEqual(failure.code, 'SDK_RESPONSE_NORMALIZATION_FAILED')
+        self.assertEqual(failure.stage, 'sdk_completion')
+        self.assertTrue(failure.provider_usage_settled)
+        self.assertTrue(failure.provider_outcome_settled)
+        self.assertEqual(len(wire_calls), 1)
+        self.assertEqual(len(reservations), 1)
+        self.assertEqual(len(settlements), 1)
+        self.assertEqual(settlements[0]['state'], 'SUCCEEDED')
+        self.assertEqual(settlements[0]['actual_tokens'], 55)
+        self.assertEqual(failure.diagnostics['sdk_exception_type'], 'ValueError')
+        self.assertGreater(failure.diagnostics['sdk_error_message_bytes'], 0)
+        self.assertEqual(failure.diagnostics['provider_response_shapes'][0]['content_bytes'], len('{"answer":"not retained"}'))
+        self.assertNotIn('PRIVATE_RESPONSE_TEXT', json.dumps(failure.diagnostics))
+        self.assertNotIn('not retained', json.dumps(failure.diagnostics))
+
+    def test_actual_sdk_empty_and_reasoning_only_http_200_are_classified(self):
+        import tempfile
+
+        cases = [
+            ('MODEL_RESPONSE_EMPTY_FINAL_CONTENT', {'role': 'assistant', 'content': ''}),
+            ('MODEL_RESPONSE_REASONING_ONLY', {'role': 'assistant', 'content': '', 'reasoning_content': 'PRIVATE_REASONING_SENTINEL'}),
+        ]
+        for index, (expected_code, message) in enumerate(cases):
+            with self.subTest(code=expected_code), tempfile.TemporaryDirectory() as root:
+                FakeClient.events = []
+                wire_calls = []
+                def provider(**kwargs):
+                    wire_calls.append(kwargs['payload'])
+                    return {
+                        'model': 'oss-20b',
+                        'choices': [{'message': message, 'finish_reason': 'stop'}],
+                        'usage': {'prompt_tokens': 32, 'completion_tokens': 4, 'total_tokens': 36},
+                    }
+                openai_adapter._http_json_post = provider
+                os.environ['BERTH_OPENMINION_HOME'] = root + '/home'
+                os.environ['BERTH_OPENMINION_DATA'] = root + '/data'
+                with self.assertRaises(agent.WorkloadExecutionFailure) as raised:
+                    agent.run_docs('Explain when an empty response remains unknown.', 'oss-20b', f'empty-{index}', 'workload-fixture')
+
+                failure = raised.exception
+                settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
+                self.assertEqual(failure.code, expected_code)
+                self.assertTrue(failure.provider_usage_settled)
+                self.assertEqual(len(wire_calls), 1)
+                self.assertEqual(len(settlements), 1)
+                self.assertEqual(settlements[0]['state'], 'SUCCEEDED')
+                self.assertEqual(settlements[0]['actual_tokens'], 36)
+                self.assertEqual(len(failure.diagnostics['provider_response_shapes']), 1)
+                self.assertNotIn('PRIVATE_REASONING_SENTINEL', json.dumps(failure.diagnostics))
 
     def test_failed_user_acceptance_predicate_rejects_a_settled_sdk_completion(self):
         import tempfile

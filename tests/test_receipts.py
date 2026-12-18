@@ -33,9 +33,20 @@ class ReceiptTests(unittest.TestCase):
         result=subprocess.run(['node','--experimental-strip-types',str(script)],check=True,capture_output=True,text=True)
         document=json.loads(result.stdout)
         envelope=document['envelope']
+        failed_envelope=document['failed_envelope']
         self.assertEqual(document['derived_envelope'],envelope)
         self.assertEqual(set(envelope),{'schema_version','body','canonicalization','content_sha256','issuer_id','key_id','signature_algorithm','signature_base64'})
         validate_run_receipt_body(envelope['body'])
+        validate_run_receipt_body(failed_envelope['body'])
+        diagnostics=failed_envelope['body']['execution_diagnostics']
+        self.assertEqual(diagnostics['code'],'SDK_RESPONSE_NORMALIZATION_FAILED')
+        self.assertEqual(diagnostics['exception_type'],'ValueError')
+        self.assertEqual(diagnostics['token_usage']['total_tokens'],55)
+        self.assertTrue(diagnostics['response_shape']['raw_final_content_present'])
+        self.assertNotIn('output_sha256',json.dumps(failed_envelope['body']))
+        self.assertNotIn('PRIVATE_EXCEPTION_MESSAGE',json.dumps(failed_envelope['body']))
+        self.assertNotIn('PRIVATE_MODEL_RESPONSE',json.dumps(failed_envelope['body']))
+        self.assertTrue(verify_receipt_document(failed_envelope,document['trust_store'])['authenticity'])
         attempt=envelope['body']['attempts'][0]
         self.assertEqual(attempt['safe_request_id'],'gw-fixture-123')
         self.assertEqual(attempt['actual_model'],'oss-20b')

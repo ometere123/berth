@@ -124,6 +124,119 @@ function attemptState(row: AttemptRow): string {
   return "UNKNOWN_OUTCOME";
 }
 
+function safeLabel(value: unknown, pattern: RegExp, max = 80): string | null {
+  return typeof value === "string" && value.length <= max && pattern.test(value) ? value : null;
+}
+
+function safeInteger(value: unknown): number | null {
+  return Number.isSafeInteger(value) && Number(value) >= 0 ? Number(value) : null;
+}
+
+function safeKeyList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 32).flatMap((item) => {
+    const key = safeLabel(item, /^[A-Za-z0-9_.:-]{1,64}$/, 64);
+    return key ? [key] : [];
+  });
+}
+
+function safeShape(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  return {
+    normalized_fields: safeKeyList(raw.normalized_fields),
+    provider_fields: safeKeyList(raw.provider_fields),
+    choice_fields: safeKeyList(raw.choice_fields),
+    message_fields: safeKeyList(raw.message_fields),
+    raw_final_content_present: typeof raw.raw_final_content_present === "boolean" ? raw.raw_final_content_present : null,
+  };
+}
+
+function safeProviderShape(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  const usage = raw.token_usage && typeof raw.token_usage === "object" && !Array.isArray(raw.token_usage)
+    ? raw.token_usage as Record<string, unknown>
+    : {};
+  return {
+    provider_fields: safeKeyList(raw.provider_fields),
+    choice_count: safeInteger(raw.choice_count),
+    choice_fields: safeKeyList(raw.choice_fields),
+    message_fields: safeKeyList(raw.message_fields),
+    content_present: typeof raw.content_present === "boolean" ? raw.content_present : null,
+    content_bytes: safeInteger(raw.content_bytes),
+    reasoning_present: typeof raw.reasoning_present === "boolean" ? raw.reasoning_present : null,
+    finish_reason: safeLabel(raw.finish_reason, /^[A-Za-z0-9_.:-]{1,80}$/, 80),
+    token_usage: {
+      input_tokens: safeInteger(usage.input_tokens ?? usage.prompt_tokens),
+      output_tokens: safeInteger(usage.output_tokens ?? usage.completion_tokens),
+      total_tokens: safeInteger(usage.total_tokens),
+    },
+  };
+}
+
+function safeExecutionDiagnostics(data: Record<string, any> | undefined): Record<string, unknown> | undefined {
+  if (!data || typeof data !== "object") return undefined;
+  const diagnostics = data.diagnostics && typeof data.diagnostics === "object" && !Array.isArray(data.diagnostics)
+    ? data.diagnostics as Record<string, unknown>
+    : {};
+  const sdkDetails = diagnostics.sdk_error_details && typeof diagnostics.sdk_error_details === "object"
+    ? diagnostics.sdk_error_details as Record<string, unknown>
+    : {};
+  const usage = diagnostics.token_usage && typeof diagnostics.token_usage === "object" && !Array.isArray(diagnostics.token_usage)
+    ? diagnostics.token_usage as Record<string, unknown>
+    : {};
+  const exceptionType = safeLabel(
+    diagnostics.exception_type ?? diagnostics.sdk_exception_type,
+    /^[A-Za-z][A-Za-z0-9_]{0,79}$/,
+    80,
+  );
+  const exceptionModule = safeLabel(diagnostics.exception_module, /^[A-Za-z0-9_.]{1,120}$/, 120);
+  const category = safeLabel(
+    diagnostics.exception_message_category,
+    /^[a-z_]{1,64}$/,
+    64,
+  );
+  const stage = safeLabel(data.stage, /^[a-z_]{1,64}$/, 64);
+  const validationStage = safeLabel(diagnostics.validation_stage, /^[a-z_]{1,64}$/, 64);
+  const result: Record<string, unknown> = {
+    code: safeLabel(data.code, /^[A-Z0-9_]{1,64}$/, 64),
+    stage,
+    validation_stage: validationStage,
+    exception_type: exceptionType,
+    exception_module: exceptionModule,
+    exception_category: category,
+    exception_message_bytes: safeInteger(diagnostics.exception_message_bytes ?? diagnostics.sdk_error_message_bytes),
+    sdk_error_code: safeLabel(diagnostics.sdk_error_code, /^[A-Za-z0-9_.:-]{1,64}$/, 64),
+    finish_reason: safeLabel(
+      diagnostics.finish_reason ?? sdkDetails.finish_reason,
+      /^[A-Za-z0-9_.:-]{1,80}$/,
+      80,
+    ),
+    content_present: typeof diagnostics.content_present === "boolean" ? diagnostics.content_present : null,
+    reasoning_present: typeof diagnostics.reasoning_present === "boolean" ? diagnostics.reasoning_present : null,
+    output_bytes: safeInteger(diagnostics.output_bytes),
+    normalized_output_bytes: safeInteger(diagnostics.normalized_output_bytes),
+    tool_invocation_count: Array.isArray(data.tool_invocations) ? Math.min(data.tool_invocations.length, 100) : 0,
+    response_shape: safeShape(diagnostics.response_shape),
+    token_usage: {
+      input_tokens: safeInteger(usage.input_tokens ?? usage.prompt_tokens),
+      output_tokens: safeInteger(usage.output_tokens ?? usage.completion_tokens),
+      total_tokens: safeInteger(usage.total_tokens),
+      reasoning_tokens: safeInteger(usage.reasoning_tokens),
+      total_source: safeLabel(usage.total_source, /^[A-Za-z0-9_.:-]{1,24}$/, 24),
+    },
+    provider_response_shapes: Array.isArray(diagnostics.provider_response_shapes)
+      ? diagnostics.provider_response_shapes.slice(0, 8).flatMap((shape: unknown) => {
+          const safe = safeProviderShape(shape);
+          return safe ? [safe] : [];
+        })
+      : [],
+  };
+  if (!result.code && !result.stage && !validationStage && !exceptionType && !diagnostics.response_shape) return undefined;
+  return result;
+}
+
 export function buildRunReceiptBody(input: RunReceiptInput, rows: AttemptRow[]) {
   const refs = (row: AttemptRow, suffix: string) => [`attempt:${row.id}:${suffix}`];
   const attempts = rows.map((row) => {
@@ -213,14 +326,11 @@ export function buildRunReceiptBody(input: RunReceiptInput, rows: AttemptRow[]) 
   if (typeof input.data?.stage === "string" && /^[a-z_]{1,48}$/.test(input.data.stage)) {
     diagnosticNotes.push(`Application stage: ${input.data.stage}.`);
   }
-  const diagnostics = input.data?.diagnostics;
-  if (diagnostics && typeof diagnostics === "object" && !Array.isArray(diagnostics)) {
-    const outputBytes = diagnostics.output_bytes;
-    const outputHash = diagnostics.output_sha256;
-    if (Number.isSafeInteger(outputBytes) && outputBytes >= 0 && typeof outputHash === "string" && /^[a-f0-9]{64}$/.test(outputHash)) {
-      diagnosticNotes.push(`Unaccepted model response retained only as a ${outputBytes}-byte SHA-256 fingerprint: ${outputHash}.`);
-    }
+  const executionDiagnostics = safeExecutionDiagnostics(input.data);
+  if (executionDiagnostics?.code) {
+    diagnosticNotes.push(`Application completion classification: ${executionDiagnostics.code}.`);
   }
+  if (executionDiagnostics?.stage) diagnosticNotes.push(`Application validation stage: ${executionDiagnostics.stage}.`);
 
   return {
     schema_version: "1.0",
@@ -238,6 +348,7 @@ export function buildRunReceiptBody(input: RunReceiptInput, rows: AttemptRow[]) 
     quality_checks: qualityChecks,
     accounting_coverage: input.mode !== "LIVE" ? "FIXTURE" : knownUsage ? "COMPLETE_OBSERVED" : observed ? "PARTIAL_OBSERVED" : "UNKNOWN",
     diagnostic_notes: diagnosticNotes,
+    ...(executionDiagnostics ? { execution_diagnostics: executionDiagnostics } : {}),
     artifact_refs: [
       `job:${input.jobId}`,
       `workload-revision:sha256:${input.revisionHash}`,

@@ -2,68 +2,59 @@
 
 ## Current verified state — 2026-12-18
 
-This section reflects the latest production attempt and source checkpoint. The
-latest completed CI checkpoint is `ac2bbe63673f3b046b921a67eb75a3ecb2b575a1`
-on `work`; GitHub Actions run #39 passed on that exact commit. The current
-local runner and public-hero refinements are uncommitted and are not
-represented by that CI result. On resume, the fetched `origin/work` pointed to
-ancestor `b9702b4`; the local branch contains that history and is being
-fast-forwarded without force.
+The current source checkpoint before the new diagnostics edits is
+`5dcbd90e50d4d19109e6155be3a2e54e0b0f67ca` on `work`; exact GitHub Actions run
+[#41](https://github.com/ometere123/berth/actions/runs/50219637680) passed on
+that commit. The present worktree adds safe SDK completion diagnostics,
+response-contract regression tests, and updated evidence. Those changes have
+passed local tests but require a new exact-commit Actions run and deployment.
 
-At `ac2bbe6`, Vercel serves the production alias from deployment
-`dpl_HDhVS3fiSLht98rwVMDLgTzg7Wpy`; Cloudflare Worker `berth-control` was
-published as version `7d9cf59853334e188424cd18f8b9a9a8`; and Render service
-`berth-runner` was deployed as `dep-dci8p7s9v7es73bbcl80`. The latest hosted
-OpenMinion workflow therefore exercised the high-level Agent path before the
-uncommitted change described below.
+The production UI and control plane are deployed. The latest observed source
+revision for the frontend and runner predates this diagnostics change; the
+Cloudflare Worker, D1, Queue and one-minute Cron are present. Exact production
+service revisions must be refreshed from their platform records after the new
+runner revision is pushed.
 
-The authenticated job `6a8f01e2-b5ab-45ee-865f-e8c67f64b6a2` ended
-`UNKNOWN_OUTCOME`: two separately reserved `oss-20b` requests returned HTTP
-502 after 48.447s and 54.485s with the message
-`Model returned a function that was not advertised in this request.` No typed
-output, successful acceptance predicate, or completed workflow was produced.
-The attempts have null actual token usage and retain 20,012 reserved tokens.
-The signed, sanitized receipt and attempt detail are in
-[`../evidence/hosted/openminion-unknown-outcome-20261218.json`](../evidence/hosted/openminion-unknown-outcome-20261218.json).
-This establishes a BERTH/OpenMinion compatibility failure on the exercised
-path, not a Cortensor upstream defect.
+Production job `d8593e06-e19e-439b-9979-739d3aacc641` had an `oss-20b`
+provider attempt return HTTP 200, 690 tokens and 33,645ms latency. Render
+reported an application `ValueError`, and the Worker persisted
+`UNKNOWN_OUTCOME`; no typed output or accepted predicates were retained. The
+original response body and failing substep were absent from the authorized
+D1/evidence stores. This cannot be replayed or attributed to a specific SDK
+normalization bug. Earlier job `6a8f01e2-b5ab-45ee-865f-e8c67f64b6a2` received
+two HTTP 502 responses with the unadvertised-function message. Details are in
+the [hosted response/application mismatch record](../evidence/hosted/openminion-provider-response-application-unknown-20261218.json).
 
-The latest read-only D1 inspection showed 8 attempts and 70,744 conservatively
-accounted tokens against the cumulative 30-attempt / 100,000-token grant. The
-base grant is 50,000 tokens and its auditable owner-authorized extension adds
-50,000; neither the extension nor historical usage was reset. Seven attempts
-have unknown token usage and retain 70,628 tokens in holds; nominal D1
-headroom at that snapshot was 22 attempts / 29,256 tokens. No hold was
-released. Two `PARTIAL_TELEMETRY` profiles cover two incomplete workload runs
-and three request attempts; both have zero complete samples and include failed
-or unknown outcomes. There is no
-verified production plan or schedule. Both production receipts represent
-`UNKNOWN_OUTCOME`, so there is no successful live receipt. The owner-provided
-Free Plan snapshot and its 7,360 weekly tokens are
-dated 2026-12-16 historical evidence, not current Portal telemetry.
+The read-only D1 snapshot at `2026-12-18T04:17:56.678Z` records 9 cumulative
+attempts, 806 provider-reported tokens, 71,434 conservative project tokens,
+and 70,628 held across 7 attempts with unknown token usage. The nominal grant
+headroom is 21 attempts / 28,566 conservative tokens. There are no active jobs;
+three partial-telemetry profiles and three non-success receipts remain; no
+complete profile, verified plan, enabled schedule or active demand contract is
+present. No historical holds were released. See the
+[latest D1 evidence](../evidence/hosted/d1-ledger-read-20261218-response-diagnostics.json).
+Owner-provided Free Plan details remain historical (2026-12-16), not live
+quota telemetry.
 
-Uncommitted source changes use OpenMinion 0.1.27's public
-`APIRuntime.llm.client.complete` for one bounded completion after the registered
-read-only tool executes through `execute_tool_run`. The exact Cortensor HTTP
-endpoint remains inside the shared D1 reservation/settlement guard; function
-calling is not advertised, hidden retries are disabled, and the observed
-unadvertised-function 502 halts. The source retains Pydantic validation and
-deterministic workload predicates. This path has not completed a live workflow.
+The new source preserves one OpenMinion SDK completion after the registered
+read-only tool executes and keeps the provider request inside the D1
+reservation/settlement guard. It sets automatic retries to zero, caps each
+workload at one outbound request, and records safe validation stage, response
+shape, presence/length metadata, finish reason, token usage, and exception
+class/message length. It does not persist prompts, response bodies, reasoning
+or unrestricted exception strings. A 512-token output cap is covered by
+fixtures; the prior 690-token usage does not prove truncation was the historical
+cause.
 
-Local verification of those changes: 72 core tests, 41 runner tests,
-control-plane TypeScript check, Next.js production build, and Chromium/Firefox
-browser suite passed. The browser suite reports 16 passed and 2 configured
-local-vertical skips. All 4 public/auth routes and all 11 private workspace
-routes passed the responsive and accessibility checks in synthetic fixtures;
-public landing/showcase/auth captures were refreshed at 1440px and 390px and
-workspace management captures at 1920px, 1440px, 1024px, 768px and 390px.
-The live public root and
-showcase returned HTTP 200 at 390px and 1440px with no page errors or
-horizontal overflow. The 1440px capture exposed a headline wrap now corrected
-in the uncommitted style layer. Source and synthetic route screenshots for
-the graphite/violet palette are documented in
-[`UI_DESIGN_SYSTEM.md`](UI_DESIGN_SYSTEM.md) and
-[`screenshots/berth-ui-redesign-20261218/README.md`](screenshots/berth-ui-redesign-20261218/README.md).
+Local verification on the current source: 72 core tests, 61 runner tests,
+control-plane TypeScript and 16 Node tests, Wrangler dry run, Next.js production
+build, local vertical browser fixture, isolated two-workspace Worker/D1 test,
+and 16 Chromium/Firefox browser cases passed (2 configured local-vertical
+skips). npm audits found zero vulnerabilities; `pip-audit --strict` passed in a
+fresh temporary environment built with the repository's pinned patched
+OpenMinion wheel and runner lock. The task-specific test and limitation record
+is [here](../evidence/local/openminion-completion-contract-20261218.json).
+Fixtures and screenshots are not live provider evidence.
 
 The 88-row matrix currently records 9 PASS, 40 IN_PROGRESS, 38 NOT_RUN, and 1
 BLOCKED. These counts do not treat fixtures as hosted or live evidence.

@@ -1,0 +1,66 @@
+{
+  "schema": "berth.hosted-d1-observation.v1",
+  "evidence_class": "HOSTED_OBSERVATION",
+  "observed_at": "2026-12-18T04:17:56.678Z",
+  "source": {
+    "service": "Cloudflare D1",
+    "database_name": "berth-control",
+    "database_id": "f8db61c6-8eb3-4de9-805b-7a133db358c2",
+    "method": "Authenticated read-only D1 Studio SELECT queries",
+    "provider_signed": false
+  },
+  "grant": {
+    "attempt_cap": 30,
+    "base_token_cap": 50000,
+    "extension_attempt_delta": 0,
+    "extension_token_delta": 50000,
+    "effective_cumulative_token_cap": 100000,
+    "nominal_remaining_attempts": 21,
+    "nominal_remaining_conservative_tokens": 28566,
+    "authorization_ref": "Existing owner-authorized cumulative free-plan verification grant; no reset or new extension."
+  },
+  "attempts": {
+    "total": 9,
+    "provider_reported_tokens": 806,
+    "conservatively_accounted_tokens": 71434,
+    "attempts_with_unknown_token_usage": 7,
+    "unresolved_token_holds": 70628,
+    "by_state": {
+      "SUCCEEDED": {"count": 2, "provider_reported_tokens": 806, "held_tokens": 0},
+      "FAILED": {"count": 2, "provider_reported_tokens": 0, "held_tokens": 20012},
+      "UNKNOWN": {"count": 5, "provider_reported_tokens": 0, "held_tokens": 50616}
+    },
+    "hold_policy": "Unsettled reservations remain charged to the cumulative project grant; aggregate Portal usage has not been apportioned to individual requests."
+  },
+  "latest_attempt": {
+    "attempt_id": "62fdcf53-76e0-474b-b5ff-a1844b5f7c54",
+    "job_id": "d8593e06-e19e-439b-9979-739d3aacc641",
+    "model": "oss-20b",
+    "state": "SUCCEEDED",
+    "http_status": 200,
+    "actual_tokens": 690,
+    "reserved_tokens": 2469,
+    "provider_latency_ms": 33645,
+    "provider_request_id": "gw-a794d6e6-7e98-455b-8f50-d22742ceade9",
+    "settlement_source": "openminion_provider_response",
+    "started_at": "2026-12-18T02:57:48Z",
+    "finished_at": "2026-12-18T02:58:22Z"
+  },
+  "application_state": {
+    "active_jobs": 0,
+    "durable_job_states": {"UNKNOWN_OUTCOME": 5},
+    "profiles": {"PARTIAL_TELEMETRY": 3, "complete_measured": 0, "samples_total": 1, "provider_requests_total": 6, "measured_provider_tokens_total": 690},
+    "verified_plans": 0,
+    "enabled_schedules": 0,
+    "receipts_total": 3,
+    "receipts_with_success_outcome": 0,
+    "active_demand_contracts": 0
+  },
+  "limitations": [
+    "D1 is authoritative for BERTH's project reservations, not total provider account usage.",
+    "The owner-provided Free Plan and Portal usage snapshots are dated 2026-12-16 and are not continuously refreshed telemetry.",
+    "The seven null-token attempts remain held. No individual settlement was inferred from aggregate Portal totals.",
+    "The provider returned HTTP 200 and 690 tokens for the latest attempt, but its application job remained UNKNOWN_OUTCOME and has no retained typed output.",
+    "The historical response body and exact ValueError substep were absent from the inspected D1/evidence stores; this read does not identify the exception cause."
+  ]
+}

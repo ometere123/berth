@@ -63,9 +63,75 @@ const derivedEnvelope = await receipt({
   DB: db,
   RECEIPT_PRIVATE_KEY: b64(privateBytes),
 }, body);
+
+const failedBody = buildRunReceiptBody({
+  jobId: "fixture-rejected-job",
+  workloadId: "fixture-workload-1",
+  revision: 1,
+  revisionHash: "a".repeat(64),
+  model: "oss-20b",
+  adapterId: "docs-assistance",
+  inputFingerprint: "c".repeat(64),
+  mode: "LIVE",
+  outcome: "FAILED",
+  startedAt: start,
+  endedAt: end,
+  data: {
+    code: "SDK_RESPONSE_NORMALIZATION_FAILED",
+    stage: "sdk_completion",
+    tool_invocations: [],
+    diagnostics: {
+      validation_stage: "sdk_completion_response_normalization",
+      exception_type: "ValueError",
+      exception_module: "openminion.runtime.flow",
+      exception_message_category: "value_error",
+      exception_message_bytes: 64,
+      sdk_error_code: "PROVIDER_ERROR",
+      finish_reason: "stop",
+      content_present: true,
+      reasoning_present: false,
+      output_bytes: 0,
+      normalized_output_bytes: 0,
+      output_sha256: "d".repeat(64),
+      raw_error_message: "PRIVATE_EXCEPTION_MESSAGE",
+      response_body: "PRIVATE_MODEL_RESPONSE",
+      response_shape: {
+        normalized_fields: ["ok", "output_text", "usage"],
+        provider_fields: ["choices", "id", "model", "usage"],
+        choice_fields: ["finish_reason", "message"],
+        message_fields: ["content", "role"],
+        raw_final_content_present: true,
+      },
+      token_usage: {
+        input_tokens: 44,
+        output_tokens: 11,
+        total_tokens: 55,
+        reasoning_tokens: null,
+        total_source: "provider",
+      },
+      provider_response_shapes: [{
+        provider_fields: ["choices", "id", "model", "usage"],
+        choice_count: 1,
+        choice_fields: ["finish_reason", "message"],
+        message_fields: ["content", "role"],
+        content_present: true,
+        content_bytes: 128,
+        reasoning_present: false,
+        finish_reason: "stop",
+        token_usage: { prompt_tokens: 44, completion_tokens: 11, total_tokens: 55 },
+      }],
+    },
+  },
+}, []);
+const failedEnvelope = await receipt({
+  DB: db,
+  RECEIPT_PRIVATE_KEY: b64(privateBytes),
+  RECEIPT_PUBLIC_KEY: b64(publicBytes),
+}, failedBody);
 console.log(JSON.stringify({
   envelope,
   derived_envelope: derivedEnvelope,
+  failed_envelope: failedEnvelope,
   trust_store: {
     keys: [{
       issuer_id: envelope.issuer_id,
