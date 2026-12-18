@@ -620,6 +620,38 @@ test('running job canceled before any reservation cannot authorize a later provi
   } finally { db.close(); }
 });
 
+test('known provider outcomes with missing token usage still report retained token reservations', async () => {
+  for (const scenario of ['portal_failure_without_tokens', 'settled_failure_without_tokens']) {
+    const db = new SqliteD1();
+    const attemptId = `cancel-${scenario}`;
+    const providerRequestId = `gw-${scenario}-001`;
+    try {
+      db.seedJob();
+      seedOwnerAttempt(db, attemptId, 640);
+      if (scenario === 'portal_failure_without_tokens') {
+        db.sqlite.prepare("UPDATE verification_attempts SET state='UNKNOWN',provider_request_id=? WHERE id=?")
+          .run(providerRequestId, attemptId);
+        db.sqlite.prepare(`INSERT INTO verification_attempt_reconciliations(
+          id,attempt_id,provider_request_id,configured_model,provider_outcome,actual_tokens,actual_model,
+          provider_latency_ms,evidence_sha256,source,observed_at,recorded_at,actor_workspace_id,envelope_json
+        ) VALUES(?,?,?,'oss-20b','FAILED',NULL,'oss-20b',920,?,'OWNER_PORTAL_DETAIL_ATTESTATION',datetime('now'),datetime('now'),'owner','{}')`)
+          .run(`${attemptId}-reconciliation`, attemptId, providerRequestId, 'a'.repeat(64));
+      } else {
+        db.sqlite.prepare("UPDATE verification_attempts SET state='FAILED',http_status=500,provider_request_id=? WHERE id=?")
+          .run(providerRequestId, attemptId);
+      }
+
+      const canceled = await ownerMutation(db, `/api/v1/jobs/${jobId}/cancel`, { confirmed: true });
+      assert.equal(canceled.response.status, 202, JSON.stringify(canceled.body));
+      assert.equal(canceled.body.data.remote_outcome, 'SETTLED');
+      assert.equal(canceled.body.data.unsettled_reservations, 1);
+      assert.equal(canceled.body.data.reservation_retained, true);
+      assert.equal(db.sqlite.prepare('SELECT reserved_tokens,actual_tokens FROM verification_attempts WHERE id=?').get(attemptId).reserved_tokens, 640);
+      assert.equal(db.sqlite.prepare('SELECT actual_tokens FROM verification_attempts WHERE id=?').get(attemptId).actual_tokens, null);
+    } finally { db.close(); }
+  }
+});
+
 test('concurrent repeated cancellation is idempotent and increments the fence once', async () => {
   const db = new SqliteD1();
   try {

@@ -1,10 +1,10 @@
 {
   "schema_version": "1.0",
   "evidence_class": "LOCAL_WORKER_D1_FIXTURES_AND_BROWSER_TESTS",
-  "captured_at": "2026-12-18T14:15:16Z",
+  "captured_at": "2026-12-18T14:22:43Z",
   "repository": "ometere123/berth",
   "branch": "work",
-  "base_revision": "a89d34f09956a5a44edbad1fe92163d3ebf173f0",
+  "base_revision": "bb22a86d8a51e9eb771c9bc2b9d182b4b4d2639a",
   "worktree_changes_pending_commit_at_capture": true,
   "scope": "Job cancellation and Cortensor credential revocation state transitions; no production access or provider inference was used.",
   "commands": [
@@ -12,7 +12,7 @@
       "command": "node --experimental-strip-types --test apps/control-plane/tests/*.test.mjs",
       "working_directory": ".",
       "result": "PASS",
-      "passed": 35,
+      "passed": 36,
       "failed": 0,
       "skipped": 0,
       "coverage_notes": [
@@ -21,7 +21,8 @@
         "Late job completion and settlement are rejected by fencing/state checks",
         "Cancellation before any attempt blocks a later reservation",
         "Concurrent repeated cancellation is idempotent and increments the fence only once",
-        "Credential revocation disables the workspace budget, erases ciphertext, stops schedules, and preserves unknown holds"
+        "Credential revocation disables the workspace budget, erases ciphertext, stops schedules, and preserves unknown holds",
+        "Known provider outcomes with null usage preserve token holds, both with and without an exact Portal reconciliation"
       ]
     },
     {
@@ -46,7 +47,7 @@
       "command": "npx playwright test e2e/job-cancel.spec.ts --reporter=line",
       "working_directory": "apps/web",
       "result": "PASS",
-      "passed": 6,
+      "passed": 8,
       "failed": 0,
       "browsers": ["Chromium", "Firefox"],
       "coverage_notes": [
@@ -60,7 +61,7 @@
       "working_directory": "apps/web",
       "result": "INCONCLUSIVE_AFTER_ASSERTION_FIX",
       "initial_summary": {"passed": 26, "failed": 2, "skipped": 2},
-      "failure": "Both browser failures asserted superseded cancellation copy; implementation output was accurate. The updated focused cancellation suite passed 6/6 after the assertion was corrected.",
+      "failure": "Both browser failures asserted superseded cancellation copy; implementation output was accurate. After correcting the assertion and adding the missing-usage outcome case, the focused cancellation suite passed 8/8.",
       "skipped_reason": "Two local vertical browser checks were skipped by suite configuration."
     },
     {

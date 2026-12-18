@@ -31,19 +31,21 @@ async function signInAndOpenRuns(page: import('@playwright/test').Page, activeJo
       const body = request.postDataJSON();
       calls.push({ path, csrf: request.headers()['x-berth-csrf'], body });
       const unknown = id === 'job-running-0001';
+      const settledWithoutUsage = id === 'job-settled-missing-usage-0001';
+      const state = unknown || settledWithoutUsage ? 'UNKNOWN_OUTCOME' : 'CANCELED';
       const index = jobs.findIndex((candidate) => candidate.id === id);
-      if (index >= 0) jobs[index] = { ...jobs[index], state: unknown ? 'UNKNOWN_OUTCOME' : 'CANCELED' };
+      if (index >= 0) jobs[index] = { ...jobs[index], state };
       return json({
         job_id: id,
-        state: unknown ? 'UNKNOWN_OUTCOME' : 'CANCELED',
+        state,
         cancel_requested: true,
-        dispatch_stopped_confirmed: !unknown,
-        remote_outcome: unknown ? 'UNKNOWN' : 'NOT_SENT',
+        dispatch_stopped_confirmed: true,
+        remote_outcome: unknown ? 'UNKNOWN' : settledWithoutUsage ? 'SETTLED' : 'NOT_SENT',
         remote_cancel_confirmed: false,
-        attempts_recorded: unknown ? 1 : 0,
-        unsettled_reservations: unknown ? 1 : 0,
-        reservation_retained: unknown,
-      }, unknown ? 202 : 200);
+        attempts_recorded: unknown || settledWithoutUsage ? 1 : 0,
+        unsettled_reservations: unknown || settledWithoutUsage ? 1 : 0,
+        reservation_retained: unknown || settledWithoutUsage,
+      }, unknown || settledWithoutUsage ? 202 : 200);
     }
     return json({ error: `Unexpected fixture route: ${path}` }, 404);
   });
@@ -86,6 +88,13 @@ test('running cancellation reports unknown provider outcome and retained reserva
   await expect(page.getByRole('status')).toContainText('BERTH stopped further dispatch, but provider cancellation is unconfirmed. 1 reservation is retained pending reconciliation.');
   expect(calls).toEqual([{ path: '/api/v1/jobs/job-running-0001/cancel', csrf: 'csrf-fixture', body: { confirmed: true } }]);
   await expect(page.getByRole('button', { name: /Cancel run job-running-0001/ })).toHaveCount(0);
+});
+
+test('known provider outcome with missing usage still warns that tokens are held', async ({ page }) => {
+  await signInAndOpenRuns(page, { id: 'job-settled-missing-usage-0001', kind: 'DOCS_ASSISTANCE', state: 'RUNNING', created_at: '2026-12-17T10:00:00.000Z' });
+  await page.getByRole('button', { name: /Cancel run job-settled-missing-usage-0001/ }).click();
+  await page.getByRole('group', { name: 'Confirm cancellation of job job-settled-missing-usage-0001' }).getByRole('button', { name: 'Confirm cancellation' }).click();
+  await expect(page.getByRole('status')).toContainText('Provider outcome is recorded, but token usage remains unknown for 1 attempt; the conservative reservation is retained.');
 });
 
 test('non-owner workspace members do not see job cancellation controls', async ({ page }) => {

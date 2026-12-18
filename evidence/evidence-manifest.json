@@ -868,7 +868,7 @@
     },
     {
       "path": "evidence/local/cancel-revoke-regression-20261218.json",
-      "sha256": "c98268e8d53df575914cc78fe330461c0bdce1b17fbfe6db59ca7d53c50115bd",
+      "sha256": "76bc0e4831d7cc1c72ba35abda27b80fa328d2fe250ea848a32cb8ce2767eec6",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {

@@ -973,9 +973,9 @@ const app = {
    const row=await env.DB.prepare('SELECT id,state,fencing_token,schedule_id FROM jobs WHERE workspace_id=? AND id=?').bind(workspace,id).first<{id:string;state:string;fencing_token:number;schedule_id:string|null}>();if(!row)return json({error:'job not found'},404);
    if(row.state==='SUCCEEDED'||row.state==='FAILED')return json({error:'job is already terminal',data:{job_id:id,state:row.state,cancel_requested:false,remote_outcome:row.state}},409);
    const outcomeForJob=async(state:string)=>{
-    const attempts=await env.DB.prepare(`SELECT COUNT(*) AS total,SUM(CASE WHEN a.state IN ('RESERVED','UNKNOWN') AND a.actual_tokens IS NULL AND r.attempt_id IS NULL THEN 1 ELSE 0 END) AS unsettled FROM verification_attempts a LEFT JOIN verification_attempt_reconciliations r ON r.attempt_id=a.id WHERE a.workspace_id=? AND a.job_id=?`).bind(workspace,id).first<{total:number;unsettled:number|null}>();
-    const total=Number(attempts?.total||0),unsettled=Number(attempts?.unsettled||0);
-    return {job_id:id,state,cancel_requested:true,dispatch_stopped_confirmed:true,remote_outcome:total===0?'NOT_SENT':unsettled>0?'UNKNOWN':'SETTLED',remote_cancel_confirmed:false,attempts_recorded:total,unsettled_reservations:unsettled,reservation_retained:unsettled>0};
+    const attempts=await env.DB.prepare(`SELECT COUNT(*) AS total,SUM(CASE WHEN a.actual_tokens IS NULL AND r.actual_tokens IS NULL THEN 1 ELSE 0 END) AS unsettled_tokens,SUM(CASE WHEN a.state IN ('RESERVED','UNKNOWN') AND r.id IS NULL THEN 1 ELSE 0 END) AS unknown_provider_outcomes FROM verification_attempts a LEFT JOIN verification_attempt_reconciliations r ON r.attempt_id=a.id WHERE a.workspace_id=? AND a.job_id=?`).bind(workspace,id).first<{total:number;unsettled_tokens:number|null;unknown_provider_outcomes:number|null}>();
+    const total=Number(attempts?.total||0),unsettled=Number(attempts?.unsettled_tokens||0),unknown=Number(attempts?.unknown_provider_outcomes||0);
+    return {job_id:id,state,cancel_requested:true,dispatch_stopped_confirmed:true,remote_outcome:total===0?'NOT_SENT':unknown>0?'UNKNOWN':'SETTLED',remote_cancel_confirmed:false,attempts_recorded:total,unsettled_reservations:unsettled,reservation_retained:unsettled>0};
    };
    const alreadyStopped=row.state==='CANCELED'||row.state==='UNKNOWN_OUTCOME';
    if(alreadyStopped)return json({data:await outcomeForJob(row.state)},row.state==='UNKNOWN_OUTCOME'?202:200);
