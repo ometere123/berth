@@ -359,7 +359,7 @@ test('public entry, authenticated vertical workflow, evidence export and respons
     const sectionSlug = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const visualDir = join(process.cwd(), '..', '..', 'docs', 'screenshots', 'berth-ui-redesign-20261218');
     await mkdir(visualDir, { recursive: true });
-    for (const width of [390, 768, 1024, 1440]) {
+    for (const width of [390, 768, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       if (width === 390) {
         const sidebar = page.locator('.sidebar');
@@ -427,7 +427,7 @@ test('public entry, authenticated vertical workflow, evidence export and respons
   await expect(page.getByText('NOT CONFIGURED', { exact: true })).toBeVisible();
   await expect.poll(() => state.budget?.enabled).toBe(false);
 
-  const workspaceScreenshotDir = join(process.cwd(), 'evidence', 'ui-review');
+  const workspaceScreenshotDir = join(process.cwd(), '..', '..', 'docs', 'screenshots', 'berth-ui-redesign-20261218');
   await mkdir(workspaceScreenshotDir, { recursive: true });
   for (const width of [1920, 1440, 1024, 768, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
@@ -440,11 +440,15 @@ test('public entry, authenticated vertical workflow, evidence export and respons
     if ([1920, 1440, 1024, 768, 390].includes(width)) {
       const screenshot = await page.screenshot();
       await testInfo.attach(`workspace-management-${width}`, { body: screenshot, contentType: 'image/png' });
-      await writeFile(join(workspaceScreenshotDir, `workspace-management-${width}.png`), screenshot);
+      if (testInfo.project.name === 'chromium') {
+        await writeFile(join(workspaceScreenshotDir, `berth-redesign-workspace-management-${width}.png`), screenshot);
+      }
     }
   }
   await page.getByRole('heading', { name: 'Workspace budget' }).scrollIntoViewIfNeeded();
-  await writeFile(join(workspaceScreenshotDir, 'workspace-budget-390.png'), await page.screenshot());
+  if (testInfo.project.name === 'chromium') {
+    await writeFile(join(workspaceScreenshotDir, 'berth-redesign-workspace-budget-390.png'), await page.screenshot());
+  }
   await page.setViewportSize({ width: 1440, height: 900 });
 
   const workspaceDownloadPromise = page.waitForEvent('download');
@@ -594,14 +598,18 @@ test('invitation onboarding accepts a one-time token without putting it in brows
   await expect(page.getByRole('heading', { name: 'Accept your invitation.' })).toBeVisible();
   const invitationAccessibility = await new AxeBuilder({ page }).analyze();
   expect(invitationAccessibility.violations, JSON.stringify(invitationAccessibility.violations.map((violation) => ({ id: violation.id, help: violation.help, nodes: violation.nodes.map((node) => ({ target: node.target, summary: node.failureSummary })) })), null, 2)).toEqual([]);
-  const invitationScreenshotDir = join(process.cwd(), 'evidence', 'ui-review');
+  const invitationScreenshotDir = join(process.cwd(), '..', '..', 'docs', 'screenshots', 'berth-ui-redesign-20261218');
   await mkdir(invitationScreenshotDir, { recursive: true });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await writeFile(join(invitationScreenshotDir, 'invitation-onboarding-1440.png'), await page.screenshot());
+  if (testInfo.project.name === 'chromium') {
+    await writeFile(join(invitationScreenshotDir, 'berth-redesign-invitation-1440.png'), await page.screenshot());
+  }
   await page.setViewportSize({ width: 390, height: 844 });
   const invitationMobileScreenshot = await page.screenshot();
   await testInfo.attach('invitation-onboarding-mobile', { body: invitationMobileScreenshot, contentType: 'image/png' });
-  await writeFile(join(invitationScreenshotDir, 'invitation-onboarding-390.png'), invitationMobileScreenshot);
+  if (testInfo.project.name === 'chromium') {
+    await writeFile(join(invitationScreenshotDir, 'berth-redesign-invitation-390.png'), invitationMobileScreenshot);
+  }
   const token = page.getByLabel('One-time invitation token');
   await token.fill('fixture-private-invite-token');
   await page.getByRole('button', { name: /Accept and open workspace/ }).click();

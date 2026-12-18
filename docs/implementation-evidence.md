@@ -1,6 +1,77 @@
 # Implementation evidence and limitations
 
-## Current continuation snapshot — 2026-12-18
+## Current verified state — 2026-12-18
+
+This section reflects the latest production attempt and source checkpoint. The
+latest completed CI checkpoint is `ac2bbe63673f3b046b921a67eb75a3ecb2b575a1`
+on `work`; GitHub Actions run #39 passed on that exact commit. The current
+local runner and public-hero refinements are uncommitted and are not
+represented by that CI result. On resume, the fetched `origin/work` pointed to
+ancestor `b9702b4`; the local branch contains that history and is being
+fast-forwarded without force.
+
+At `ac2bbe6`, Vercel serves the production alias from deployment
+`dpl_HDhVS3fiSLht98rwVMDLgTzg7Wpy`; Cloudflare Worker `berth-control` was
+published as version `7d9cf59853334e188424cd18f8b9a9a8`; and Render service
+`berth-runner` was deployed as `dep-dci8p7s9v7es73bbcl80`. The latest hosted
+OpenMinion workflow therefore exercised the high-level Agent path before the
+uncommitted change described below.
+
+The authenticated job `6a8f01e2-b5ab-45ee-865f-e8c67f64b6a2` ended
+`UNKNOWN_OUTCOME`: two separately reserved `oss-20b` requests returned HTTP
+502 after 48.447s and 54.485s with the message
+`Model returned a function that was not advertised in this request.` No typed
+output, successful acceptance predicate, or completed workflow was produced.
+The attempts have null actual token usage and retain 20,012 reserved tokens.
+The signed, sanitized receipt and attempt detail are in
+[`../evidence/hosted/openminion-unknown-outcome-20261218.json`](../evidence/hosted/openminion-unknown-outcome-20261218.json).
+This establishes a BERTH/OpenMinion compatibility failure on the exercised
+path, not a Cortensor upstream defect.
+
+The latest read-only D1 inspection showed 8 attempts and 70,744 conservatively
+accounted tokens against the cumulative 30-attempt / 100,000-token grant. The
+base grant is 50,000 tokens and its auditable owner-authorized extension adds
+50,000; neither the extension nor historical usage was reset. Seven attempts
+have unknown token usage and retain 70,628 tokens in holds; nominal D1
+headroom at that snapshot was 22 attempts / 29,256 tokens. No hold was
+released. Two `PARTIAL_TELEMETRY` profiles cover two incomplete workload runs
+and three request attempts; both have zero complete samples and include failed
+or unknown outcomes. There is no
+verified production plan or schedule. Both production receipts represent
+`UNKNOWN_OUTCOME`, so there is no successful live receipt. The owner-provided
+Free Plan snapshot and its 7,360 weekly tokens are
+dated 2026-12-16 historical evidence, not current Portal telemetry.
+
+Uncommitted source changes use OpenMinion 0.1.27's public
+`APIRuntime.llm.client.complete` for one bounded completion after the registered
+read-only tool executes through `execute_tool_run`. The exact Cortensor HTTP
+endpoint remains inside the shared D1 reservation/settlement guard; function
+calling is not advertised, hidden retries are disabled, and the observed
+unadvertised-function 502 halts. The source retains Pydantic validation and
+deterministic workload predicates. This path has not completed a live workflow.
+
+Local verification of those changes: 72 core tests, 41 runner tests,
+control-plane TypeScript check, Next.js production build, and Chromium/Firefox
+browser suite passed. The browser suite reports 16 passed and 2 configured
+local-vertical skips. All 4 public/auth routes and all 11 private workspace
+routes passed the responsive and accessibility checks in synthetic fixtures;
+public landing/showcase/auth captures were refreshed at 1440px and 390px and
+workspace management captures at 1920px, 1440px, 1024px, 768px and 390px.
+The live public root and
+showcase returned HTTP 200 at 390px and 1440px with no page errors or
+horizontal overflow. The 1440px capture exposed a headline wrap now corrected
+in the uncommitted style layer. Source and synthetic route screenshots for
+the graphite/violet palette are documented in
+[`UI_DESIGN_SYSTEM.md`](UI_DESIGN_SYSTEM.md) and
+[`screenshots/berth-ui-redesign-20261218/README.md`](screenshots/berth-ui-redesign-20261218/README.md).
+
+The 88-row matrix currently records 9 PASS, 40 IN_PROGRESS, 38 NOT_RUN, and 1
+BLOCKED. These counts do not treat fixtures as hosted or live evidence.
+
+## Historical continuation snapshot before the latest live attempt — superseded
+
+The following checkpoint notes are retained for history; current deployment,
+grant, test, and workflow state is recorded above.
 
 This section supersedes historical counts and deployment notes below. The
 current pushed checkpoint is `ac291e7e98c893bf8fcb4e1c0606f45e34032052` on
@@ -49,18 +120,11 @@ source raises the bound to 240 seconds and reports its policy from `/healthz`;
 that change has not yet been confirmed on the hosted runner. The successful
 workspace smoke does not establish live OpenMinion execution.
 
-Current local checks: 72 core tests and 40 runner tests passed; all 7
-control-plane math/credential-crypto tests passed; production Next build,
-TypeScript, Wrangler dry run, pip-audit and both npm audits passed; the full
-dual-browser Playwright suite passed 16 tests with 2 configured local-vertical
-skips. The separate browser-to-Next BFF-to-Worker/D1-to-fixture-runner-to-signed-
-receipt workflow passed in Chromium, with zero provider requests. The isolated
-local Worker/D1 workspace test also passed, with zero provider calls. The public pages were
-checked at 390, 768, 1024, 1440, and 1920 pixels; workspace management was
-captured at those same widths. Axe reported no violations in the exercised
-Chromium and Firefox routes. The screenshots are local synthetic fixture
-renders. Tenant behavior additionally passed the hosted smoke described above;
-neither result is evidence of a successful live OpenMinion workflow.
+At the ac291e7 historical checkpoint, local checks included 72 core tests and
+40 runner tests, seven control-plane tests, a production Next build,
+TypeScript, Wrangler dry run, pip-audit, npm audits, and the dual-browser suite.
+Current test results are recorded in the status block above and
+[`STATUS.md`](../STATUS.md).
 
 The original matrix currently stands at 9 PASS, 40 IN_PROGRESS, 38 NOT_RUN,
 and 1 BLOCKED; status is tracked row-by-row in

@@ -1,0 +1,188 @@
+{
+  "evidence_class": "LIVE_PRODUCTION_ATTEMPT_UNKNOWN_OUTCOME",
+  "claim_scope": "One authenticated production OpenMinion workload was attempted. The job did not produce typed output, satisfy acceptance predicates, or complete the application workflow.",
+  "failure_finding": "Both bounded completion requests received HTTP 502 with the response message 'Model returned a function that was not advertised in this request.' This is a confirmed BERTH/OpenMinion integration incompatibility observed on the provider route; it is not attributed to Cortensor as an upstream defect.",
+  "source": "authenticated Vercel BFF -> Cloudflare Worker -> D1/Queue -> Render OpenMinion 0.1.27 -> Cortensor",
+  "observed_at": "2026-12-18T01:46:40.529815+00:00",
+  "deployment_revision": "ac2bbe63673f3b046b921a67eb75a3ecb2b575a1",
+  "provider": "cortensor",
+  "configured_model": "oss-20b",
+  "actual_model": null,
+  "workflow": {
+    "workload_id": "322f8c28-5d3c-405a-bbaa-24177bc80fca",
+    "revision": 1,
+    "revision_hash": "05addac4c59ea718aa84f30eed619b1dea76915e39372a89996148dd08206b97",
+    "job_id": "6a8f01e2-b5ab-45ee-865f-e8c67f64b6a2",
+    "job_state": "UNKNOWN_OUTCOME",
+    "provider_error_code": "HTTP_502",
+    "provider_error_message": "Model returned a function that was not advertised in this request.",
+    "mode": null,
+    "provider_attempts": 0,
+    "tool_verified": false,
+    "tool_source_id": null,
+    "acceptance_checks": [],
+    "elapsed_ms": null,
+    "output": null,
+    "quality_checks": null
+  },
+  "accounting": {
+    "provider_attempts_before": 6,
+    "provider_attempts_after": 8,
+    "accounted_tokens_before": 50732,
+    "accounted_tokens_after": 70744,
+    "attempts_delta": 2,
+    "conservative_accounted_tokens_delta": 20012
+  },
+  "profile": {
+    "id": "52edca68-acee-42f2-840c-26a73636a3ef",
+    "revision": 1,
+    "version": 1,
+    "model": "oss-20b",
+    "status": "PARTIAL_TELEMETRY",
+    "sample_count": 0,
+    "request_count": 2,
+    "measured_tokens": null,
+    "token_p95": null,
+    "successful_token_p95": null,
+    "successful_sample_count": 0,
+    "unknown_count": 2,
+    "failure_count": 1,
+    "run_count": 1,
+    "complete_run_count": 0,
+    "observed_from": "2026-12-18T01:44:37.985Z",
+    "observed_to": "2026-12-18T01:44:37.985Z",
+    "updated_at": "2026-12-18T01:46:38.132Z"
+  },
+  "receipt": {
+    "schema_version": "1.0",
+    "body": {
+      "schema_version": "1.0",
+      "mode": "LIVE",
+      "run_id": "6a8f01e2-b5ab-45ee-865f-e8c67f64b6a2",
+      "workload_id": "322f8c28-5d3c-405a-bbaa-24177bc80fca",
+      "workload_revision": 1,
+      "sdk_version": "unknown",
+      "provider_adapter_version": "openminion@0.1.27:cortensor-openai-compat",
+      "input_fingerprint": "0c1fa9c0fc0602a30664b9f258d2fd22c7230c07152c110f98202d23ca95728e",
+      "started_at": "2026-12-18T01:44:39.976Z",
+      "ended_at": "2026-12-18T01:46:36.797Z",
+      "outcome": "UNKNOWN_OUTCOME",
+      "attempts": [
+        {
+          "attempt_id": "a0b83947-62e8-4186-96ea-aa4a8869a46c",
+          "call_id": "a0b83947-62e8-4186-96ea-aa4a8869a46c",
+          "provider": "cortensor",
+          "configured_model": "oss-20b",
+          "actual_model": null,
+          "purpose": "openminion:docs-assistance",
+          "state": "FAILED",
+          "start_at": "2026-12-18T01:44:51.000Z",
+          "finished_at": "2026-12-18T01:45:40.000Z",
+          "elapsed_ms": 49000,
+          "metrics": [
+            {
+              "dimension": "REQUESTS",
+              "value": 1,
+              "source": "OBSERVED",
+              "missing_reason": null,
+              "evidence_refs": [
+                "attempt:a0b83947-62e8-4186-96ea-aa4a8869a46c:http-status"
+              ]
+            },
+            {
+              "dimension": "INPUT_TOKENS",
+              "value": null,
+              "source": "UNKNOWN",
+              "missing_reason": "BERTH settlement records total tokens only; input/output split was not returned.",
+              "evidence_refs": []
+            },
+            {
+              "dimension": "OUTPUT_TOKENS",
+              "value": null,
+              "source": "UNKNOWN",
+              "missing_reason": "BERTH settlement records total tokens only; input/output split was not returned.",
+              "evidence_refs": []
+            },
+            {
+              "dimension": "TOTAL_TOKENS",
+              "value": null,
+              "source": "UNKNOWN",
+              "missing_reason": "Provider usage telemetry is unavailable; the conservative reservation remains accounted.",
+              "evidence_refs": []
+            }
+          ],
+          "safe_request_id": null,
+          "error_code": "HTTP_502"
+        },
+        {
+          "attempt_id": "f77bdecc-b293-443a-8b9d-78dbb5716fba",
+          "call_id": "f77bdecc-b293-443a-8b9d-78dbb5716fba",
+          "provider": "cortensor",
+          "configured_model": "oss-20b",
+          "actual_model": null,
+          "purpose": "openminion:docs-assistance",
+          "state": "FAILED",
+          "start_at": "2026-12-18T01:45:41.000Z",
+          "finished_at": "2026-12-18T01:46:36.000Z",
+          "elapsed_ms": 55000,
+          "metrics": [
+            {
+              "dimension": "REQUESTS",
+              "value": 1,
+              "source": "OBSERVED",
+              "missing_reason": null,
+              "evidence_refs": [
+                "attempt:f77bdecc-b293-443a-8b9d-78dbb5716fba:http-status"
+              ]
+            },
+            {
+              "dimension": "INPUT_TOKENS",
+              "value": null,
+              "source": "UNKNOWN",
+              "missing_reason": "BERTH settlement records total tokens only; input/output split was not returned.",
+              "evidence_refs": []
+            },
+            {
+              "dimension": "OUTPUT_TOKENS",
+              "value": null,
+              "source": "UNKNOWN",
+              "missing_reason": "BERTH settlement records total tokens only; input/output split was not returned.",
+              "evidence_refs": []
+            },
+            {
+              "dimension": "TOTAL_TOKENS",
+              "value": null,
+              "source": "UNKNOWN",
+              "missing_reason": "Provider usage telemetry is unavailable; the conservative reservation remains accounted.",
+              "evidence_refs": []
+            }
+          ],
+          "safe_request_id": null,
+          "error_code": "HTTP_502"
+        }
+      ],
+      "quality_checks": [],
+      "accounting_coverage": "PARTIAL_OBSERVED",
+      "diagnostic_notes": [
+        "Actual token usage is incomplete; 20012 reserved tokens remain conservatively accounted.",
+        "Run outcome: UNKNOWN_OUTCOME."
+      ],
+      "artifact_refs": [
+        "job:6a8f01e2-b5ab-45ee-865f-e8c67f64b6a2",
+        "workload-revision:sha256:05addac4c59ea718aa84f30eed619b1dea76915e39372a89996148dd08206b97"
+      ]
+    },
+    "canonicalization": "RFC8785",
+    "content_sha256": "e27cb7008a27cb1f4e5b13bab1ca52d992db95ee01749e06d24e271abeb15143",
+    "signature_algorithm": "Ed25519",
+    "signature_base64": "rhrwR89eeRG86QeU8UN6e4CfT/ElhYyN8SvEVX+ROB0KBcRZHnq7JhbCd1ftm6uIdNnIakqQvWtfo8LcwSo8Bg==",
+    "issuer_id": "berth-owner-workspace",
+    "key_id": "berth-ed25519-6453b2f10d147d42"
+  },
+  "trust": {
+    "issuer_id": "berth-owner-workspace",
+    "key_id": "berth-ed25519-6453b2f10d147d42",
+    "algorithm": "Ed25519",
+    "public_key_base64": "MCowBQYDK2VwAyEABsnMgMi3Mrsn1P+yYcUGGnY4O25H0XaG2DS/dhI+b54="
+  }
+}

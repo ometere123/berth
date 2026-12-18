@@ -29,7 +29,7 @@ class RunnerApiTests(unittest.TestCase):
         self.assertEqual(result.json()['sdk'], '0.1.27')
         self.assertEqual(result.json()['execution_policy'], {
             'provider_request_timeout_seconds': 240,
-            'agent_turn_timeout_seconds': 390,
+            'sdk_completion_timeout_seconds': 240,
             'llmctl_max_retries': 0,
             'provider_fallback_enabled': False,
             'eligible_models': ['oss-20b', 'qwen'],

@@ -1,0 +1,62 @@
+{
+  "schema": "berth.hosted-d1-observation.v1",
+  "evidence_class": "HOSTED_OBSERVATION",
+  "observed_at": "2026-12-18T02:32:50.796Z",
+  "source": {
+    "service": "Cloudflare D1",
+    "database_name": "berth-control",
+    "database_id": "f8db61c6-8eb3-4de9-805b-7a133db358c2",
+    "method": "Authenticated read-only D1 Studio SELECT queries",
+    "provider_signed": false
+  },
+  "grant": {
+    "attempt_cap": 30,
+    "base_token_cap": 50000,
+    "extension_token_delta": 50000,
+    "effective_cumulative_token_cap": 100000,
+    "extension_authorization_ref": "Owner-authorized cumulative free-plan verification ceiling raised from 50000 to 100000 tokens; request ceiling remains 30."
+  },
+  "attempts": {
+    "total": 8,
+    "conservatively_accounted_tokens": 70744,
+    "nominal_remaining_attempts": 22,
+    "nominal_remaining_tokens": 29256,
+    "by_state": {
+      "SUCCEEDED": {
+        "count": 1,
+        "provider_reported_tokens": 116,
+        "token_unknown_holds": 0
+      },
+      "FAILED": {
+        "count": 2,
+        "provider_reported_tokens": 0,
+        "token_unknown_holds": 20012
+      },
+      "UNKNOWN": {
+        "count": 5,
+        "provider_reported_tokens": 0,
+        "token_unknown_holds": 50616
+      }
+    },
+    "attempts_with_unknown_token_usage": 7,
+    "unsettled_token_holds": 70628,
+    "hold_policy": "Unsettled reservations remain charged to the project grant; no aggregate Portal usage was attributed to individual attempts."
+  },
+  "product_state": {
+    "active_jobs": 0,
+    "workload_profiles": 2,
+    "complete_measured_profiles": 0,
+    "partial_telemetry_profiles": 2,
+    "verified_plans": 0,
+    "enabled_schedules": 0,
+    "run_receipts": 2,
+    "successful_live_receipts": 0,
+    "receipt_outcomes": ["UNKNOWN_OUTCOME", "UNKNOWN_OUTCOME"]
+  },
+  "limitations": [
+    "D1 is authoritative for BERTH's project reservation ledger, not for provider-reported total usage.",
+    "The nominal remaining project grant does not establish current Cortensor rolling-window headroom.",
+    "The Portal Free Plan observation and request-log data are owner-provided and dated 2026-12-16.",
+    "The two FAILED attempts have known HTTP failure results but unknown token consumption; the five UNKNOWN attempts have unresolved provider outcomes and token consumption."
+  ]
+}

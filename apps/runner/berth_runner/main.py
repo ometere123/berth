@@ -10,7 +10,7 @@ import sys
 # importable in a monorepo without relying on a developer's PYTHONPATH.
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from .agent import AGENT_TURN_TIMEOUT_SECONDS, _PROVIDER_REQUEST_TIMEOUT_SECONDS, run_workload
+from .agent import _PROVIDER_REQUEST_TIMEOUT_SECONDS, run_workload
 from berth.planner import Problem, Job, Window, plan
 from berth.simulation import simulate
 import os
@@ -70,7 +70,7 @@ def health():return {
  'sdk':'0.1.27',
  'execution_policy':{
   'provider_request_timeout_seconds':_PROVIDER_REQUEST_TIMEOUT_SECONDS,
-  'agent_turn_timeout_seconds':AGENT_TURN_TIMEOUT_SECONDS,
+  'sdk_completion_timeout_seconds':_PROVIDER_REQUEST_TIMEOUT_SECONDS,
   'llmctl_max_retries':0,
   'provider_fallback_enabled':False,
   'eligible_models':['oss-20b','qwen'],

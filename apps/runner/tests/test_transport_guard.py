@@ -53,8 +53,9 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual(config['runtime']['tool_selection']['max_tools_per_turn'], 1)
         self.assertEqual(config['runtime']['tool_selection']['tool_prompt_token_budget'], 256)
         source = (Path(__file__).parents[1] / 'berth_runner' / 'agent.py').read_text()
-        self.assertIn('AGENT_TURN_TIMEOUT_SECONDS = 390', source)
-        self.assertIn('result = agent.run(prompt, timeout_seconds=AGENT_TURN_TIMEOUT_SECONDS)', source)
+        self.assertIn('_PROVIDER_REQUEST_TIMEOUT_SECONDS = 240', source)
+        self.assertIn('metadata={"timeout_seconds": _PROVIDER_REQUEST_TIMEOUT_SECONDS}', source)
+        self.assertIn('agent_runtime.llm.client.complete(', source)
 
     def setUp(self):
         self.openai_original = openai_adapter._http_json_post
@@ -279,7 +280,7 @@ class TransportGuardTests(unittest.TestCase):
         self.assertEqual([x['state'] for x in settlements], ['FAILED', 'SUCCEEDED'])
         self.assertEqual(settlements[0]['http_status'], 503)
 
-    def test_pinned_agent_followup_after_known_5xx_reserves_every_request(self):
+    def test_direct_sdk_completion_does_not_hide_retry_attempts(self):
         import tempfile
         calls = []
         def provider(**kwargs):
@@ -293,14 +294,31 @@ class TransportGuardTests(unittest.TestCase):
                 agent.run_docs('Explain the safe retry policy', 'oss-20b', 'known-5xx-job', 'known-5xx-workload')
         reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
         settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
-        # OpenMinion's Portal adapter disables its HTTP retry loop, but this
-        # pinned Agent run issues a follow-up completion after its first 503.
-        # Each generated outbound request must obtain a new durable reservation.
-        self.assertEqual(len(calls), 2)
-        self.assertEqual(len(reservations), 2)
-        self.assertEqual(len({x['id'] for x in reservations}), 2)
-        self.assertEqual([x['state'] for x in settlements], ['FAILED', 'FAILED'])
-        self.assertEqual([x['http_status'] for x in settlements], [503, 503])
+        # The OpenMinion runtime LLM API surfaces a known 5xx once. BERTH does
+        # not silently loop the whole agent turn; if an explicit retry is ever
+        # added, it must be a new call through the guarded adapter.
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(reservations), 1)
+        self.assertEqual(len({x['id'] for x in reservations}), 1)
+        self.assertEqual([x['state'] for x in settlements], ['FAILED'])
+        self.assertEqual([x['http_status'] for x in settlements], [503])
+
+    def test_unadvertised_native_function_502_is_not_retried(self):
+        error = LLMCtlError(
+            'PROVIDER_ERROR',
+            'openai request failed with HTTP 502: Model returned a function that was not advertised in this request.',
+            {'status_code': 502, 'request_id': 'gw-fixture-502'},
+        )
+        call, kwargs = self.guarded(original=lambda **_kw: (_ for _ in ()).throw(error))
+        with self.assertRaises(LLMCtlError):
+            call(**kwargs)
+        reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
+        settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
+        self.assertEqual(len(reservations), 1)
+        self.assertEqual(len(settlements), 1)
+        self.assertEqual(settlements[0]['http_status'], 502)
+        self.assertIsNone(settlements[0]['actual_tokens'])
+        self.assertTrue(agent._RUN_CONTEXT.get()['provider_halted'])
 
     def test_quota_and_auth_failures_are_not_retried(self):
         for status, code in ((429, 'BERTH_QUOTA_LIMITED'), (401, 'BERTH_PROVIDER_REJECTED')):
@@ -380,8 +398,7 @@ class TransportGuardTests(unittest.TestCase):
                 result = agent.run_docs('What is BERTH capacity planning?', 'oss-20b', 'sdk-fixture-job', 'sdk-fixture-workload')
         reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
         settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
-        self.assertGreaterEqual(len(answers), 2)
-        self.assertEqual(len(answers), 4, "The pinned SDK request path is expected to perform four guarded inference calls.")
+        self.assertEqual(len(answers), 1, "The bounded runtime LLM API should make one completion per workload.")
         self.assertEqual(len(answers), len(reservations))
         self.assertEqual(len(answers), len(settlements))
         self.assertTrue(all(url == 'https://api.cortensor.app/v1/chat/completions' for url in wire_urls))
@@ -398,7 +415,9 @@ class TransportGuardTests(unittest.TestCase):
         self.assertTrue(result['tool_execution']['verified'])
         self.assertEqual(result['tool_execution']['source_id'], 'berth:planning:v1')
         self.assertTrue(all('tools' not in payload for payload in answers))
-        self.assertTrue(any('Tool-calling contract' in json.dumps(payload['messages']) for payload in answers))
+        self.assertFalse(any('Tool-calling contract' in json.dumps(payload['messages']) for payload in answers))
+        self.assertEqual(result['llm_sdk_interface'], 'APIRuntime.llm.client.complete')
+        self.assertEqual(result['tool_execution']['execution_mode'], 'OPENMINION_SDK_EXECUTE_TOOL_RUN')
         self.assertTrue(all(x['state'] == 'SUCCEEDED' for x in settlements))
         self.assertLessEqual(max(x['reserve_tokens'] for x in reservations), 16000)
         self.assertLessEqual(sum(x['actual_tokens'] for x in settlements), 32000)
@@ -443,9 +462,9 @@ class TransportGuardTests(unittest.TestCase):
             os.environ['BERTH_OPENMINION_DATA'] = root + '/data'
             result = agent.run_docs(question, 'oss-20b', 'docs-execution-fixture', 'docs-workload-fixture')
         self.assertEqual(result['output']['citations'], ['berth:execution:v1'])
-        self.assertIsNone(result['actual_model'])
-        self.assertEqual(result['actual_model_source'], 'UNKNOWN')
-        self.assertGreaterEqual(len(wire_calls), 2)
+        self.assertEqual(result['actual_model'], 'oss-20b')
+        self.assertEqual(result['actual_model_source'], 'PROVIDER_RESPONSE')
+        self.assertEqual(len(wire_calls), 1)
         reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
         settlements = [body for url, body in FakeClient.events if url.endswith('/internal/settle')]
         self.assertEqual(len(wire_calls), len(reservations))
@@ -473,7 +492,7 @@ class TransportGuardTests(unittest.TestCase):
                 os.environ['BERTH_OPENMINION_DATA'] = root + '/data'
                 result = agent.run_workload(adapter_id, question, 'oss-20b', f'job-{index}', f'workload-{index}')
                 reservations = [body for url, body in FakeClient.events if url.endswith('/internal/reserve')]
-                self.assertGreaterEqual(len(wire_calls), 2)
+                self.assertEqual(len(wire_calls), 1)
                 self.assertEqual(len(wire_calls), len(reservations))
                 self.assertEqual(result['adapter_id'], adapter_id)
                 self.assertEqual(result['output']['citations'], [expected_source])

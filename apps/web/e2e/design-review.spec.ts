@@ -12,7 +12,7 @@ test('public landing, sign-in, and invitation layouts stay accessible from mobil
     { path: '/invitation', name: 'invitation', heading: 'Accept your invitation.' },
   ];
   const widths = [1920, 1440, 1024, 768, 390];
-  const screenshotDir = join(process.cwd(), 'evidence', 'ui-review');
+  const screenshotDir = join(process.cwd(), '..', '..', 'docs', 'screenshots', 'berth-ui-redesign-20261218');
   await mkdir(screenshotDir, { recursive: true });
 
   for (const route of routes) {
@@ -33,7 +33,9 @@ test('public landing, sign-in, and invitation layouts stay accessible from mobil
       if (width === 1440 || width === 390) {
         const screenshot = await page.screenshot({ fullPage: true });
         await testInfo.attach(`${route.name}-${width}`, { body: screenshot, contentType: 'image/png' });
-        await writeFile(join(screenshotDir, `${route.name}-${width}.png`), screenshot);
+        if (testInfo.project.name === 'chromium') {
+          await writeFile(join(screenshotDir, `berth-redesign-${route.name}-${width}.png`), screenshot);
+        }
       }
       if (width === 1440 || width === 390) {
         const audit = await new AxeBuilder({ page }).analyze();

@@ -1,39 +1,41 @@
 # BERTH status — 2026-12-18
 
-**Release state: incomplete. Do not submit as complete.** There is still no successful authenticated production OpenMinion workflow, measured production profile, evidence-backed production plan, completed bounded schedule, or signed live run receipt.
+**Release state: incomplete. Do not submit as complete.** There is no successful authenticated production OpenMinion workflow, complete measured production profile, verified production capacity plan, bounded scheduled execution, or successful signed live receipt.
 
 ## Source and verification
 
-- Repository: `ometere123/berth`, branch `work`.
-- Last pushed source checkpoint: [`ac291e7e98c893bf8fcb4e1c0606f45e34032052`](https://github.com/ometere123/berth/commit/ac291e7e98c893bf8fcb4e1c0606f45e34032052).
-- Exact GitHub Actions run [#38](https://github.com/ometere123/berth/actions/runs/50196350575) passed on that commit.
-- Current local changes add runner timeout-policy health metadata and make the workspace UI display the deployed runner's reported policy. The full current worktree verification passed: 72 core and 40 runner unit tests, 7 control-plane contract/crypto tests, 16 Chromium/Firefox browser E2E tests (2 configured local-vertical skips), local vertical E2E, two-workspace isolation fixture, TypeScript, Wrangler dry run, production Next build, palette tests, pip-audit, and both npm audits. Public production browser review also passed at five viewport widths with zero Axe violations. Evidence manifest is refreshed; source changes are awaiting commit and deployment.
-- Current acceptance matrix: **9 PASS, 40 IN_PROGRESS, 38 NOT_RUN, 1 BLOCKED** across 88 rows. Gemma4 remains conditionally blocked; it is not a required live test.
+- Repository `ometere123/berth`, branch `work`.
+- Latest completed CI checkpoint: [`ac2bbe63673f3b046b921a67eb75a3ecb2b575a1`](https://github.com/ometere123/berth/commit/ac2bbe63673f3b046b921a67eb75a3ecb2b575a1), GitHub Actions [#39](https://github.com/ometere123/berth/actions/runs/50196350575) passed. On this resume, `origin/work` pointed to ancestor `b9702b4`; local `work` contains that commit and is ahead. The pending checkpoint will fast-forward `work` without force.
+- The current worktree has uncommitted changes to the runner SDK path, public responsive refinements, screenshot capture paths, regression tests, evidence, and status documentation. No CI run or deployment yet represents these changes.
+- Current acceptance matrix: **9 PASS, 40 IN_PROGRESS, 38 NOT_RUN, 1 BLOCKED** of 88. Optional Gemma4 remains conditional.
+- Local checks on the current source: 72 core tests, 41 runner tests, control-plane TypeScript check and Node tests, Wrangler dry run, Next.js production build, local vertical workflow, and isolated two-workspace Worker/D1 fixture passed. Playwright Chromium/Firefox suite: 16 passed, 2 configured local-vertical skips; all private routes passed overflow/title checks at 390, 768, 1024, 1440 and 1920px. npm audits found zero vulnerabilities; the exact pinned Python dependency list audit found none. A scan of the global tool environment could not audit a preinstalled `artifact-tool-v2` package not published on PyPI. Screenshots are synthetic UI fixtures, not live workflow evidence.
 
-## Production services
+## Production deployments
 
-- Vercel frontend is READY at [berth-console-eight.vercel.app](https://berth-console-eight.vercel.app), deployment `dpl_6ePmDmVbDC91CmHvDdghPxCsDkcc`, source `ac291e7`. The revised public and private interface is deployed.
-- Cloudflare Worker `berth-control` is deployed as version 26 from source `98d692581ba01aa52b5e9e2533508cdd1b2e140c`; D1, Queue, and the existing `* * * * *` Cron are bound.
-- Production D1 migration `0020_workspace_execution_isolation.sql` is applied and was independently verified by its scoped attempt column, workspace tables, and reservation trigger. Owner grant and historic attempt rows were preserved.
-- Render free service `berth-runner` remains live at `bed13fb9af76078b7d9eff8df1be8022b53fbd12`. Its deployed source uses a 120-second provider timeout and does not yet report the new timeout policy. Current branch source uses a 240-second provider cap, a 390-second OpenMinion turn, and a 420-second Worker-to-runner deadline. A Render configuration update is still needed to deploy the current source and enable the explicit workspace credential scope.
-- The Render service's `/healthz` cold-start check timed out during this verification window. No keep-alive traffic was sent.
+- Vercel: [public console](https://berth-console-eight.vercel.app), deployment `dpl_HDhVS3fiSLht98rwVMDLgTzg7Wpy`, source `ac2bbe6`.
+- Cloudflare: Worker `berth-control`, version `7d9cf59853334e188424cd18f8b9a9a8`, D1 `f8db61c6-8eb3-4de9-805b-7a133db358c2`, Queue and existing `* * * * *` Cron.
+- Render: service `berth-runner`, deployment `dep-dci8p7s9v7es73bbcl80`, source `ac2bbe6`.
+- These deployed revisions still use the earlier high-level OpenMinion `Agent.run` path. The pending bounded `APIRuntime.llm.client.complete` change and the latest public headline/layout refinement are not yet deployed.
 
-## Hosted workspace verification
+## Production OpenMinion attempt and ledger
 
-The normal owner login and deployed BFF → Worker → D1 path passed a hosted workspace smoke test. It created two separate zero-budget identities, accepted an invitation, updated a member role, revoked membership, denied cross-tenant access, denied inference enablement without a verified workspace credential, and verified logout. QA workspaces were disabled afterward. The run sent **zero inference requests** and consumed **zero owner-grant attempts**. Production credential ciphertext revocation was not tested with a provider key; the local D1 fixture verified ciphertext erasure, budget disablement, and denial of new reservations.
+The authenticated job `6a8f01e2-b5ab-45ee-865f-e8c67f64b6a2` used `oss-20b` through the production Vercel BFF → Worker/D1/Queue → Render → OpenMinion 0.1.27 path. It ended `UNKNOWN_OUTCOME`: two individually reserved requests received HTTP 502 after 48.447s and 54.485s with `Model returned a function that was not advertised in this request.` No typed result or accepted workload was produced. Their usage is unknown; the 20,012-token reservation is retained. The signed receipt and sanitized attempt evidence are in [the hosted unknown-outcome record](evidence/hosted/openminion-unknown-outcome-20261218.json). This is a BERTH/OpenMinion path compatibility observation, not an established Cortensor defect.
 
-Evidence: [hosted workspace isolation record](evidence/hosted/workspace-isolation-20261218.json). The design tokens, screenshots, responsive checks, and color audit are documented in [the visual design system](docs/UI_DESIGN_SYSTEM.md) and [visual review](docs/screenshots/berth-ui-redesign-20261218/README.md).
+Read-only D1 state after the run:
 
-The anonymous deployed showcase returned HTTP 200 at 390, 768, 1024, 1440, and 1920px with no horizontal overflow; Axe reported zero violations, the infeasible synthetic case and JSON export worked, and no page errors/provider requests occurred. See [hosted browser review](evidence/hosted/showcase-browser-review-20261218.json) and the [production captures](docs/screenshots/production-showcase-mobile-20261218.png).
+- Effective grant: 30 attempts / 100,000 tokens, represented by a 50,000 base cap plus its recorded owner-authorized 50,000-token extension.
+- 8 attempts, 70,744 conservatively accounted tokens; 7 unsettled attempts retain 70,628 tokens. Nominal headroom at the 2026-12-18T02:32:50Z D1 read: 22 attempts and 29,256 tokens.
+- No active job. Two production profiles are `PARTIAL_TELEMETRY`, with zero complete samples. Two production receipts are `UNKNOWN_OUTCOME`; there is no successful live receipt, verified production plan, or schedule.
+- The owner-observed Free Plan Portal snapshot dated 2026-12-16 is historical. Request counters are recorded rollout telemetry, not provider-enforced request limits. Aggregate Portal tokens have not been attributed to individual D1 attempts.
 
-## Owner inference ledger
+## Interface review
 
-Latest read-only D1 inspection: 6 attempts, 116 provider-reported tokens, 5 unknown attempts holding 50,616 tokens, and **50,732 conservatively accounted tokens**. The authorized cumulative limit remains 30 attempts / 100,000 tokens; nominal D1 headroom is 24 attempts / 49,268 tokens. There are no active owner jobs. All five unknown holds remain in the ledger. The Portal snapshot (Free Plan, 7,360 weekly tokens, request counters, and four successful latencies plus one failure) remains owner-observed historical evidence from December 16, 2026, not current telemetry. No individual D1 attempt was reconciled from its aggregate weekly usage.
+The local UI follows BERTH's graphite/violet/lavender identity and adapts information hierarchy and mobile behavior from source and rendered reviews of Tally and Clearing. It has an original berth-lane mark and no green UI colors. The public headline now fits its intended two-line desktop/mobile composition; workspace pages and onboarding have screenshot coverage from 390px through 1920px. `tests/test_palette.py` passes, and a pixel scan of 44 retained screenshots found no pixels in the specified green hue/saturation/value range. See [design tokens](docs/UI_DESIGN_SYSTEM.md) and [visual review captures](docs/screenshots/berth-ui-redesign-20261218/README.md). Local screenshot evidence does not establish the current hosted rendering.
 
 ## Remaining release gates
 
-- Deploy current Render source and health policy on the free service; verify the reported timeout and workspace credential scope.
-- Complete one bounded, real `oss-20b` OpenMinion workflow through the normal authenticated Queue path, with a useful tool call, typed output, submitted acceptance predicates, per-attempt settlement, durable job, measured profile, and independently verified signed receipt.
-- Use the measured profile in a production forecast and deterministic plan; independently verify, approve the exact hash, and safely execute one bounded scheduled occurrence that terminates automatically.
-- Continue row-by-row work on the original 88 acceptance criteria, including capacity contracts, consented aggregation, recovery/security coverage, documentation, and judge reproducibility.
-- Run all checks after the latest source edits, commit and push, wait for exact-final-commit CI, verify all deployed revisions, then update evidence and the matrix honestly.
+- Commit the verified source and evidence, wait for the exact-commit GitHub Actions run, and deploy the resulting frontend and runner revisions.
+- Verify Render's deployed SDK/timeout policy and the production BFF → queue → runner lifecycle.
+- After another read-only D1 check confirms no active work and adequate effective-grant headroom, attempt at most one bounded useful OpenMinion workflow. Count every provider attempt; do not retry the failed job or release unknown holds.
+- Only after a successful workflow, use its complete measured profile for forecast/planning, verify and approve the exact plan, execute one bounded schedule and verify its receipt.
+- Continue row-by-row work on remaining acceptance criteria. Complete the benchmark replay, submission package and demo without describing fixtures as production evidence.

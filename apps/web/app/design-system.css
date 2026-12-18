@@ -330,6 +330,21 @@ html { scroll-margin-top: 72px; }
   .showcaseFooter { align-items: flex-start; flex-direction: column; padding: 19px 20px; }
   .runsLayout { grid-template-columns: minmax(0,1fr); }
 }
+
+/* Keep the public headline editorial at every width: the phrase after the
+   deliberate line break must remain one line on desktop and phone layouts. */
+.heroCopy h1 { max-width: none; font-size: clamp(47px, 5.4vw, 68px); font-weight: 620; }
+.showcasePlayground h2, .showcaseEvidenceDesk h2 { font-family: var(--sans); }
+.playgroundActions .primary, .playgroundActions .secondary { min-height: 40px; }
+@media (min-width: 761px) and (max-width: 900px) {
+  .showcaseHero { min-height: 0; grid-template-columns: minmax(0,1fr); gap: 28px; }
+  .heroCopy h1 { font-size: clamp(47px, 6vw, 58px); }
+  .heroVisual { justify-self: center; width: min(100%, 360px); }
+}
+@media (max-width: 760px) {
+  .heroCopy h1 { max-width: none; font-size: clamp(40px, 11.4vw, 48px); }
+  .heroVisual { width: min(100%, 360px); }
+}
 @media (min-width: 761px) and (max-width: 1024px) {
   .metricGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .metricCard:nth-child(even) { border-right: 0; }

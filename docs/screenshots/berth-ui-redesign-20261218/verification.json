@@ -2,10 +2,14 @@
   "schema": "berth.ui-review.v1",
   "mode": "LOCAL_SYNTHETIC_UI",
   "verified_on": "2026-12-18",
-  "source_parent_commit": "bed13fb9af76078b7d9eff8df1be8022b53fbd12",
+  "source_parent_commit": "ac2bbe63673f3b046b921a67eb75a3ecb2b575a1",
+  "source_worktree_changes": [
+    "apps/web/app/design-system.css: editorial hero sizing and tablet layout refinement",
+    "apps/web/e2e/design-review.spec.ts and apps/web/e2e/workspace.spec.ts: canonical screenshot destinations"
+  ],
   "verification": {
-    "production_build": "PASS: Next.js production build completed after the responsive-grid correction.",
-    "playwright": "PASS: full Chromium and Firefox suite completed after the design fix; 16 passed, 2 configured local-vertical skips. The updated private-route accessibility and screenshot loop passed in both engines.",
+    "production_build": "PASS: Next.js production build completed for the graphite/violet interface and responsive hero refinements.",
+    "playwright": "PASS: final Chromium and Firefox suite completed after the 1920px private-route sweep; 16 passed, 2 configured local-vertical skips. All workspace and public route accessibility, navigation, overflow, and screenshot checks passed in both engines.",
     "local_vertical_fixture": "PASS: separate Chromium browser \u2192 Next BFF \u2192 local Worker/D1 \u2192 synthetic fixture runner \u2192 signed fixture receipt; zero Cortensor requests.",
     "workspace_isolation_fixture": "PASS: two isolated local D1 tenants; invitation, access denial, independent budgets, oversubscription denial, credential/membership revocation; zero provider requests",
     "responsive_viewports_px": [
@@ -21,10 +25,10 @@
       "/sign-in",
       "/invitation"
     ],
-    "private_route_coverage": "All 11 workspace routes rendered in synthetic fixture sessions with zero provider calls. Layout/title clipping checked at 390px, 768px, 1024px, and 1440px; Axe passed at 390px and 1440px. Every route has 390px and 1440px screenshots; Overview and Workloads also have 768px captures.",
+    "private_route_coverage": "All 11 workspace routes rendered in synthetic fixture sessions with zero provider calls. Layout/title clipping checked at 390px, 768px, 1024px, 1440px, and 1920px; Axe passed at 390px and 1440px. Every route has 390px and 1440px screenshots; Overview and Workloads also have 768px captures.",
     "public_accessibility": "Axe checks passed for landing, showcase, sign-in, and invitation routes at 1440px and 390px in Chromium and Firefox.",
-    "layout": "No horizontal overflow or clipped page title on private routes at 390, 768, 1024, or 1440px; public/auth routes have no horizontal overflow at 390, 768, 1024, 1440, or 1920px.",
-    "palette": "No green names or green-hue color literals in apps/web/app; tests/test_palette.py passes. A pixel scan of all 44 PNGs in this review folder found zero pixels in hue 79\u2013155\u00b0, saturation \u22650.24 and value \u22650.18.",
+    "layout": "No horizontal overflow or clipped page title on private routes at 390, 768, 1024, 1440, or 1920px; public/auth routes have no horizontal overflow at 390, 768, 1024, 1440, or 1920px.",
+    "palette": "No green names or green-hue color literals in apps/web/app; tests/test_palette.py passes. An exact pixel scan of all 44 PNGs in this review folder found zero pixels in hue 79\u2013155\u00b0, HSV saturation \u22650.24 and value \u22650.18.",
     "limitations": [
       "Synthetic workspace data; no production tenant data is shown.",
       "This visual evidence does not establish hosted rendering after deployment.",

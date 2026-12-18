@@ -34,7 +34,8 @@ exact route coverage, tests, provenance, and remaining limitations. The
 independent graphite/violet identity. The matrix labels workspace captures as
 synthetic: they contain no production member, usage, credential, or provider
 data. The responsive suite additionally checks all listed workspace routes at
-768px and 1024px, even where separate tablet PNGs are not retained.
+390px, 768px, 1024px, 1440px and 1920px, even where separate tablet PNGs are
+not retained.
 
 The deployed public showcase was independently inspected on 2026-12-18. See
 the production desktop and mobile screenshots linked from the main README and
