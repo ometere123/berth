@@ -121,9 +121,9 @@ test('self-service registration creates a private zero-budget workspace without 
 
   await page.getByRole('checkbox', { name: /I saved both the owner access key and recovery code/ }).check();
   await page.getByRole('button', { name: 'Continue to provider setup' }).click();
+  await expect(page.getByRole('heading', { name: 'Choose how to continue.' })).toBeVisible();
   expect(state.confirmations).toEqual([{ body: { confirmed: true }, csrf: 'csrf-fixture-value' }]);
   expect(await page.evaluate(() => sessionStorage.getItem('berth.registration.idempotency'))).toBeNull();
-  await expect(page.getByRole('heading', { name: 'Choose how to continue.' })).toBeVisible();
   await expect(page.getByText('0 initially')).toHaveCount(2);
   await expect(page.getByText('Provider entitlement')).toBeVisible();
   await page.getByRole('button', { name: 'Continue without a provider' }).click();
