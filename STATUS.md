@@ -1,4 +1,4 @@
-# BERTH release status — 2026-12-18 14:45 UTC
+# BERTH release status — 2026-12-18 14:54 UTC
 
 **Verdict: incomplete.** The defining model-backed workflow and one bounded plan-bound scheduled occurrence are production verified. Self-service workspace registration and isolation are now hosted-verified without inference. The 88-row release matrix still contains substantial open work; this is not a completion claim.
 
@@ -19,12 +19,12 @@
 
 ## Source, CI and deployments
 
-- Repository `ometere123/berth`, branch `work`, current source commit `25c001e9825342d5b3cbeb2a2e571d6c25a09ece`.
-- Exact-commit GitHub Actions [run #58](https://github.com/ometere123/berth/actions/runs/50314868356), run ID `50314868356`, passed on that SHA. Core and runner tests, strict dependency audits, control-plane checks, Wrangler dry-run, production web build, vertical E2E, workspace isolation and browser E2E all completed successfully.
-- Vercel production deployment `dpl_2VyqH8MyrYfj84UMvXTJAizFeUpz` is READY from 25c at [console](https://berth-console-eight.vercel.app) and [showcase](https://berth-console-eight.vercel.app/showcase). `/`, `/register`, `/recover`, `/invitation`, and `/showcase` returned HTTP 200. The anonymous session BFF returned `{"data":null}` on four consecutive checks; an earlier request returned a transient 503 before those successful checks.
+- Repository `ometere123/berth`, branch `work`, verified source checkpoint `39f18211361be741527675c9bbd3ae5427cbe61e`.
+- Exact-commit GitHub Actions [run #61](https://github.com/ometere123/berth/actions/runs/50319260258), run ID `50319260258`, passed on that SHA. CI ran 99 core tests, 69 runner tests, control-plane contract/type checks, strict dependency audits, Wrangler dry-run, production web build, local vertical E2E, workspace isolation and 32 browser E2E tests.
+- Vercel production deployment `dpl_ByLGKvsKxRBQLevCZQzmNFfnhYTC` is READY from 39f at [console](https://berth-console-eight.vercel.app) and [showcase](https://berth-console-eight.vercel.app/showcase). The root, registration, recovery, invitation and showcase routes returned HTTP 200; an anonymous session request returned `{"data":null}`. See [source-matched public route evidence](evidence/hosted/vercel-39f-public-paths-20261218.json).
 - Cloudflare Worker `berth-control` deployment `56461f40-0fa7-47f8-a945-15240c00f5e0`, version `eb531260-a469-416c-9b36-28861b79189f`, serves 100% from source 25c. The D1 and Queue bindings, dead-letter queue, `* * * * *` Cron, and four secret binding names were verified after deployment; secret values were neither read nor changed. No migration was required. The bundle was built from the exact tested source; local Wrangler authentication was unavailable, so the existing authenticated Cloudflare API connection performed the code-only upload.
 - Render deploy `dep-dciilvcs728c738a33b0` remains live at `https://berth-runner.onrender.com/healthz`, source d64. Runner files did not change in this release. The free-tier service receives no keep-alive traffic.
-- [Current deployment and read-only D1 verification](evidence/hosted/cancellation-and-accounting-deploy-25c001e-20261218.json) records exact revisions, CI, preserved bindings, public path checks, the ledger snapshot, and no-inference scope. Hosted queue redelivery, authenticated production cancellation, and hosted callback replay remain unverified.
+- [Worker deployment and read-only D1 verification](evidence/hosted/cancellation-and-accounting-deploy-25c001e-20261218.json) records the source-matched Worker revision, preserved bindings, prior ledger snapshot, and no-inference scope. The Vercel 39f check is in the separate artifact above. Hosted queue redelivery, authenticated production cancellation, and hosted callback replay remain unverified.
 - The earlier [`d64` lease/migration record](evidence/hosted/lease-renewal-deployment-d64c91a-20261218.json) remains valid historical evidence for the migration and runner release. Direct `workers.dev/healthz` from this executor returned Cloudflare error 1010/HTTP 403 at that earlier check; cause remains undetermined.
 
 ## Acceptance state and limitations

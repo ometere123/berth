@@ -732,6 +732,11 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/vercel-39f-public-paths-20261218.json",
+      "sha256": "9f5456b041fc1ae5049be22a6a904d5773723f51a1f591e0a0b80d7e19e7a129",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/workspace-isolation-20261218.json",
       "sha256": "9f4ef16ff5abe41a3cf1d7a4d3e1310ca9f622eec9015ff006fbcabc202ef424",
       "evidence_class": "HOSTED_OBSERVATION"

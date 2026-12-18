@@ -1,0 +1,31 @@
+{
+  "schema": "berth.hosted-public-path-check.v1",
+  "observedAtUtc": "2026-12-18T14:54:41Z",
+  "source": {
+    "repository": "ometere123/berth",
+    "branch": "work",
+    "commit": "39f18211361be741527675c9bbd3ae5427cbe61e"
+  },
+  "vercel": {
+    "project": "berth-console",
+    "deploymentId": "dpl_ByLGKvsKxRBQLevCZQzmNFfnhYTC",
+    "deploymentUrl": "https://berth-console-fwf3ubp4o-delealufejoel-4184s-projects.vercel.app",
+    "target": "production",
+    "state": "READY",
+    "aliases": [
+      "https://berth-console-eight.vercel.app",
+      "https://berth-console-git-work-delealufejoel-4184s-projects.vercel.app"
+    ]
+  },
+  "anonymousHttpChecks": [
+    { "path": "/", "status": 200 },
+    { "path": "/register", "status": 200 },
+    { "path": "/recover", "status": 200 },
+    { "path": "/invitation", "status": 200 },
+    { "path": "/showcase", "status": 200 },
+    { "path": "/api/berth/api/v1/session", "status": 200, "body": { "data": null } }
+  ],
+  "interpretation": "The public pages and onboarding routes render on the production alias. The anonymous session endpoint exposes no authenticated session. These HTTP checks do not verify the private workflow or a new registration transaction.",
+  "inferenceSent": false,
+  "productionDataChanged": false
+}
