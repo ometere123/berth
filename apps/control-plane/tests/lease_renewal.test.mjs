@@ -472,9 +472,11 @@ test('queue dispatch forwards the claimed fencing token to the runner', async ()
 
   const previousFetch = globalThis.fetch;
   let dispatched;
-  let acknowledged = false;
+  let dispatchCount = 0;
+  let acknowledgments = 0;
   let retried = false;
   globalThis.fetch = async (url, init) => {
+    dispatchCount += 1;
     dispatched = { url: String(url), body: JSON.parse(String(init.body)) };
     return new Response(JSON.stringify({ detail: { code: 'FIXTURE_REJECTED' } }), {
       status: 422,
@@ -484,14 +486,14 @@ test('queue dispatch forwards the claimed fencing token to the runner', async ()
   try {
     await worker.queue({
       queue: 'berth-executions',
-      messages: [{
-        id: 'queue-message-fixture',
+      messages: ['queue-message-fixture', 'queue-message-duplicate-fixture'].map((id) => ({
+        id,
         body: { job_id: queuedJobId },
         attempts: 1,
         timestamp: new Date(),
-        ack() { acknowledged = true; },
+        ack() { acknowledgments += 1; },
         retry() { retried = true; },
-      }],
+      })),
     }, {
       ...env(db),
       RUNNER_URL: 'https://runner.fixture.invalid',
@@ -505,8 +507,81 @@ test('queue dispatch forwards the claimed fencing token to the runner', async ()
   assert.equal(dispatched.url, 'https://runner.fixture.invalid/internal/execute');
   assert.equal(dispatched.body.job_id, queuedJobId);
   assert.equal(dispatched.body.fencing_token, 1);
-  assert.equal(acknowledged, true);
+  assert.equal(dispatchCount, 1, 'redelivery of a terminal job must not dispatch another runner request');
+  assert.equal(acknowledgments, 2);
   assert.equal(retried, false);
+});
+
+test('expired leased job is safely recovered after a runner restart with a fresh fence', async () => {
+  const db = new SqliteD1();
+  const payload = {
+    workload_id: '55555555-5555-4555-8555-555555555555',
+    revision: 1,
+    adapter_id: 'docs-assistance',
+    question: 'Explain the recovered queue lease',
+    model: 'oss-20b',
+    workload_intent: 'Verify restart recovery does not reuse an expired fence',
+    acceptance_criteria: ['citation:berth:planning:v1'],
+  };
+  db.seedJob({ fencingToken: 4, leaseModifier: '-1 second' });
+  db.sqlite.prepare("UPDATE jobs SET state='LEASED',payload_json=?,revision_hash='restart-fixture-revision' WHERE id=?")
+    .run(JSON.stringify(payload), jobId);
+  const previousFetch = globalThis.fetch;
+  let dispatched;
+  let acknowledgments = 0;
+  globalThis.fetch = async (url, init) => {
+    dispatched = { url: String(url), body: JSON.parse(String(init.body)) };
+    return new Response(JSON.stringify({ detail: { code: 'FIXTURE_REJECTED' } }), {
+      status: 422,
+      headers: { 'content-type': 'application/json' },
+    });
+  };
+  try {
+    await worker.queue({
+      queue: 'berth-executions',
+      messages: [{
+        id: 'recovered-after-restart', body: { job_id: jobId }, attempts: 2,
+        timestamp: new Date(), ack() { acknowledgments += 1; }, retry() { assert.fail('expired lease should be reclaimed'); },
+      }],
+    }, { ...env(db), RUNNER_URL: 'https://runner.fixture.invalid' });
+  } finally {
+    globalThis.fetch = previousFetch;
+    db.close();
+  }
+  assert.equal(dispatched.url, 'https://runner.fixture.invalid/internal/execute');
+  assert.equal(dispatched.body.fencing_token, 6, 'expired lease recovery and claim must advance the fence twice');
+  assert.equal(acknowledgments, 1);
+});
+
+test('expired running job after restart becomes unknown and is never redispatched', async () => {
+  const db = new SqliteD1();
+  db.seedJob({ fencingToken: 8, leaseModifier: '-1 second' });
+  const previousFetch = globalThis.fetch;
+  let dispatchCount = 0;
+  let acknowledgments = 0;
+  globalThis.fetch = async () => {
+    dispatchCount += 1;
+    throw new Error('an expired RUNNING job must not be dispatched again');
+  };
+  try {
+    await worker.queue({
+      queue: 'berth-executions',
+      messages: [{
+        id: 'unknown-after-restart', body: { job_id: jobId }, attempts: 3,
+        timestamp: new Date(), ack() { acknowledgments += 1; }, retry() { assert.fail('uncertain provider outcome must not be retried'); },
+      }],
+    }, env(db));
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+  const job = db.sqlite.prepare('SELECT state,error_code,fencing_token,lease_expires_at FROM jobs WHERE id=?').get(jobId);
+  db.close();
+  assert.equal(dispatchCount, 0);
+  assert.equal(acknowledgments, 1);
+  assert.equal(job.state, 'UNKNOWN_OUTCOME');
+  assert.equal(job.error_code, 'LEASE_EXPIRED_OUTCOME_UNKNOWN');
+  assert.equal(job.fencing_token, 9);
+  assert.equal(job.lease_expires_at, null);
 });
 
 test('confirmed cancellation stops an undispatched job and its delayed occurrence', async () => {

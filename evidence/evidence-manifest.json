@@ -767,6 +767,11 @@
       "evidence_class": "HOSTED_OBSERVATION"
     },
     {
+      "path": "evidence/hosted/vercel-ignored-checkpoint-e337707-20261218.json",
+      "sha256": "a63eb101f417cd338cd22a6c62b64dad3d1107d0b5b6b9a392a418617380c3e7",
+      "evidence_class": "HOSTED_OBSERVATION"
+    },
+    {
       "path": "evidence/hosted/workspace-isolation-20261218.json",
       "sha256": "9f4ef16ff5abe41a3cf1d7a4d3e1310ca9f622eec9015ff006fbcabc202ef424",
       "evidence_class": "HOSTED_OBSERVATION"
@@ -999,6 +1004,11 @@
     {
       "path": "evidence/local/python-runtime-checks.json",
       "sha256": "85a4bd48dac2a035f12ff2d32eaf0ca9e0ed7c26015acb5a66ca4549008e0ef6",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/queue-recovery-fixtures-e337707-20261218.json",
+      "sha256": "6556897c6cbfde0cf6237e79557d1fd30dcf83f865ccedd04ce66d1132f0afc4",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {

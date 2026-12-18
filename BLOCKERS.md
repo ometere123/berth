@@ -1,5 +1,7 @@
 # Remaining external or conditional gates
 
+Current matrix snapshot (2026-12-18 17:24 UTC): **41 PASS, 31 IN_PROGRESS, 15 NOT_RUN, 1 BLOCKED**. Exact Actions run #67 passed on `e337707`. Deterministic local queue restart fixtures now exist, but the hosted queue recovery gate remains open; see `CONTINUATION.md` for the uncommitted test checkpoint and exact next commands.
+
 BERTH remains **incomplete**. The core live scheduled workflow is verified, and the latest production schedule is disabled with no in-flight work. The following gates remain honestly unresolved while independent engineering continues.
 
 | Gate | State | Evidence and next condition |

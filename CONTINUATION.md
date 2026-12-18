@@ -1,12 +1,12 @@
 # BERTH continuation handover
 
-Updated: 2026-12-18 17:15 UTC. Repository: `ometere123/berth`. Working branch: `work`.
+Updated: 2026-12-18 17:24 UTC. Repository: `ometere123/berth`. Working branch: `work`.
 
 ## Exact revision and checkpoint status
 
-- Latest pushed implementation/evidence checkpoint: `1c4d9d5c9236489a958d5ed6bdda4b1300397220`; GitHub confirms `refs/heads/work` points to this SHA. This continuation update is documentation-only on top; run `git rev-parse HEAD` for the current handover tip.
+- Latest pushed checkpoint: `e3377071f6051b7d0169698350ef0fe8d4d70f99`; GitHub confirms `refs/heads/work` points to this SHA. The working tree currently contains uncommitted queue-recovery tests/evidence and handover refreshes; `HEAD` remains e337707 until the next checkpoint is pushed.
 - `git fetch origin work` updated only `FETCH_HEAD` in this checkout and left the tracking ref stale; `git ls-remote origin refs/heads/work` confirmed the pushed SHA. Before another push, compare the exact remote ref or update the tracking ref explicitly. Preserve history; do not reset or force-push.
-- Product verdict: **incomplete**. Preserve the original 9 milestones and 88 acceptance criteria. Current matrix: **41 PASS, 30 IN_PROGRESS, 16 NOT_RUN, 1 BLOCKED**.
+- Product verdict: **incomplete**. Preserve the original 9 milestones and 88 acceptance criteria. Current matrix: **41 PASS, 31 IN_PROGRESS, 15 NOT_RUN, 1 BLOCKED**.
 
 ## Current objective
 
@@ -18,34 +18,40 @@ Urgently preserve resumable, pushed work while continuing final release and subm
 - Additive D1 migration `0023_revocable_sessions.sql` is applied and directly verified. Do not claim a D1 migration-history table; none exists.
 - Hosted owner login/session/CSRF refresh/logout worked through normal endpoints. The two D1 session rows are revoked; no active owner session remains.
 - Local privacy canary regression: 5 control-plane export/session tests, 17 runner API tests, and 3 public evidence-bundle tests passed. Canaries were synthetic, absent from exported/logged outputs, and no provider request was sent. Evidence: `evidence/local/privacy-redaction-canary-20261218.json`. M1.11 was updated to PASS only for those tested paths, with limits stated.
-- Vercel project is Git-linked to `work` (production). Its ignore command skips `work` only when no `apps/web` paths differ from Vercel's previous successful source; frontend changes and other branches still build. For commit `1c4d9d5`, Vercel returned exit 0 and recorded the deployment as CANCELED/ignored. The prior READY deployment stays `a9437e1`, and `/showcase` returned 200. See `evidence/hosted/vercel-ignored-checkpoint-1c4d9d5-20261218.json`.
+- Vercel project is Git-linked to `work` (production). Its ignore command skips `work` only when no `apps/web` paths differ from Vercel's previous successful source; frontend changes and other branches still build. For commits `1c4d9d5` and `e337707`, Vercel returned exit 0 and recorded both deployments as CANCELED/ignored. The prior READY deployment stays `a9437e1`; the first skip was followed by an HTTP 200 `/showcase` check. See `evidence/hosted/vercel-ignored-checkpoint-1c4d9d5-20261218.json` and `evidence/hosted/vercel-ignored-checkpoint-e337707-20261218.json`.
 
 ## In-progress files / current checkpoint contents
 
-- `ACCEPTANCE_MATRIX.csv`, `STATUS.md`, `RELEASE.md`, `docs/implementation-evidence.md`, `docs/security-and-privacy.md`, `docs/SUBMISSION.md` — refreshed acceptance/evidence record.
+- `ACCEPTANCE_MATRIX.csv`, `STATUS.md`, `RELEASE.md`, `docs/implementation-evidence.md`, `docs/security-and-privacy.md`, `docs/SUBMISSION.md`, `CONTINUATION.md` — refreshed checkpoint/evidence record.
 - `apps/control-plane/tests/auth_session.test.mjs` — added export redaction canaries.
 - `apps/runner/tests/test_runtime_api.py` — asserts private canaries do not appear in error logs or responses.
 - `evidence/local/privacy-redaction-canary-20261218.json` — no raw canary values.
-- `evidence/hosted/vercel-ignored-checkpoint-1c4d9d5-20261218.json` — ignored build and 200 response evidence.
-- `evidence/local/checkpoint-ci-fix-1c4d9d5-20261218.json` — CI failure diagnosis and local repair verification.
+- `evidence/hosted/vercel-ignored-checkpoint-1c4d9d5-20261218.json` and `evidence/hosted/vercel-ignored-checkpoint-e337707-20261218.json` — ignored build records; only the first includes the later public-route check.
+- `evidence/local/checkpoint-ci-fix-1c4d9d5-20261218.json` — CI failure diagnosis and local repair verification. `evidence/local/queue-recovery-fixtures-e337707-20261218.json` — deterministic duplicate delivery and restart-state tests.
 - Previously pending production evidence: `evidence/hosted/session-lifecycle-0023-20261218.json`; `evidence/hosted/d1-migration-0023-worker-deployment-20261218.json`.
-- Rebuild/check `evidence/evidence-manifest.json` to include the Vercel skip and CI diagnosis artifacts before the next push. Preserve all existing work and the user’s other changes.
+- `evidence/evidence-manifest.json` was rebuilt for 213 artifacts after adding the second ignored-build and queue-recovery records; run the manifest check before push. Preserve all existing work and the user’s other changes.
+
+## Uncommitted queue-recovery checkpoint (local only)
+
+- Current working tree adds duplicate-delivery, expired-LEASED reclaim, and expired-RUNNING unknown-outcome regression coverage in `apps/control-plane/tests/lease_renewal.test.mjs`. Local Worker/D1 fixture suite passed 19/19; evidence is `evidence/local/queue-recovery-fixtures-e337707-20261218.json`.
+- `ACCEPTANCE_MATRIX.csv` records M3.02 as IN_PROGRESS with additional local evidence and M3.10 as IN_PROGRESS (was NOT_RUN). The count is 41 PASS, 31 IN_PROGRESS, 15 NOT_RUN, 1 BLOCKED. Hosted queue restart/dispatch remains unverified.
+- These changes are not yet committed or pushed at this handover update. Re-run the commands below, rebuild and check the evidence manifest, then commit/push and verify the remote ref and exact CI. Do not create schedules or inference for this test.
 
 ## Exact next implementation step
 
-`M1.11` matrix evidence reference was corrected locally after exact GitHub Actions run #66 failed because prose was parsed as a file path; `python -m unittest discover -s tests -v` then passed 102 tests. Stage and push this corrective checkpoint, verify the remote SHA, and wait for its exact CI run to complete. If green, continue with `M3.02` / `M3.10`: inspect `apps/control-plane/src/index.ts` queue/cron dispatch and existing queue tests; add deterministic duplicate-delivery and cold-start/restart recovery regression coverage; run those tests and update only evidence-backed rows. Do not trigger a production schedule or fresh inference for these state transitions.
+The immediate next executable step is to complete this focused queue-recovery checkpoint: run `python scripts/build_evidence_manifest.py --check`, `python scripts/check_release_links.py`, `git diff --check`, then commit and push the existing test/evidence/docs changes on `work`. Verify `git ls-remote origin refs/heads/work` equals the pushed commit and wait for its exact CI run. The current local suite is 19/19 queue/lease tests and 3/3 matrix/evidence tests. Do not trigger a production schedule or fresh inference. After the CI result, continue with the remaining open matrix requirements; do not treat local restart fixtures as hosted recovery proof.
 
 ## Verification already executed
 
 - `node --experimental-strip-types --test apps/control-plane/tests/auth_session.test.mjs` — 5 passed, 0 failed.
 - `PYTHONPATH=apps/runner python -m unittest discover -s apps/runner/tests -p test_runtime_api.py -v` — 17 passed, 0 failed.
 - `python -m unittest discover -s tests -p test_public_evidence_bundle.py -v` — 3 passed, 0 failed.
-- Latest completed full CI is GitHub Actions [run #65](https://github.com/ometere123/berth/actions/runs/50337453217) on `a9437e1`; it passed 102 core Python tests, 69 runner tests, 2 demand-contract tests, 40 Worker/D1 tests, audits, TS/Wrangler, web build, vertical/workspace checks and 34 browser tests (2 skips).
-- Exact-checkpoint run [#66](https://github.com/ometere123/berth/actions/runs/50345959471), ID `50345959471`, completed with failure at `tests/test_evidence_manifest.py::test_pass_rows_resolve_to_existing_artifacts_and_manifested_evidence`. Cause: explanatory prose was appended to a semicolon-delimited evidence path. The CSV was corrected to path-only references; the full local core suite then passed 102 tests. The correction is pending commit/push and a new green CI run. See `evidence/local/checkpoint-ci-fix-1c4d9d5-20261218.json`.
+- Exact GitHub Actions [run #67](https://github.com/ometere123/berth/actions/runs/50347583324) on `e337707` completed successfully; all workflow steps reported success. The earlier full-suite count from run #65 is retained in `STATUS.md` as historical baseline, not attributed to run #67.
+- Exact-checkpoint run [#66](https://github.com/ometere123/berth/actions/runs/50345959471), ID `50345959471`, completed with failure at `tests/test_evidence_manifest.py::test_pass_rows_resolve_to_existing_artifacts_and_manifested_evidence`. Cause: explanatory prose was appended to a semicolon-delimited evidence path. The CSV was corrected to path-only references; the full local core suite then passed 102 tests. The correction was pushed as `e3377071f6051b7d0169698350ef0fe8d4d70f99`; exact run #67 passed on that commit. See `evidence/local/checkpoint-ci-fix-1c4d9d5-20261218.json`.
 
 ## Production deployments and database
 
-- Vercel: project `berth-console`; app `https://berth-console-eight.vercel.app`; showcase `https://berth-console-eight.vercel.app/showcase`. Latest READY production deployment `dpl_Fze4LtbwuQbxqhYtC4HAfKNqQY1L`, source `a9437e1d5383313050190f59e50825929dbdf99c`; checkpoint `1c4d9d5` was ignored, not built.
+- Vercel: project `berth-console`; app `https://berth-console-eight.vercel.app`; showcase `https://berth-console-eight.vercel.app/showcase`. Latest READY production deployment `dpl_Fze4LtbwuQbxqhYtC4HAfKNqQY1L`, source `a9437e1d5383313050190f59e50825929dbdf99c`; checkpoints `1c4d9d5` and `e337707` were intentionally ignored, not built.
 - Cloudflare Worker `berth-control`: code version `00119408-9591-422e-be7a-e93e68f6f6d0` from `a9437e1`. Owner-authorized secret-only release `5d28817f-b27c-4506-a710-9c984391cd82`, version `8af7aa2f-9ff1-4005-94cc-9b23cfb8b8de`, serving 100%.
 - D1: migration 0023 applied additively, schema verified; existing D1, Queue, DLQ and one-minute `* * * * *` Cron remain. No active owner schedule. No job is currently running; five historical jobs remain `UNKNOWN_OUTCOME`.
 - Render: service deployment `dep-dciilvcs728c738a33b0`, runner source `d64c91a`.
@@ -152,7 +158,7 @@ The complete matrix below is generated from `ACCEPTANCE_MATRIX.csv` at handover 
 | M3.07 | Quota and spend hard stops with bounded per-call worst case | **IN_PROGRESS** | no |
 | M3.08 | Retries with jitter/backoff for known retryable errors only | **IN_PROGRESS** | no |
 | M3.09 | Pause/revoke/cancel and reconcile actual remote state | **IN_PROGRESS** | no |
-| M3.10 | Cold start/restart safe runner dispatch | **NOT_RUN** | no |
+| M3.10 | Cold start/restart safe runner dispatch | **IN_PROGRESS** | no |
 | M3.11 | Real recurrence from approved grant to live useful output | **PASS** | host deployment and model access |
 | M3.12 | OpenAI fallback policy with hard default zero-cost | **PASS** | no |
 | M3.13 | Actual paid OpenAI comparison/fallback | **NOT_RUN** | owner authorizes affordable cap and key |

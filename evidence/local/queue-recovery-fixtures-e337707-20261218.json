@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "evidence_class": "LOCAL_SYNTHETIC_WORKER_D1_FIXTURE",
+  "recorded_at": "2026-12-18T17:20:10Z",
+  "source_checkpoint": "e3377071f6051b7d0169698350ef0fe8d4d70f99 plus uncommitted queue-recovery tests",
+  "command": "node --experimental-strip-types --test apps/control-plane/tests/lease_renewal.test.mjs",
+  "tests_passed": 19,
+  "tests_failed": 0,
+  "newly_exercised_transitions": [
+    "Duplicate delivery of a terminal job produced one runner dispatch and acknowledged both queue messages.",
+    "An expired LEASED job was recovered by the worker after restart with a new fencing token before dispatch.",
+    "An expired RUNNING job after restart became UNKNOWN_OUTCOME, advanced its fencing token, and was not redispatched."
+  ],
+  "provider_requests": 0,
+  "production_schedule_created": false,
+  "limitations": [
+    "Deterministic local SQLite/D1-semantic fixture using the actual bundled Worker entry; not a hosted Cloudflare queue restart test.",
+    "M3.02 remains IN_PROGRESS; hosted missed-tick, actual due-job recovery, and production queue redelivery evidence remain open.",
+    "M3.10 is IN_PROGRESS pending hosted or independently controlled restart verification."
+  ],
+  "secrets_included": false
+}
