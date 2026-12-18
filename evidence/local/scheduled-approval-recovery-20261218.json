@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "mode": "ISOLATED_BUNDLED_WORKER_MIGRATED_SQLITE_FIXTURE",
+  "verified_at": "2026-12-18T19:16:00Z",
+  "entry_points": ["Worker scheduled", "Worker queue", "POST /internal/reserve", "POST /internal/settle"],
+  "test_source": "apps/control-plane/tests/lease_renewal.test.mjs",
+  "checks": {
+    "missed_tick_recovers_once": true,
+    "future_occurrence_does_not_dispatch": true,
+    "expired_approval_does_not_produce_job": true,
+    "delayed_dispatch_checks_live_approval_and_workspace": true,
+    "inactive_one_use_schedule_with_valid_approval_can_dispatch": true,
+    "expired_approval_denies_new_reservations_and_replays": true,
+    "expiry_preserves_hold_and_allows_exact_settlement": true
+  },
+  "control_plane_tests_passed": 46,
+  "type_check": "PASS",
+  "wrangler_deploy_dry_run": "PASS",
+  "real_provider_calls": 0,
+  "production_writes": 0,
+  "limitations": [
+    "The SQLite adapter uses actual migration SQL, but cloud Queue and Cron were not invoked.",
+    "The plan grant lifetime, not a general recurring workload deadline or catch-up policy, is tested.",
+    "No deployment, acceptance promotion, staging recovery, or external execution is claimed."
+  ]
+}

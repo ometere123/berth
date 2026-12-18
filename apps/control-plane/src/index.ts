@@ -264,13 +264,36 @@ async function deadLetterBatch(batch:MessageBatch<QueueBody>,env:Env){
   message.ack();
  }
 }
+async function recoverExpiredRunningJob(env:Env,id:string){
+ const cause='LEASE_EXPIRED_OUTCOME_UNKNOWN';
+ // Move the job and any unresolved attempt together. An expired lease is
+ // not evidence of a failed provider request or of unused reserved tokens.
+ await env.DB.batch([
+  env.DB.prepare("UPDATE jobs SET state='UNKNOWN_OUTCOME',error_code=?,fencing_token=fencing_token+1,lease_expires_at=NULL WHERE id=? AND state='RUNNING' AND julianday(lease_expires_at)<=julianday('now')").bind(cause,id),
+  env.DB.prepare("UPDATE verification_attempts SET state='UNKNOWN',finished_at=datetime('now'),settlement_source=? WHERE job_id=? AND workspace_id=(SELECT workspace_id FROM jobs WHERE id=? AND state='UNKNOWN_OUTCOME' AND error_code=?) AND state='RESERVED'").bind(cause,id,id,cause)
+ ]);
+}
+async function recoverExpiredUnstartedLease(env:Env,id:string){
+ await env.DB.prepare("UPDATE jobs SET state='QUEUED',error_code=NULL,fencing_token=fencing_token+1,lease_expires_at=NULL,queue_enqueued_at=NULL WHERE id=? AND state='LEASED' AND julianday(lease_expires_at)<=julianday('now')").bind(id).run();
+}
 async function scheduledTick(env:Env){
  await env.DB.prepare("INSERT INTO control_events(id,event_type,created_at) VALUES(?,?,datetime('now'))").bind(crypto.randomUUID(),'cron_tick').run();
- const expired=await env.DB.prepare("SELECT id FROM jobs WHERE state IN ('LEASED','RUNNING') AND lease_expires_at IS NOT NULL AND julianday(lease_expires_at)<=julianday('now') LIMIT 100").all();
- for(const row of expired.results as Array<{id:string}>){await env.DB.prepare("UPDATE jobs SET state=CASE WHEN state='LEASED' THEN 'QUEUED' ELSE 'UNKNOWN_OUTCOME' END,error_code=CASE WHEN state='LEASED' THEN NULL ELSE 'LEASE_EXPIRED_OUTCOME_UNKNOWN' END,fencing_token=fencing_token+1,lease_expires_at=NULL,queue_enqueued_at=CASE WHEN state='LEASED' THEN NULL ELSE queue_enqueued_at END WHERE id=? AND state IN ('LEASED','RUNNING') AND lease_expires_at IS NOT NULL AND julianday(lease_expires_at)<=julianday('now')").bind(row.id).run()}
+ const expired=await env.DB.prepare("SELECT id,state FROM jobs WHERE state IN ('LEASED','RUNNING') AND lease_expires_at IS NOT NULL AND julianday(lease_expires_at)<=julianday('now') LIMIT 100").all();
+ for(const row of expired.results as Array<{id:string;state:'LEASED'|'RUNNING'}>){
+  if(row.state==='LEASED') await recoverExpiredUnstartedLease(env,row.id);
+  else await recoverExpiredRunningJob(env,row.id);
+ }
  const due=await env.DB.prepare("SELECT id,workload_id,interval_minutes,payload_json,next_run_at FROM schedules WHERE enabled=1 AND withdrawn_at IS NULL AND julianday(next_run_at)<=julianday('now') ORDER BY next_run_at LIMIT 10").all();
  for(const schedule of due.results as Array<{id:string;next_run_at:string}>){await runScheduleOccurrence(env,schedule.id,schedule.next_run_at)}
  await enqueuePending(env)
+}
+function scheduledApprovalActive(jobTable:'j'|'jobs'){
+ return `(${jobTable}.schedule_id IS NULL OR EXISTS (
+   SELECT 1 FROM schedules s JOIN verified_plans p
+     ON p.id=s.verified_plan_id AND p.plan_hash=s.verified_plan_hash AND p.workspace_id=s.workspace_id
+   WHERE s.id=${jobTable}.schedule_id AND s.workspace_id=${jobTable}.workspace_id AND s.withdrawn_at IS NULL
+     AND p.state='APPROVED' AND julianday(p.expires_at)>julianday('now')
+ ))`;
 }
 async function queueBatch(batch:MessageBatch<QueueBody>,env:Env){
  for(const message of batch.messages){if(typeof message.body?.schedule_id==='string'){await scheduleQueueMessage(message,env);continue}const id=message.body?.job_id;if(typeof id!=='string'){message.ack();continue}
@@ -280,9 +303,9 @@ async function queueBatch(batch:MessageBatch<QueueBody>,env:Env){
    const expired=await env.DB.prepare("SELECT julianday(?)<=julianday('now') AS expired").bind(current.lease_expires_at).first<{expired:number}>();
    if(!expired?.expired){message.retry({delaySeconds:60});continue}
    if(current.state==='LEASED'){
-    await env.DB.prepare("UPDATE jobs SET state='QUEUED',fencing_token=fencing_token+1,lease_expires_at=NULL,queue_enqueued_at=NULL WHERE id=? AND state='LEASED' AND julianday(lease_expires_at)<=julianday('now')").bind(id).run();
+    await recoverExpiredUnstartedLease(env,id);
    }else{
-    await env.DB.prepare("UPDATE jobs SET state='UNKNOWN_OUTCOME',error_code='LEASE_EXPIRED_OUTCOME_UNKNOWN',fencing_token=fencing_token+1,lease_expires_at=NULL WHERE id=? AND state='RUNNING' AND julianday(lease_expires_at)<=julianday('now')").bind(id).run();
+    await recoverExpiredRunningJob(env,id);
     message.ack();continue;
    }
   }else if(current.state!=='QUEUED'){message.ack();continue}
@@ -298,7 +321,17 @@ async function queueBatch(batch:MessageBatch<QueueBody>,env:Env){
    try{if(!await executionReady(env,job.workspace_id))throw new Error('workspace execution disabled');workspaceCredential=await workspaceRunnerCredential(env,job.workspace_id,payload.model)}catch{workspaceCredential=null}
    if(!workspaceCredential){await env.DB.prepare("UPDATE jobs SET state='FAILED',error_code='WORKSPACE_EXECUTION_CONFIGURATION_INVALID',lease_expires_at=NULL WHERE id=? AND state='LEASED' AND fencing_token=?").bind(id,job.fencing_token).run();message.ack();continue}
   }
-  const started=await env.DB.prepare("UPDATE jobs SET state='RUNNING',error_code=NULL WHERE id=? AND state='LEASED' AND fencing_token=?").bind(id,job.fencing_token).run();if(!started.meta.changes){message.ack();continue}
+  // A delayed queue delivery must not dispatch after the plan approval
+  // expires or is revoked. A consumed one-run schedule can already have
+  // enabled=0, so check the workspace-bound approved plan, not that flag.
+  const approvalActive = scheduledApprovalActive('jobs');
+  const started=await env.DB.prepare(`UPDATE jobs SET state='RUNNING',error_code=NULL
+    WHERE id=? AND state='LEASED' AND fencing_token=? AND ${approvalActive}`).bind(id,job.fencing_token).run();
+  if(!started.meta.changes){
+   await env.DB.prepare(`UPDATE jobs SET state='CANCELED',error_code='SCHEDULE_APPROVAL_UNAVAILABLE_BEFORE_DISPATCH',lease_expires_at=NULL
+    WHERE id=? AND state='LEASED' AND fencing_token=? AND NOT ${approvalActive}`).bind(id,job.fencing_token).run();
+   message.ack();continue;
+  }
   const runStartedAt=new Date().toISOString();try{
    if(!env.RUNNER_URL||!env.RUNNER_TOKEN)throw new Error('runner_unavailable');
    const headers=new Headers({'content-type':'application/json','authorization':`Bearer ${env.RUNNER_TOKEN}`});if(workspaceCredential){headers.set('x-berth-workspace-id',job.workspace_id);headers.set('x-berth-cortensor-key',workspaceCredential)}
@@ -474,13 +507,14 @@ const app = {
     }
     if(path==='/internal/reserve'&&req.method==='POST'){
      const b=await readJson(req);if(!['oss-20b','qwen'].includes(b.model)||typeof b.id!=='string'||b.id.length>100||!Number.isInteger(b.reserve_tokens)||b.reserve_tokens<1||b.reserve_tokens>16000||typeof b.job_id!=='string'||b.job_id.length>120||typeof b.workload_id!=='string'||b.workload_id.length>120||typeof b.session_id!=='string'||b.session_id.length>100)return json({error:'invalid reservation'},422);
-     const job=await env.DB.prepare("SELECT j.workspace_id,j.state,w.disabled_at FROM jobs j JOIN workspaces w ON w.id=j.workspace_id WHERE j.id=?").bind(b.job_id).first<{workspace_id:string;state:string;disabled_at:string|null}>();if(!job||job.state!=='RUNNING'||job.disabled_at)return json({error:'active workspace job required'},409);
+     const approvalActive=scheduledApprovalActive('j');
+     const job=await env.DB.prepare(`SELECT j.workspace_id,j.state,w.disabled_at FROM jobs j JOIN workspaces w ON w.id=j.workspace_id WHERE j.id=? AND ${approvalActive}`).bind(b.job_id).first<{workspace_id:string;state:string;disabled_at:string|null}>();if(!job||job.state!=='RUNNING'||job.disabled_at)return json({error:'active workspace job and scheduled approval required'},409);
      const workspaceId=job.workspace_id;
      // The persisted job is authoritative. A runner-supplied scope must match
      // it exactly; it can never opt into or spend the legacy owner grant.
      if(workspaceId==='owner'?(b.workspace_id!==undefined&&b.workspace_id!==null):(b.workspace_id!==workspaceId))return json({error:'reservation workspace does not match the persisted job'},403);
      const replayReservation=async()=>{
-      const prior=await env.DB.prepare('SELECT a.workspace_id,a.model,a.state,a.reserved_tokens,a.actual_tokens,a.http_status,a.job_id,a.workload_id,a.session_id,j.state AS job_state,w.disabled_at FROM verification_attempts a JOIN jobs j ON j.id=a.job_id AND j.workspace_id=a.workspace_id JOIN workspaces w ON w.id=a.workspace_id WHERE a.id=?').bind(b.id).first<{workspace_id:string;model:string;state:string;reserved_tokens:number;actual_tokens:number|null;http_status:number|null;job_id:string|null;workload_id:string|null;session_id:string|null;job_state:string;disabled_at:string|null}>();
+      const prior=await env.DB.prepare(`SELECT a.workspace_id,a.model,a.state,a.reserved_tokens,a.actual_tokens,a.http_status,a.job_id,a.workload_id,a.session_id,j.state AS job_state,w.disabled_at FROM verification_attempts a JOIN jobs j ON j.id=a.job_id AND j.workspace_id=a.workspace_id JOIN workspaces w ON w.id=a.workspace_id WHERE a.id=? AND ${approvalActive}`).bind(b.id).first<{workspace_id:string;model:string;state:string;reserved_tokens:number;actual_tokens:number|null;http_status:number|null;job_id:string|null;workload_id:string|null;session_id:string|null;job_state:string;disabled_at:string|null}>();
       if(!prior)return null;
       const exact=prior.workspace_id===workspaceId&&prior.model===b.model&&prior.reserved_tokens===b.reserve_tokens&&prior.job_id===b.job_id&&prior.workload_id===b.workload_id&&prior.session_id===b.session_id;
       if(!exact||prior.state!=='RESERVED'||prior.actual_tokens!==null||prior.http_status!==null||prior.job_state!=='RUNNING'||prior.disabled_at!==null)return json({error:'attempt identifier is already bound to a different, inactive, or terminal reservation'},409);
@@ -497,14 +531,14 @@ const app = {
      };
      const priorReplay=await replayReservation();if(priorReplay)return priorReplay;
      if(workspaceId==='owner'){
-      const sql=`INSERT INTO verification_attempts(id,workspace_id,model,state,reserved_tokens,actual_tokens,http_status,started_at,finished_at,job_id,workload_id,session_id) SELECT ?,'owner',?, 'RESERVED',?,NULL,NULL,datetime('now'),NULL,?,?,? WHERE (SELECT COUNT(*) FROM verification_attempts WHERE workspace_id='owner')<((SELECT request_cap FROM verification_grant WHERE id='initial-2026-12-16')+COALESCE((SELECT SUM(request_delta) FROM verification_grant_extensions WHERE grant_id='initial-2026-12-16'),0)) AND COALESCE((SELECT SUM(COALESCE(r.actual_tokens,a.actual_tokens,a.reserved_tokens)) FROM verification_attempts a LEFT JOIN verification_attempt_reconciliations r ON r.attempt_id=a.id WHERE a.workspace_id='owner'),0)+?<=((SELECT token_cap FROM verification_grant WHERE id='initial-2026-12-16')+COALESCE((SELECT SUM(token_delta) FROM verification_grant_extensions WHERE grant_id='initial-2026-12-16'),0)) AND EXISTS(SELECT 1 FROM jobs j JOIN workspaces w ON w.id=j.workspace_id WHERE j.id=? AND j.workspace_id='owner' AND j.state='RUNNING' AND w.disabled_at IS NULL) AND (SELECT COUNT(*) FROM verification_attempts WHERE job_id=?)<8 AND COALESCE((SELECT SUM(COALESCE(r.actual_tokens,a.actual_tokens,a.reserved_tokens)) FROM verification_attempts a LEFT JOIN verification_attempt_reconciliations r ON r.attempt_id=a.id WHERE a.job_id=?),0)+?<=32000 AND NOT EXISTS(SELECT 1 FROM verification_attempts WHERE id=?) AND NOT EXISTS(SELECT 1 FROM verification_attempts WHERE job_id=? AND state IN ('RESERVED','UNKNOWN'));`;
+      const sql=`INSERT INTO verification_attempts(id,workspace_id,model,state,reserved_tokens,actual_tokens,http_status,started_at,finished_at,job_id,workload_id,session_id) SELECT ?,'owner',?, 'RESERVED',?,NULL,NULL,datetime('now'),NULL,?,?,? WHERE (SELECT COUNT(*) FROM verification_attempts WHERE workspace_id='owner')<((SELECT request_cap FROM verification_grant WHERE id='initial-2026-12-16')+COALESCE((SELECT SUM(request_delta) FROM verification_grant_extensions WHERE grant_id='initial-2026-12-16'),0)) AND COALESCE((SELECT SUM(COALESCE(r.actual_tokens,a.actual_tokens,a.reserved_tokens)) FROM verification_attempts a LEFT JOIN verification_attempt_reconciliations r ON r.attempt_id=a.id WHERE a.workspace_id='owner'),0)+?<=((SELECT token_cap FROM verification_grant WHERE id='initial-2026-12-16')+COALESCE((SELECT SUM(token_delta) FROM verification_grant_extensions WHERE grant_id='initial-2026-12-16'),0)) AND EXISTS(SELECT 1 FROM jobs j JOIN workspaces w ON w.id=j.workspace_id WHERE j.id=? AND j.workspace_id='owner' AND j.state='RUNNING' AND w.disabled_at IS NULL AND ${approvalActive}) AND (SELECT COUNT(*) FROM verification_attempts WHERE job_id=?)<8 AND COALESCE((SELECT SUM(COALESCE(r.actual_tokens,a.actual_tokens,a.reserved_tokens)) FROM verification_attempts a LEFT JOIN verification_attempt_reconciliations r ON r.attempt_id=a.id WHERE a.job_id=?),0)+?<=32000 AND NOT EXISTS(SELECT 1 FROM verification_attempts WHERE id=?) AND NOT EXISTS(SELECT 1 FROM verification_attempts WHERE job_id=? AND state IN ('RESERVED','UNKNOWN'));`;
       let res:D1Result;
       try{res=await env.DB.prepare(sql).bind(b.id,b.model,b.reserve_tokens,b.job_id,b.workload_id,b.session_id,b.reserve_tokens,b.job_id,b.job_id,b.job_id,b.reserve_tokens,b.id,b.job_id).run()}
       catch(error){const raced=await replayReservation();if(raced)return raced;throw error}
       if(!res.success||res.meta.changes!==1){const raced=await replayReservation();return raced||json({error:'account grant, active attempt, unknown outcome, or per-run limit prevents reservation'},429)}
       const cap=await grantCaps(env);return json({data:{reserved:true,replayed:false,attempt_id:b.id,workspace_id:'owner',accounting_scope:'ACCOUNT_VERIFICATION_GRANT',request_cap:cap.request_cap,token_cap:cap.token_cap,per_run_requests:8,per_run_tokens:32000}});
      }
-     const sql=`INSERT INTO verification_attempts(id,workspace_id,model,state,reserved_tokens,actual_tokens,http_status,started_at,finished_at,job_id,workload_id,session_id) SELECT ?,?,?, 'RESERVED',?,NULL,NULL,datetime('now'),NULL,?,?,? WHERE EXISTS(SELECT 1 FROM jobs j JOIN workspaces w ON w.id=j.workspace_id JOIN workspace_execution_budgets b ON b.workspace_id=j.workspace_id JOIN workspace_cortensor_credentials c ON c.workspace_id=j.workspace_id WHERE j.id=? AND j.workspace_id=? AND j.state='RUNNING' AND w.disabled_at IS NULL AND b.enabled=1 AND b.provider_free_plan_confirmed=1 AND b.provider_billing_acknowledged=1 AND b.execution_consent_id IS NOT NULL AND b.provider_plan_attestation='FREE' AND b.provider_entitlement_status='USER_ATTESTED_NOT_INDEPENDENTLY_VERIFIED' AND c.enabled=1 AND c.verified_at IS NOT NULL AND c.revoked_at IS NULL AND c.ciphertext_b64 IS NOT NULL) AND (SELECT COUNT(*) FROM verification_attempts WHERE workspace_id=?)<(SELECT request_cap FROM workspace_execution_budgets WHERE workspace_id=? AND enabled=1 AND provider_free_plan_confirmed=1 AND provider_billing_acknowledged=1 AND execution_consent_id IS NOT NULL) AND COALESCE((SELECT SUM(COALESCE(r.actual_tokens,a.actual_tokens,a.reserved_tokens)) FROM verification_attempts a LEFT JOIN verification_attempt_reconciliations r ON r.attempt_id=a.id WHERE a.workspace_id=?),0)+?<=(SELECT token_cap FROM workspace_execution_budgets WHERE workspace_id=? AND enabled=1 AND provider_free_plan_confirmed=1 AND provider_billing_acknowledged=1 AND execution_consent_id IS NOT NULL) AND (SELECT COUNT(*) FROM verification_attempts WHERE job_id=?)<8 AND COALESCE((SELECT SUM(COALESCE(r.actual_tokens,a.actual_tokens,a.reserved_tokens)) FROM verification_attempts a LEFT JOIN verification_attempt_reconciliations r ON r.attempt_id=a.id WHERE a.job_id=?),0)+?<=32000 AND NOT EXISTS(SELECT 1 FROM verification_attempts WHERE id=?) AND NOT EXISTS(SELECT 1 FROM verification_attempts WHERE job_id=? AND state IN ('RESERVED','UNKNOWN'));`;
+     const sql=`INSERT INTO verification_attempts(id,workspace_id,model,state,reserved_tokens,actual_tokens,http_status,started_at,finished_at,job_id,workload_id,session_id) SELECT ?,?,?, 'RESERVED',?,NULL,NULL,datetime('now'),NULL,?,?,? WHERE EXISTS(SELECT 1 FROM jobs j JOIN workspaces w ON w.id=j.workspace_id JOIN workspace_execution_budgets b ON b.workspace_id=j.workspace_id JOIN workspace_cortensor_credentials c ON c.workspace_id=j.workspace_id WHERE j.id=? AND j.workspace_id=? AND j.state='RUNNING' AND w.disabled_at IS NULL AND ${approvalActive} AND b.enabled=1 AND b.provider_free_plan_confirmed=1 AND b.provider_billing_acknowledged=1 AND b.execution_consent_id IS NOT NULL AND b.provider_plan_attestation='FREE' AND b.provider_entitlement_status='USER_ATTESTED_NOT_INDEPENDENTLY_VERIFIED' AND c.enabled=1 AND c.verified_at IS NOT NULL AND c.revoked_at IS NULL AND c.ciphertext_b64 IS NOT NULL) AND (SELECT COUNT(*) FROM verification_attempts WHERE workspace_id=?)<(SELECT request_cap FROM workspace_execution_budgets WHERE workspace_id=? AND enabled=1 AND provider_free_plan_confirmed=1 AND provider_billing_acknowledged=1 AND execution_consent_id IS NOT NULL) AND COALESCE((SELECT SUM(COALESCE(r.actual_tokens,a.actual_tokens,a.reserved_tokens)) FROM verification_attempts a LEFT JOIN verification_attempt_reconciliations r ON r.attempt_id=a.id WHERE a.workspace_id=?),0)+?<=(SELECT token_cap FROM workspace_execution_budgets WHERE workspace_id=? AND enabled=1 AND provider_free_plan_confirmed=1 AND provider_billing_acknowledged=1 AND execution_consent_id IS NOT NULL) AND (SELECT COUNT(*) FROM verification_attempts WHERE job_id=?)<8 AND COALESCE((SELECT SUM(COALESCE(r.actual_tokens,a.actual_tokens,a.reserved_tokens)) FROM verification_attempts a LEFT JOIN verification_attempt_reconciliations r ON r.attempt_id=a.id WHERE a.job_id=?),0)+?<=32000 AND NOT EXISTS(SELECT 1 FROM verification_attempts WHERE id=?) AND NOT EXISTS(SELECT 1 FROM verification_attempts WHERE job_id=? AND state IN ('RESERVED','UNKNOWN'));`;
      let res:D1Result;
      try{res=await env.DB.prepare(sql).bind(b.id,workspaceId,b.model,b.reserve_tokens,b.job_id,b.workload_id,b.session_id,b.job_id,workspaceId,workspaceId,workspaceId,workspaceId,b.reserve_tokens,workspaceId,b.job_id,b.job_id,b.reserve_tokens,b.id,b.job_id).run()}
      catch(error){const raced=await replayReservation();if(raced)return raced;throw error}

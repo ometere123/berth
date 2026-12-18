@@ -36,7 +36,12 @@ class ProductionReservationQueryTests(unittest.TestCase):
         source=(ROOT/'apps/control-plane/src/index.ts').read_text()
         match=re.search(r"const sql=`(INSERT INTO verification_attempts[^\x60]+)`;",source)
         if not match: raise AssertionError('authoritative production reservation SQL not found')
-        self.sql=match.group(1)
+        predicate=re.search(r"function scheduledApprovalActive\([^\n]+\)\{\s*return `([^`]+)`;",source)
+        if not predicate or match.group(1).count('${approvalActive}') != 1:
+            raise AssertionError('authoritative scheduled approval SQL not found')
+        self.sql=match.group(1).replace('${approvalActive}',predicate.group(1).replace('${jobTable}','j'))
+        if '${' in self.sql:
+            raise AssertionError('unexpanded production SQL template')
 
     def tearDown(self): self.db.close()
 

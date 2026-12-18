@@ -942,6 +942,11 @@
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {
+      "path": "evidence/local/expired-run-atomic-recovery-20261218.json",
+      "sha256": "20046512a8cca6ac757e7be64d2d2075c477aef363cb6d2d0b4ab09114295716",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
       "path": "evidence/local/idempotency-regression-20261218.json",
       "sha256": "c03c3e32676e6750707020ad0a87a790be2446c82f75b9291e1dc99ca6bd8516",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
@@ -1019,6 +1024,11 @@
     {
       "path": "evidence/local/runtime-install.log",
       "sha256": "2774d4dda0c450e5b9b7559643e0af907ecc54a6aeb60acf7844b8390e749a85",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/scheduled-approval-recovery-20261218.json",
+      "sha256": "09f274655898ff223786ee34f68ce6815faca4d82a4d1d674c3cb689cd8004c2",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {

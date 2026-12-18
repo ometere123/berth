@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { build } from 'esbuild';
 
 // Bundle the actual Worker entry as Wrangler does, then exercise it with the
@@ -36,6 +36,8 @@ class SqliteD1 {
   prepare(sql) {
     return {
       first: async () => this.first(sql, []),
+      run: async () => this.run(sql, []),
+      all: async () => this.all(sql, []),
       bind: (...values) => ({
         first: async () => this.first(sql, values),
         run: async () => this.run(sql, values),
@@ -556,6 +558,7 @@ test('expired leased job is safely recovered after a runner restart with a fresh
 test('expired running job after restart becomes unknown and is never redispatched', async () => {
   const db = new SqliteD1();
   db.seedJob({ fencingToken: 8, leaseModifier: '-1 second' });
+  seedOwnerAttempt(db, 'expired-lease-held-attempt', 900);
   const previousFetch = globalThis.fetch;
   let dispatchCount = 0;
   let acknowledgments = 0;
@@ -575,13 +578,196 @@ test('expired running job after restart becomes unknown and is never redispatche
     globalThis.fetch = previousFetch;
   }
   const job = db.sqlite.prepare('SELECT state,error_code,fencing_token,lease_expires_at FROM jobs WHERE id=?').get(jobId);
+  const attempt = db.sqlite.prepare('SELECT state,reserved_tokens,actual_tokens,settlement_source FROM verification_attempts WHERE id=?').get('expired-lease-held-attempt');
   db.close();
+  assert.deepEqual({ ...attempt }, { state: 'UNKNOWN', reserved_tokens: 900, actual_tokens: null, settlement_source: 'LEASE_EXPIRED_OUTCOME_UNKNOWN' });
   assert.equal(dispatchCount, 0);
   assert.equal(acknowledgments, 1);
   assert.equal(job.state, 'UNKNOWN_OUTCOME');
   assert.equal(job.error_code, 'LEASE_EXPIRED_OUTCOME_UNKNOWN');
   assert.equal(job.fencing_token, 9);
   assert.equal(job.lease_expires_at, null);
+});
+
+function scheduleFixture(db, { id, dueIn = -60, approvalExpiresIn = 600, planWorkspace = 'owner' }) {
+  const now = Date.now();
+  const dueAt = new Date(now + dueIn * 1000).toISOString();
+  const expiresAt = new Date(now + approvalExpiresIn * 1000).toISOString();
+  const workloadId = `cron-workload-${id}`;
+  const profileId = `cron-profile-${id}`;
+  const planId = `cron-plan-${id}`;
+  const planHash = `cron-hash-${id}`;
+  const manifest = JSON.stringify({ fixture: id });
+  const revisionHash = createHash('sha256').update(manifest).digest('hex');
+  const question = 'Describe local Cron schedule recovery';
+  const scope = {
+    ledger: { workspace_id: 'owner', attempts: 0, accounted_tokens: 0 },
+    scope: [{ workload_id: workloadId, revision_hash: revisionHash, profile_id: profileId,
+      model: 'oss-20b', execution_question_sha256: createHash('sha256').update(question).digest('hex') }],
+  };
+  const payload = { revision: 1, revision_hash: revisionHash, adapter_id: 'docs-assistance',
+    question, model: 'oss-20b', workload_intent: 'Synthetic schedule recovery',
+    acceptance_criteria: ['citation:berth:planning:v1'] };
+  db.sqlite.prepare(`INSERT INTO workloads(id,workspace_id,title,adapter_id,revision,manifest_json,created_at)
+    VALUES(?,'owner','Cron fixture','docs-assistance',1,?,datetime('now'))`).run(workloadId, manifest);
+  db.sqlite.prepare(`INSERT INTO workload_profiles(id,workspace_id,workload_id,revision,version,status,updated_at,revision_hash,model)
+    VALUES(?,'owner',?,1,1,'MEASURED',datetime('now'),?,'oss-20b')`).run(profileId, workloadId, revisionHash);
+  db.sqlite.prepare(`INSERT INTO verified_plans(id,workspace_id,plan_hash,input_json,result_json,scope_json,state,created_at,expires_at)
+    VALUES(?,?,?,'{}','{}',?,'APPROVED',datetime('now'),?)`).run(planId, planWorkspace, planHash, JSON.stringify(scope), expiresAt);
+  db.sqlite.prepare(`INSERT INTO schedules(id,workspace_id,workload_id,enabled,interval_minutes,payload_json,next_run_at,
+    created_at,consented_at,verified_plan_id,verified_plan_hash,remaining_runs)
+    VALUES(?,'owner',?,1,60,?,?,datetime('now'),datetime('now'),?,?,1)`).run(id, workloadId, JSON.stringify(payload), dueAt, planId, planHash);
+  return { id, planId, dueAt, payload: { ...payload, workload_id: workloadId } };
+}
+
+async function cronTick(workerEnv) {
+  const pending = [];
+  worker.scheduled({}, workerEnv, { waitUntil(promise) { pending.push(promise); } });
+  assert.equal(pending.length, 1);
+  await Promise.all(pending);
+}
+
+test('Cron lease recovery atomically retains an unresolved attempt and preserves a settled attempt', async () => {
+  const db = new SqliteD1();
+  try {
+    db.seedJob({ fencingToken: 10, leaseModifier: '-1 second' });
+    seedOwnerAttempt(db, 'cron-expired-known', 500);
+    const result = await settle(db, { id: 'cron-expired-known', state: 'SUCCEEDED', actual_tokens: 240, http_status: 200,
+      settlement_source: 'openminion_provider_response' });
+    assert.equal(result.response.status, 200);
+    db.sqlite.prepare(`INSERT INTO verification_attempts(
+      id,workspace_id,model,state,reserved_tokens,started_at,job_id,workload_id,session_id
+    ) VALUES('cron-expired-unresolved','owner','oss-20b','RESERVED',1500,datetime('now'),?,'docs-assistance','fixture-session')`).run(jobId);
+    const queued = [];
+    const workerEnv = { ...env(db), EXECUTIONS: { async send(body) { queued.push(body); } } };
+    await cronTick(workerEnv);
+    await cronTick(workerEnv);
+    const job = db.sqlite.prepare('SELECT state,fencing_token FROM jobs WHERE id=?').get(jobId);
+    const pending = db.sqlite.prepare('SELECT state,reserved_tokens,actual_tokens,settlement_source FROM verification_attempts WHERE id=?').get('cron-expired-unresolved');
+    const settled = db.sqlite.prepare('SELECT state,reserved_tokens,actual_tokens,settlement_source FROM verification_attempts WHERE id=?').get('cron-expired-known');
+    assert.deepEqual({ ...job }, { state: 'UNKNOWN_OUTCOME', fencing_token: 11 });
+    assert.deepEqual({ ...pending }, { state: 'UNKNOWN', reserved_tokens: 1500, actual_tokens: null, settlement_source: 'LEASE_EXPIRED_OUTCOME_UNKNOWN' });
+    assert.deepEqual({ ...settled }, { state: 'SUCCEEDED', reserved_tokens: 500, actual_tokens: 240, settlement_source: 'openminion_provider_response' });
+    assert.deepEqual(queued, []);
+  } finally { db.close(); }
+});
+
+test('lease recovery rolls back on an attempt write fault and the next Cron tick can recover', async () => {
+  const db = new SqliteD1();
+  try {
+    db.seedJob({ fencingToken: 15, leaseModifier: '-1 second' });
+    seedOwnerAttempt(db, 'fault-held-attempt', 800);
+    db.sqlite.exec(`CREATE TRIGGER fixture_attempt_fault BEFORE UPDATE ON verification_attempts
+      WHEN NEW.id='fault-held-attempt' AND NEW.state='UNKNOWN'
+      BEGIN SELECT RAISE(ABORT,'fixture attempt write failed'); END`);
+    await assert.rejects(cronTick(env(db)), /fixture attempt write failed/);
+    const job = () => db.sqlite.prepare('SELECT state,fencing_token FROM jobs WHERE id=?').get(jobId);
+    const attempt = () => db.sqlite.prepare('SELECT state,reserved_tokens,actual_tokens FROM verification_attempts WHERE id=?').get('fault-held-attempt');
+    assert.deepEqual({ ...job() }, { state: 'RUNNING', fencing_token: 15 });
+    assert.deepEqual({ ...attempt() }, { state: 'RESERVED', reserved_tokens: 800, actual_tokens: null });
+    db.sqlite.exec('DROP TRIGGER fixture_attempt_fault');
+    await cronTick(env(db));
+    assert.deepEqual({ ...job() }, { state: 'UNKNOWN_OUTCOME', fencing_token: 16 });
+    assert.deepEqual({ ...attempt() }, { state: 'UNKNOWN', reserved_tokens: 800, actual_tokens: null });
+  } finally { db.close(); }
+});
+
+test('a missed Cron wake emits one durable approved job, without early or expired jobs', async () => {
+  const db = new SqliteD1();
+  try {
+    const approved = scheduleFixture(db, { id: 'due' });
+    scheduleFixture(db, { id: 'future', dueIn: 300 });
+    scheduleFixture(db, { id: 'expired', approvalExpiresIn: -10 });
+    const queued = [];
+    const workerEnv = { ...env(db), EXECUTIONS: { async send(body) { queued.push(body); } } };
+    await cronTick(workerEnv);
+    await cronTick(workerEnv);
+    const rows = db.sqlite.prepare('SELECT id,schedule_id,state,idempotency_key FROM jobs').all();
+    assert.equal(rows.length, 1);
+    const [job] = rows;
+    assert.equal(job.schedule_id, approved.id);
+    assert.equal(job.state, 'QUEUED');
+    assert.equal(job.idempotency_key, `schedule:${approved.id}:${approved.dueAt}`);
+    assert.deepEqual(queued, [{ job_id: job.id }]);
+    assert.equal(db.sqlite.prepare("SELECT enabled FROM schedules WHERE id='due'").get().enabled, 0);
+    assert.equal(db.sqlite.prepare("SELECT enabled FROM schedules WHERE id='future'").get().enabled, 1);
+    assert.equal(db.sqlite.prepare("SELECT enabled FROM schedules WHERE id='expired'").get().enabled, 0);
+    assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM verification_attempts').get().n, 0);
+  } finally { db.close(); }
+});
+
+test('a delayed queue wake requires an active same-workspace plan, even after the one-run schedule is disabled', async () => {
+  const db = new SqliteD1();
+  const previousFetch = globalThis.fetch;
+  const dispatched = [];
+  const acknowledgments = [];
+  try {
+    for (const [key, approval] of Object.entries({
+      active: {},
+      expired: { approvalExpiresIn: -5 },
+      revoked: {},
+      foreign: { planWorkspace: otherWorkspace },
+    })) {
+      const fixture = scheduleFixture(db, { id: key, ...approval });
+      db.sqlite.prepare("UPDATE schedules SET enabled=0,remaining_runs=0 WHERE id=?").run(fixture.id);
+      if (key === 'revoked') db.sqlite.prepare("UPDATE verified_plans SET state='REVOKED' WHERE id=?").run(fixture.planId);
+      db.sqlite.prepare(`INSERT INTO jobs(id,workspace_id,kind,state,idempotency_key,created_at,schedule_id,payload_json,revision_hash)
+        VALUES(?,'owner','docs-assistance','QUEUED',?,datetime('now'),?,?,?)`)
+        .run(key, key, fixture.id, JSON.stringify(fixture.payload), fixture.payload.revision_hash);
+    }
+    globalThis.fetch = async (url, init) => {
+      assert.equal(String(url), 'https://runner.fixture.invalid/internal/execute');
+      dispatched.push(JSON.parse(String(init.body)).job_id);
+      return new Response(JSON.stringify({ detail: { code: 'FIXTURE_REJECTED' } }), { status: 422 });
+    };
+    const messages = ['active', 'expired', 'revoked', 'foreign'].map((id) => ({
+      id, body: { job_id: id }, attempts: 1, timestamp: new Date(),
+      ack() { acknowledgments.push(id); }, retry() { assert.fail(`unexpected retry: ${id}`); },
+    }));
+    await worker.queue({ queue: 'berth-executions', messages }, { ...env(db), RUNNER_URL: 'https://runner.fixture.invalid' });
+    assert.deepEqual(dispatched, ['active']);
+    assert.deepEqual(acknowledgments, ['active', 'expired', 'revoked', 'foreign']);
+    for (const id of ['expired', 'revoked', 'foreign']) {
+      const row = db.sqlite.prepare('SELECT state,error_code,lease_expires_at FROM jobs WHERE id=?').get(id);
+      assert.equal(row.state, 'CANCELED');
+      assert.equal(row.error_code, 'SCHEDULE_APPROVAL_UNAVAILABLE_BEFORE_DISPATCH');
+      assert.equal(row.lease_expires_at, null);
+    }
+    assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM verification_attempts').get().n, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+    db.close();
+  }
+});
+
+test('expired scheduled approval stops new reservation and replay without releasing the held attempt', async () => {
+  const db = new SqliteD1();
+  try {
+    seedOwnerGrant(db);
+    db.seedJob();
+    const fixture = scheduleFixture(db, { id: 'reserve-until-expiry' });
+    db.sqlite.prepare('UPDATE jobs SET schedule_id=? WHERE id=?').run(fixture.id, jobId);
+    const body = { id: 'under-active-plan', model: 'oss-20b', reserve_tokens: 400, job_id: jobId,
+      workload_id: fixture.payload.workload_id, session_id: 'fixture-session' };
+    const admitted = await reserve(db, body);
+    assert.equal(admitted.response.status, 200);
+    assert.equal(admitted.body.data.reserved, true);
+    db.sqlite.prepare("UPDATE verified_plans SET expires_at=datetime('now','-1 second') WHERE id=?").run(fixture.planId);
+    assert.equal((await reserve(db, body)).response.status, 409);
+    assert.equal((await reserve(db, { ...body, id: 'after-expiry' })).response.status, 409);
+    const attempts = db.sqlite.prepare('SELECT id,state,reserved_tokens,actual_tokens FROM verification_attempts').all();
+    assert.equal(attempts.length, 1);
+    assert.equal(attempts[0].id, body.id);
+    assert.equal(attempts[0].state, 'RESERVED');
+    assert.equal(attempts[0].reserved_tokens, 400);
+    assert.equal(attempts[0].actual_tokens, null);
+    const settlement = await settle(db, { id: body.id, state: 'SUCCEEDED', actual_tokens: 128,
+      http_status: 200, provider_request_id: 'synthetic-completed-attempt', actual_model: 'oss-20b',
+      provider_latency_ms: 12, settlement_source: 'openminion_provider_response' });
+    assert.equal(settlement.response.status, 200, 'an already authorized attempt can still settle from exact evidence');
+    const persisted = db.sqlite.prepare('SELECT state,actual_tokens FROM verification_attempts WHERE id=?').get(body.id);
+    assert.deepEqual({ ...persisted }, { state: 'SUCCEEDED', actual_tokens: 128 });
+  } finally { db.close(); }
 });
 
 test('confirmed cancellation stops an undispatched job and its delayed occurrence', async () => {

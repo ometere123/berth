@@ -35,6 +35,20 @@ def run(args: list[str], *, timeout: int = 120) -> subprocess.CompletedProcess[s
     return result
 
 
+def run_fixture_sql(args: list[str]) -> None:
+    # Each invocation contains a single local fixture statement. If SQLite
+    # cannot prepare it, it has not run; do not retry execution-stage errors
+    # or ambiguous timeouts.
+    for attempt in range(4):
+        try:
+            run(args)
+            return
+        except RuntimeError as error:
+            if attempt == 3 or "dbErrorMessage(prepareResult, db) = database is locked: SQLITE_BUSY" not in str(error):
+                raise
+            time.sleep(0.2 * (2 ** attempt))
+
+
 def main() -> int:
     if not WRANGLER.exists():
         raise RuntimeError("install apps/control-plane dependencies before running this test")
@@ -123,8 +137,9 @@ def main() -> int:
                 "workspace_id": workspace_id, "role": "owner", "membership_id": membership_id}
 
     def sql(command: str) -> None:
-        run([str(WRANGLER), "d1", "execute", "berth-control", "--local", "--persist-to", str(state),
-             "--command", command, "--json"])
+        args = [str(WRANGLER), "d1", "execute", "berth-control", "--local", "--persist-to", str(state),
+                "--command", command, "--json"]
+        run_fixture_sql(args)
 
     try:
         vars_path.write_text("\n".join(f'{key}="{value}"' for key, value in values.items()) + "\n", encoding="utf-8")
@@ -352,7 +367,9 @@ def main() -> int:
                 try:
                     sql("INSERT INTO workspace_cortensor_credentials(workspace_id,provider,credential_fingerprint,ciphertext_b64,nonce_b64,salt_b64,key_version,eligible_models_json,verified_at,enabled,created_at,updated_at) "
                         f"VALUES('{wid}','cortensor','opaque-provider-fingerprint-alpha','eA==','bm9uY2U=','c2FsdA==',1,'[\"oss-20b\"]',datetime('now'),1,datetime('now'),datetime('now'))")
-                except RuntimeError:
+                except RuntimeError as error:
+                    if "UNIQUE constraint failed: workspace_cortensor_credentials.credential_fingerprint" not in str(error):
+                        raise
                     credential_fingerprint_reuse_denied = True
             sql("INSERT INTO workspace_cortensor_credentials(workspace_id,provider,credential_fingerprint,ciphertext_b64,nonce_b64,salt_b64,key_version,eligible_models_json,verified_at,enabled,created_at,updated_at) "
                 f"VALUES('{wid}','cortensor','{fingerprint}','eA==','bm9uY2U=','c2FsdA==',1,'[\"oss-20b\"]',datetime('now'),1,datetime('now'),datetime('now'))")

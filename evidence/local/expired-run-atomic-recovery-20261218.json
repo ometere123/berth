@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "mode": "ISOLATED_BUNDLED_WORKER_MIGRATED_SQLITE_FIXTURE",
+  "test_source": "apps/control-plane/tests/lease_renewal.test.mjs",
+  "checks": {
+    "cron_and_queue_no_redispatch_of_expired_running_job": "PASS",
+    "expired_running_job_and_unresolved_attempt_update_atomically": "PASS",
+    "repeat_tick_preserves_fence_and_token_hold": "PASS",
+    "settled_attempt_unchanged": "PASS",
+    "injected_attempt_write_failure_rolls_back_job_and_attempt": "PASS",
+    "next_tick_recovers_after_fault_removed": "PASS"
+  },
+  "control_plane_tests_passed": 48,
+  "type_check": "PASS",
+  "wrangler_deploy_dry_run": "PASS",
+  "real_provider_calls": 0,
+  "production_writes": 0,
+  "limitations": ["D1 semantics tested through migrated SQLite, not hosted Cloudflare.", "No transport crash, external settlement, or provider retry was induced.", "No unrelated or historical production holds were modified."]
+}

@@ -30,3 +30,9 @@ Example addition to an ordinary planner request:
 This is local planning evidence. The separate measured-workload approval path still uses its existing cumulative budget and does not consume a declared quota timeline. This addition does not generate local-time recurrence, change runtime quota guards, authorize a job, or reserve provider capacity. Hosted verification is pending.
 
 Reproduce with `python -m unittest tests.test_quota_windows -v` and `python -m unittest discover -s apps/runner/tests -p test_runtime_api.py -v` after the checked-in runner install.
+
+## Offline minimum-change check
+
+Use `python -m berth minimum-cap-increase scenario.json` to find the smallest **uniform increase** to all windows for one resource dimension that lets an exact job set fit. The JSON object contains `problem` (horizon, concurrency, jobs, and integer windows), `dimension`, `required_jobs` (IDs), and `maximum_increase` (the safe search ceiling in that dimension's units). Other jobs are intentionally excluded; every other model constraint remains fixed.
+
+`PROVEN_MINIMUM` requires a verified feasible witness plus solver-proven negative results or a structural zero lower bound. A partial search may instead report `FEASIBLE_UPPER_BOUND`, with a verified schedule, or `UNKNOWN`, with no candidate. `NO_SOLUTION_WITHIN_BOUND` applies only to the stated ceiling and model. The CLI does not change the plan, the provider quota, or any approvals. This is not yet wired into the operator approval view.
