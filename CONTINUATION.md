@@ -10,6 +10,14 @@ Updated: 2026-12-18 17:24 UTC. Repository: `ometere123/berth`. Working branch: `
 
 - CI for `cebe925e4cfd593de6947c93ff99d33cc2c6885f` passed: [run 50360511810](https://github.com/ometere123/berth/actions/runs/50360511810). Corrected outdated deployment/CI claims in the draft submission body; deployment values remain historical, not freshly verified. Named hackathon specialist skills are not installed. A third-party project links DoraHacks event 2418 and Cortensor GitBook, but neither establishes current official submission requirements; verify against the organizer before submission.
 
+## Hosted read-only refresh (2026-12-18 18:35 UTC)
+
+- At takeover, remote `work` was `94d0fc1c289cc15decb164dd129bf8da2ecef3c5`; exact CI run [50361679428](https://github.com/ometere123/berth/actions/runs/50361679428) was still in progress. The four requested specialist skills were installed and read. No inference, deployment, or database writes occurred.
+- Cloudflare D1 Studio read-only aggregate of `verification_attempts`: 14 attempts, 5,746 actual tokens, 7 null-usage attempts holding 70,628 tokens, 76,374 conservatively accounted. This confirms the previous cumulative accounting; internal grant headroom is nominally 16 attempts and 23,626 tokens against the prior 30/100,000 authorization. Provider rolling quota remains unknown. Preserve every unresolved hold.
+- Cloudflare deployment list confirms Worker `berth-control` deployment `5d28817f-b27c-4506-a710-9c984391cd82`, version `8af7aa2f-9ff1-4005-94cc-9b23cfb8b8de`, 100%; its annotation identifies a secret-triggered release, following code version `00119408-9591-422e-be7a-e93e68f6f6d0` annotated source `a9437e1`.
+- Render API confirms `berth-runner` live deployment `dep-dciilvcs728c738a33b0`, commit `d64c91a548a17210b22f0ef7b69db414ec5f9e8e`. Vercel access has not been established in this session; the earlier ignored-build configuration and READY revision remain historical observations.
+- Next: verify official organizer rules and submission destination, inspect Vercel integration, and continue open execution/security/planning criteria with deterministic tests. Current prepared draft is not an official submission.
+
 ## Exact revision and checkpoint status
 
 - Latest pushed checkpoint: `e3377071f6051b7d0169698350ef0fe8d4d70f99`; GitHub confirms `refs/heads/work` points to this SHA. The working tree currently contains uncommitted queue-recovery tests/evidence and handover refreshes; `HEAD` remains e337707 until the next checkpoint is pushed.
