@@ -226,7 +226,7 @@ test('public entry, authenticated vertical workflow, evidence export and respons
   });
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Make every inference count/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Know what ran. See what it used.' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Create workspace/i })).toHaveAttribute('href', '/register');
   await expect(page.getByRole('link', { name: 'Workspace sign in' })).toHaveAttribute('href', '/sign-in');
   const publicAccessibility = await new AxeBuilder({ page }).analyze();

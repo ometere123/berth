@@ -36,6 +36,7 @@ export default function Showcase() {
           <div className="heroActions">
             <a className="primary" href="#run">See a recorded run <span>→</span></a>
             <a className="secondary" href="#playground">Try a synthetic scenario</a>
+            <Link className="primary mobileWorkspaceCreate" href="/register" prefetch={false}>Create workspace <span>→</span></Link>
           </div>
           <p className="heroDisclosure"><span className="dot verified"/> The public scenario is synthetic. It cannot call Cortensor or access private workspaces.</p>
         </div>

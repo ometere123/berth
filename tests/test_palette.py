@@ -47,7 +47,7 @@ class BerthPaletteTests(unittest.TestCase):
                     forbidden.append(f"{path.relative_to(ROOT)}: {match.group()} ({hue * 360:.1f}°)")
         self.assertEqual(forbidden, [])
 
-    def test_clearing_family_design_tokens_are_present(self) -> None:
+    def test_public_product_design_tokens_are_present(self) -> None:
         tokens = (APP / "design-system.css").read_text()
         self.assertIn("--ink: #142039", tokens)
         self.assertIn("--brand: #283C78", tokens)

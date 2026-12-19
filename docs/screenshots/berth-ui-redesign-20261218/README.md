@@ -1,4 +1,4 @@
-# BERTH visual review — 2026-12-18
+# BERTH responsive interface review — 2026-12-19
 
 These screenshots were captured from the local production build with Playwright.
 Workspace and evidence screens use explicit synthetic fixtures; no private
@@ -31,7 +31,7 @@ Every workspace route was also captured from the authenticated synthetic browser
 The [machine-readable verification record](verification.json) describes the
 exact route coverage, tests, provenance, and remaining limitations. The
 [design tokens and interaction rules](../../UI_DESIGN_SYSTEM.md) document the
-independent graphite/violet identity. The matrix labels workspace captures as
+BERTH visual system. The matrix labels workspace captures as
 synthetic: they contain no production member, usage, credential, or provider
 data. The responsive suite additionally checks all listed workspace routes at
 390px, 768px, 1024px, 1440px and 1920px, even where separate tablet PNGs are

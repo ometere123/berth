@@ -1,0 +1,26 @@
+{
+  "name": "berth-hackathon-film",
+  "private": true,
+  "version": "1.0.0",
+  "license": "MIT",
+  "scripts": {
+    "record": "node record/record.mjs",
+    "audio": "bash audio/prepare-audio.sh",
+    "captions": "python3 audio/build-captions.py",
+    "render": "node render.mjs",
+    "still": "node render.mjs stills"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.550",
+    "@remotion/cli": "4.0.550",
+    "@remotion/renderer": "4.0.550",
+    "playwright": "1.66.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.550"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.0",
+    "typescript": "5.9.3"
+  }
+}

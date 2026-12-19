@@ -1,4 +1,4 @@
-# Current limitations — 2026-12-18
+# Current limitations — 2026-12-19
 
 BERTH is not release complete. The production OpenMinion workflow, measured profile, independently verified plan, one bounded scheduled occurrence, signed receipt, and no-provider self-service onboarding are verified. The acceptance matrix still contains open engineering and proof requirements.
 
@@ -21,7 +21,7 @@ BERTH is not release complete. The production OpenMinion workflow, measured prof
 - Hosted fault injection for queue loss/redelivery, runner restart, lease expiry/fencing, cancellation and late completion has not been completed. Local tests do not establish production recovery behavior.
 - The full set of RBAC and IDOR checks across every resource, session expiry/refresh, secret-leak canaries, rollback/restore, and negative security review remain open in the matrix.
 - No live qwen comparison has been run. Gemma4 remains conditional on hackathon-team coordination. Paid OpenAI fallback is disabled; no paid inference or infrastructure is authorized.
-- The public showcase is credential-free and synthetic. The 138.64-second [captioned browser recording](../evidence/hosted/berth-hackathon5-demo-20261218.mp4) shows hosted public routes and saved live evidence beside labeled synthetic scenarios. Its voiceover is locally synthesized and the capture sent no inference. It does not show a private authenticated session or a fresh run.
-- No hackathon submission, upstream public issue, security report, or fix PR has been published. The official submission destination and current rules still require authoritative confirmation before any external submission.
+- The public showcase is credential-free and synthetic. The current 148-second [submission film](../apps/berth/video/out/berth-hackathon5-demo.mp4) shows fresh public-interface footage and saved historical model evidence, and labels its interactive scenario synthetic. The earlier browser recording is retained as dated historical evidence, not the current submission demo.
+- The community-projects PR is prepared locally but has not been published. The project owner is handling the DoraHacks entry. A fresh page request met the event site's human-verification challenge, so the exact deadline cutoff remains unverified; see [submission status](SUBMISSION.md).
 
 The exact criterion state and evidence links are in [`ACCEPTANCE_MATRIX.csv`](../ACCEPTANCE_MATRIX.csv); the truthful release summary is in [`STATUS.md`](../STATUS.md). These limitations do not waive conditional or untested requirements.

@@ -1,41 +1,36 @@
 # BERTH visual system
 
-BERTH takes its presentation cues from the source and rendered applications for [Tally](https://github.com/Bibidee/tally) ([live product](https://the-tally-app.vercel.app)) and [Clearing](https://github.com/ometere123/clearing) ([live product](https://clearing-web.vercel.app)), including Clearing's `docs/spec/05_UI_DESIGN.md`. The source review was pinned to Tally `85708c64dd88efa0ecb044a337016b7f781dc251` and Clearing `8ff1677d646ed8ea9c50d972dad96e762082a228`; the live pages were rendered at 1440px and 390px. Tally informs its plain-language navigation, mobile-first controls and compact financial examples; Clearing informs the institutional infrastructure tone, editorial hierarchy, explicit trust boundaries, evidence-first diagrams, and readable mobile route structure. BERTH adapts these patterns to its own graphite and violet identity. See the [dated BERTH visual review and screenshots](screenshots/berth-ui-redesign-20261218/README.md).
+BERTH uses a calm operational interface that keeps execution state, usage provenance, and next actions readable. The public showcase and private workspace share the same typography, palette, focus treatment, spacing, and explicit state labels.
 
 ## Tokens
 
 | Role | Token | Value |
 | --- | --- | --- |
-| Primary text | `--ink` | `#202029` |
-| Secondary text | `--ink-2` | `#383744` |
-| Muted text | `--muted` | `#62616D` |
-| Dividers | `--line` | `#DCD9E3` |
-| Graphite | `--ink` | `#202029` |
-| Primary brand | `--brand` | `#51408C` |
-| Secondary brand | `--brand-2` | `#7766A5` |
-| Soft brand surface | `--brand-soft` | `#EAE6F2` |
-| Neutral background | `--bg` | `#F5F4F7` |
-| Paper | `--panel` | `#FFFFFF` |
-| Warning | `--amber` / `--amber-ink` | `#F6EBD4` / `#805814` |
-| Failure | `--bad` / `--bad-ink` | `#F5E8E8` / `#963B42` |
+| Primary text | `--ink` | `#142039` |
+| Secondary text | `--ink-2` | `#334155` |
+| Muted text | `--muted` | `#536176` |
+| Dividers | `--line` | `#D9DFE8` |
+| Strong divider | `--line-strong` | `#C6CFDC` |
+| Canvas | `--bg` | `#F7F5F0` |
+| Panel | `--panel` | `#FFFFFF` |
+| Primary action | `--brand` | `#283C78` |
+| Strong action | `--brand-strong` | `#1F3066` |
+| Accent | `--brand-2` | `#B88A50` |
+| Soft action surface | `--brand-soft` | `#E6EBF7` |
+| Caution | `--amber` / `--amber-ink` | `#FBEED0` / `#8A5A00` |
+| Failure | `--bad` / `--bad-ink` | `#FBE3E0` / `#A3231B` |
 
-## Rules
+## Typography and layout
 
-- Violet or blue means verified or successful; amber means caution; muted red means failure; graphite and grey mean inactive or unknown. Text labels always state the status.
-- Use `LIVE`, `OBSERVED`, `ESTIMATED`, `SYNTHETIC`, `REPLAY`, `STALE` and `UNKNOWN` where provenance matters. A dated Portal snapshot is never rendered as live telemetry.
-- Operational values use tabular numerals and show their unit, source and observation time when available.
-- Buttons and controls have visible keyboard focus, a minimum touch height near 40px, restrained offset shadows, and explicit disabled states.
-- Panels use square-edged geometry, fine dividers and selective grouping instead of repeated rounded card grids.
-- Mobile navigation is a labelled, dismissible drawer; data tables reflow into readable rows instead of forcing page-wide horizontal scrolling.
-- Motion is limited to short interaction feedback and is disabled under `prefers-reduced-motion`.
-- There are no green hues, green status states or green success indicators in the interface.
+- Geist Sans is used for interface copy and headings; Geist Mono is used for provenance labels, timestamps, and compact technical values.
+- Headings use tight line spacing and responsive size bounds. Body copy stays short and uses generous line height.
+- Public pages use a centered content width, capsule navigation, restrained hero gradients, and a clear first action. The private workspace uses a persistent desktop sidebar and a mobile drawer.
+- Cards are grouped by task and use fine borders with limited shadows. Forms, empty states, loading feedback, errors, and synthetic evidence retain the same spacing and control treatment.
+- At narrow widths, controls wrap or stack; public workspace creation remains visible in the hero. Tables and evidence lists must not force page-wide horizontal scrolling.
+- Keyboard focus uses a high-contrast bronze outline. Color supplements explicit text such as `RECORDED`, `SYNTHETIC`, `UNKNOWN`, and `FAILED`.
 
-The implementation lives in `apps/web/app/design-system.css`, layered after the existing component geometry in `globals.css`. The wordmark icon is an original berth-lane mark, not a borrowed project logo.
+## Implementation and review
 
-## Reference review
+The system is implemented in `apps/web/app/design-system.css`, layered after shared component styles in `apps/web/app/globals.css`. The wordmark and product copy are BERTH-specific. Responsive screenshots and the verification record are in [`docs/screenshots/berth-ui-redesign-20261218/`](screenshots/berth-ui-redesign-20261218/README.md).
 
-The Tally review covered its app shell, horizontal primary navigation, compact status/source badges, mobile bottom navigation and expandable “More” sheet, reusable loading/error/empty components, and the landing and demo flows. The inspected sources were `apps/web/components/Shell.tsx`, `MobileNav.tsx`, `ui.tsx`, `apps/web/app/page.tsx`, `apps/web/app/demo/page.tsx`, and the app stylesheet at the pinned commit above. Rendered pages were inspected at 1440px and 390px. BERTH adopts concise route names, a direct primary action, source-aware status labels, compact mobile controls and explanatory examples; finance-specific wallet affordances and Tally’s navy/amber palette were not copied.
-
-The Clearing review covered the pinned design spec, public navigation and mobile menu, original wordmark, workspace shell with organization selector and collapsible navigation, reusable data table/dialog/empty/loading/error components, landing-page composition and its deterministic worked example. The inspected sources included `docs/spec/05_UI_DESIGN.md`, `apps/web/components/SiteNav.tsx`, `Wordmark.tsx`, `WorkedExample.tsx`, `apps/web/components/app/Shell.tsx`, `components/app/ui.tsx`, and `apps/web/app/(site)/page.tsx`. The live pages were also inspected at 1440px and 390px. BERTH adapts Clearing’s editorial hierarchy, declared trust boundary, evidence-first worked example, grouped navigation, table density and explicit empty/error states. BERTH uses its own graphite/violet tokens and a square-cornered geometry; no reference status hue was copied.
-
-The BERTH capture suite renders every private route using explicitly synthetic, zero-provider-call fixture responses. It checks 390px, 768px, 1024px, 1440px and 1920px widths, verifies no page overflow and a fully visible page title at each width, runs accessibility audits on desktop and mobile, and saves view captures for every route at 390px and 1440px under `docs/screenshots/berth-ui-redesign-20261218/`. The Overview and Workloads routes also have 768px tablet captures. Public landing, showcase, sign-in and invitation pages are captured at 1440px and 390px, with 1920px, 1024px and 768px overflow checks. The 44 PNGs in the review folder were scanned at full resolution for green hues with zero matching pixels; the source palette regression test also passes. These screenshots demonstrate the interface only; they do not represent private production state or a successful live model workflow.
+The browser review covers the public landing, showcase, sign-in, registration, recovery, invitation, and private workspace routes at 390, 768, 1024, 1440, and 1920 pixels. Workspace screenshots use deterministic fixtures; they contain no production member, usage, credential, or provider data. Axe checks cover the public and authentication routes at desktop and mobile widths. These checks do not claim full application accessibility.

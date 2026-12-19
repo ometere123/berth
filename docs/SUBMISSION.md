@@ -1,50 +1,25 @@
-# Cortensor Hackathon #5 submission package
+# Cortensor Hackathon #5 submission materials
 
-## Submission summary
+## Project
 
-**BERTH — know what ran, what it used, and what is safe to run next.** BERTH helps OpenMinion developers account for provider usage when application validation fails or a request outcome is uncertain, then gate later work against an explicit internal budget. The showcase is public and keyless; its scenarios are synthetic.
+**BERTH — make execution outcomes and uncertain usage visible.** BERTH demonstrates one OpenMinion-powered workflow that records provider outcomes, preserves unresolved usage as a hold, and gates later work against an internal budget.
 
 - **Source:** [ometere123/berth](https://github.com/ometere123/berth), branch `work`.
-- **Public experience:** [BERTH showcase](https://berth-console-eight.vercel.app/showcase); judges need no credentials.
-- **Setup:** [keyless quickstart](QUICKSTART.md).
-- **SDK flow:** OpenMinion 0.1.27 `Agent` and registered local read-only tool run in the worker; BERTH uses a guarded SDK completion path with a provider adapter to capture usage and validates typed output and application predicates. Cortensor native function calling is not claimed. See [Building Blocks Tested](building-blocks-tested.md).
-- **Working example:** saved live receipt and sanitized observation in [`evidence/live/`](../evidence/live/openminion-scheduled-occurrence-5740470a-receipt.json). Reproduce authenticity and policy traces using the commands below; no new inference is required.
-- **Video:** [2:18 captioned demo](../evidence/hosted/berth-hackathon5-demo-20261218.mp4), within the official 1–5 minute range. It is a recording of the public UI and saved evidence, not a fresh run; narration is locally synthesized.
-- **Building Blocks Tested:** [versioned integration notes and findings](building-blocks-tested.md).
-- **What We Learned:** [measured result, tradeoffs, and upstream feedback](what-we-learned.md).
-- **Evaluation:** [frozen protocol](benchmark-protocol-2026-12-19.md) and [synthetic offline replay](../evidence/local/hackathon-failure-matrix-20261219.json).
+- **Public app:** [credential-free BERTH showcase](https://berth-console-eight.vercel.app/showcase). The interactive scenarios are synthetic and make no provider request.
+- **Setup and example:** [quickstart](QUICKSTART.md), [receipt verification](../evidence/live/openminion-scheduled-occurrence-5740470a-receipt.json), and [evidence manifest](../evidence/evidence-manifest.json).
+- **SDK workflow:** OpenMinion 0.1.27 `APIRuntime`, one registered read-only local tool, and `APIRuntime.llm.client.complete` for a bounded schema-guided completion; BERTH applies the provider reservation, typed validation, deterministic workload checks, usage settlement, and signed receipt boundary. It does not claim that the demonstrated path uses the high-level `Agent` API or native Cortensor function calling. See [Building Blocks Tested](building-blocks-tested.md).
+- **Demo:** [148-second narrated film](../apps/berth/video/out/berth-hackathon5-demo.mp4), [SubRip captions](../apps/berth/video/out/berth-demo.srt), [WebVTT captions](../apps/berth/video/out/berth-demo.vtt), [thumbnail](../apps/berth/video/out/berth-demo-thumbnail.png), [script](../apps/berth/video/VO_SCRIPT.md), [claim evidence map](../apps/berth/video/EVIDENCE.md), and [reproducible production source](../apps/berth/video/README.md). The fresh UI footage contains a labeled synthetic scenario. The real model run is saved historical evidence, not fresh inference.
+- **Building Blocks Tested / What We Learned:** [technical findings and improvement feedback](building-blocks-tested.md) and [outcomes, tradeoffs, and limits](what-we-learned.md).
+- **Evaluation:** [frozen protocol](benchmark-protocol-2026-12-19.md), [synthetic failure matrix](../evidence/local/hackathon-failure-matrix-20261219.json), and [reproduction commands](JUDGE_GUIDE.md).
 
-## Reproduction
+## Verified result and limits
 
-From a clean clone with Python 3.12 and Node.js 22:
+The saved OpenMinion 0.1.27 / Cortensor `oss-20b` run invoked one registered read-only tool, produced typed output that passed four deterministic criteria, and settled 1,070 provider-reported tokens in 184.781 seconds. Its signed receipt verifies offline. This is one recorded production execution and does not establish reliability or current provider quota. The profile has only three complete observations and is provisional.
 
-```bash
-python -m venv .venv
-. .venv/bin/activate
-bash apps/runner/install_runtime.sh
-python -m berth verify-receipt evidence/live/openminion-scheduled-occurrence-5740470a-receipt.json --trust-store docs/BERTH_RECEIPT_TRUST.json
-python -m berth verify-plan evidence/live/production-capacity-plan-rev3-20261218.json
-python scripts/replay_corrected_live_trace.py
-python scripts/replay_hackathon_failure_matrix.py
-python scripts/build_evidence_manifest.py --check
-```
+The failure matrix is a deterministic synthetic policy replay. It does not execute three independent implementations. A simple static queue tied BERTH on modeled safety/admission outcomes, and the extra planner's value remains unproven. The internal 16,000-token bound exceeded the saved model run's usage; it is uncalibrated and does not represent Cortensor capacity.
 
-These commands do not use Cortensor or OpenAI credentials and do not write to production. The live run is a committed, sanitized historical observation; the policy matrix is explicitly synthetic. Full functional suites are listed in the [quickstart](QUICKSTART.md).
+## Submission state
 
-## Verified outcome and limitation
+The community-projects contribution is prepared locally on branch `dev-ometere123`; it has not been pushed and no PR has been opened. The project owner will create the DoraHacks entry. This repository does not claim an external submission is complete.
 
-The recorded production task used OpenMinion 0.1.27 with Cortensor `oss-20b`, executed a registered read-only tool, passed typed-output and four deterministic workload checks, and settled 1,070 provider-reported tokens in 184.781 seconds. The profile has only three complete observations (two application successes and one failure). It is not a reliability or quota estimate.
-
-The frozen synthetic replay finds that a fixed persistent queue with the same per-request envelope and caps matches BERTH's safety and capacity outcomes in the tested cases. The one-trace saved replay also shows BERTH's 16,000-token envelope far above observed use. This submission therefore demonstrates durable accounting and explicit uncertainty handling, while reporting that the incremental value of BERTH's planner over a simpler queue remains unproven. The product recommendation is to keep the simpler queue and ledger as the core and keep batch optimization out of the critical workflow until it shows a measured gain.
-
-## Official event requirements and submission state
-
-The published revision is `c88a6042b7041870adb3dc4ef79695001eddec7f` on GitHub branch `work`. The existing Vercel project `berth-console` deployed that commit successfully as `dpl_5L7YExnrRsomxZDTGa4EAmhCaGLv`; `https://berth-console-eight.vercel.app/showcase` is READY and browser-checked at desktop and mobile. The project's ignored-build command now handles absent prior commit objects safely and still skips builds when `apps/web` is unchanged.
-
-The [official DoraHacks Hackathon #5 page](https://dorahacks.io/hackathon/2418/detail) describes a small working agent using OpenMinion Python SDK 0.1, a useful repeatable workflow, a real model-backed 1–5 minute demo, a public source repository with setup instructions, an SDK workflow explanation, **Building Blocks Tested**, and **What We Learned**. It asks builders to report what worked, broke, and could improve. Cortensor Portal use is encouraged but optional for qualification. The listed build deadline is December 18, 2026 in Pacific Time; the exact cutoff timezone display and remaining time must be checked on DoraHacks at submission.
-
-Official judging weights are working/useful outcome 25%, meaningful OpenMinion use 20%, reproducibility/demo 20%, building-block findings 25%, and Cortensor builder relevance 10%. BERTH's strongest defensible evidence is one successful model-backed workflow, offline receipt/trace reproduction, and a candid finding that a simpler persistent queue matches the modeled safety outcomes. The limited live sample and synthetic comparator constrain the claims.
-
-The event page says to fork/clone/star OpenMinion, follow OpenMinion and Cortensor on GitHub and X, submit a DoraHacks project entry, and link the public project/materials in a PR to the dedicated Hackathon #5 repository. The repository URL was to be announced before kickoff; its identity has not been confirmed from official event text available here. The public `cortensor/community-projects` repo has general contribution instructions and other Hackathon #5 entries, but that is not proof it is the dedicated required destination. Fork/star/follow state is not verified in this environment. **The source and current showcase are public; the event entry and PR have not been submitted by this work. The user will submit them.** The exact PR destination and cutoff are still to be confirmed on DoraHacks.
-
-The current published source branch is public. No DoraHacks BUIDL, external project PR, upstream issue, or fix PR has been created by this work. See [upstream findings](what-we-learned.md) before proposing SDK changes; related OpenMinion work is already open.
+The last independently verified event listing names December 18, 2026 Pacific Time. A fresh request to the DoraHacks page was intercepted by its AWS human-verification challenge, so the precise cutoff time and whether BUIDL submission remains open could not be independently checked from the page in this environment. Check the visible DoraHacks event page before submitting. Qualification, account-follow actions, and external submission status are not asserted here.

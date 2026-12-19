@@ -1,16 +1,8 @@
 # What We Learned
 
-## Product-selection and evidence practices applied
+## Product outcome and evidence
 
-Reviewing the public READMEs for [ELSEWHERE](https://github.com/Jennycruzy/elsewhere), [WITNESS](https://github.com/Jennycruzy/witness), [Trueup](https://github.com/Jennycruzy/trueup), [Tick](https://github.com/Jennycruzy/tick), and [Exnight](https://github.com/Jennycruzy/exnight) surfaced a useful pattern: each starts from one concrete user consequence, tests it against a real or replayable case, and makes the evidence path part of the product explanation.
-
-- ELSEWHERE anchors its promise in past cross-chain drains, then replays the attackers' transactions and checks outcomes against chain data. BERTH follows the same evidence discipline with saved execution/receipt traces, but has only three workload observations and no validated loss-prevention claim.
-- WITNESS compares the same recorded test on a failing build and a reference build, separates application defects from test and environment problems, and requires the unchanged recording to pass after a fix. BERTH likewise separates a model response from validated task success and reports unknown provider outcomes as unknown.
-- Trueup starts from a specific telemetry mismatch, checks real calls before and after instrumentation fixes, and reports false alarms. BERTH treats missing usage/identity as an observable product gap, keeps its failure evidence auditable, and does not claim an OpenMinion defect where an existing issue/fix already covers it.
-- Tick puts the developer's actual email workflow in the demo and calls out its honest-deadline constraint. BERTH's judge path stays on the actual decision developers face after a workload: inspect the saved result, see its accounting, and test a budget scenario. It labels the public scenario synthetic.
-- Exnight makes the obvious trade hypothesis falsifiable and publishes the result when it fails after costs and out-of-sample testing. BERTH applies that lesson directly: the static queue ties the planner in the synthetic matrix, so planner advantage remains unproven.
-
-This review changed the submission emphasis from broad planning features to the recorded integration boundary, uncertainty accounting, and the simple-queue comparison. The findings above support a focused experiment; they do not imply adoption or validation of BERTH by those projects.
+BERTH is centered on one operator decision after an OpenMinion run: what completed, what usage is known, and what work can safely proceed. The public showcase separates a recorded production execution from synthetic scenarios, and the offline artifacts make the receipt and policy assumptions inspectable. Three complete observations are too few to estimate reliability, steady consumption, or provider quota. The evidence does not establish endorsement or adoption.
 
 ## Latest successful production workflow
 

@@ -1,0 +1,13 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "duration_frames": 4452,
+  "duration_seconds": 148.4,
+  "codec": "H.264/AAC",
+  "voice_source": "audio/berth-narration-source.mp3",
+  "voice_playback_rate": 1.05,
+  "browser_footage": "public/footage/showcase-tour.webm",
+  "synthetic_scenario_visible": true,
+  "provider_requests_during_recording": 0
+}

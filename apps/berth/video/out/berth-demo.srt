@@ -1,0 +1,128 @@
+1
+00:00:00,000 --> 00:00:04,931
+An OpenMinion request can finish at the provider and still fail
+the task.
+
+2
+00:00:04,931 --> 00:00:08,215
+Or it can time out after Cortensor accepted it.
+
+3
+00:00:08,215 --> 00:00:12,992
+The developer sees no answer, but the usage may already be real.
+
+4
+00:00:12,992 --> 00:00:15,613
+Retrying can repeat the work.
+
+5
+00:00:15,613 --> 00:00:19,582
+Forgetting the attempt can overspend a shared budget.
+
+6
+00:00:19,582 --> 00:00:22,811
+BERTH makes that uncertainty visible.
+
+7
+00:00:22,811 --> 00:00:26,836
+This is a saved production run, not fresh inference.
+
+8
+00:00:26,836 --> 00:00:32,541
+OpenMinion 0.1.27 ran a read-only lookup tool.
+
+9
+00:00:32,541 --> 00:00:35,935
+Typed output passed four deterministic checks.
+
+10
+00:00:35,935 --> 00:00:43,543
+Cortensor reported 1,070 tokens and 184.781 seconds.
+
+11
+00:00:43,543 --> 00:00:46,871
+The signed receipt verifies offline.
+
+12
+00:00:46,871 --> 00:00:51,526
+Before each provider request, BERTH records a reservation.
+
+13
+00:00:51,526 --> 00:00:55,363
+When Cortensor reports usage, the ledger settles it.
+
+14
+00:00:55,363 --> 00:00:59,576
+When the outcome is unknown, the hold stays in place.
+
+15
+00:00:59,576 --> 00:01:04,098
+Operators can see what happened and what may safely proceed.
+
+16
+00:01:04,098 --> 00:01:06,144
+The limit is clear too.
+
+17
+00:01:06,144 --> 00:01:09,671
+The profile has only three complete observations.
+
+18
+00:01:09,671 --> 00:01:16,262
+A plan allowed 16,000 tokens for a later run that used 1,070.
+
+19
+00:01:16,262 --> 00:01:18,606
+That bound is conservative.
+
+20
+00:01:18,606 --> 00:01:23,736
+It is not calibrated consumption or a promise of provider
+capacity.
+
+21
+00:01:23,736 --> 00:01:31,399
+Our failure matrix is a synthetic offline replay, not three
+independently deployed implementations.
+
+22
+00:01:31,399 --> 00:01:38,686
+In its tested cases, a simple persistent queue matched BERTH on
+safety and admission.
+
+23
+00:01:38,686 --> 00:01:42,766
+We have not shown that the planner earns its complexity.
+
+24
+00:01:42,766 --> 00:01:46,315
+A durable ledger and queue may be enough.
+
+25
+00:01:46,315 --> 00:01:59,240
+The integration also exposed an OpenMinion compatibility boundary: the high-level Agent route
+returned a function-contract error twice with this pinned SDK and provider configuration.
+
+26
+00:01:59,240 --> 00:02:02,215
+We do not claim an upstream defect.
+
+27
+00:02:02,215 --> 00:02:08,186
+Existing OpenMinion work already covers related timeout and
+validation details.
+
+28
+00:02:08,186 --> 00:02:15,184
+Our useful feedback is to preserve request usage and safe run
+identifiers when a response fails.
+
+29
+00:02:15,184 --> 00:02:20,901
+Inspect the source, replay the offline evidence, and verify the
+receipt yourself.
+
+30
+00:02:20,901 --> 00:02:28,188
+BERTH shows what is known, what remains uncertain, and what the
+evidence cannot yet prove.

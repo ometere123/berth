@@ -1,0 +1,164 @@
+{
+  "provider": "ElevenLabs",
+  "voice": "Daniel",
+  "voice_id": "onwK4e9ZLuTAKqWW03F9",
+  "model": "eleven_multilingual_v2",
+  "source": "one continuous narration request with character-level timestamps",
+  "normalized_text": " An OpenMinion request can finish at the provider and still fail the task. Or it can time out after Cortensor accepted it. The developer sees no answer, but the usage may already be real. Retrying can repeat the work. Forgetting the attempt can overspend a shared budget. BERTH makes that uncertainty visible. This is a saved production run, not fresh inference. OpenMinion 0.1.27 ran a read-only lookup tool. Typed output passed four deterministic checks. Cortensor reported 1,070 tokens and 184.781 seconds. The signed receipt verifies offline. Before each provider request, BERTH records a reservation. When Cortensor reports usage, the ledger settles it. When the outcome is unknown, the hold stays in place. Operators can see what happened and what may safely proceed. The limit is clear too. The profile has only three complete observations. A plan allowed 16,000 tokens for a later run that used 1,070. That bound is conservative. It is not calibrated consumption or a promise of provider capacity. Our failure matrix is a synthetic offline replay, not three independently deployed implementations. In its tested cases, a simple persistent queue matched BERTH on safety and admission. We have not shown that the planner earns its complexity. A durable ledger and queue may be enough. The integration also exposed an OpenMinion compatibility boundary: the high-level Agent route returned a function-contract error twice with this pinned SDK and provider configuration. We do not claim an upstream defect. Existing OpenMinion work already covers related timeout and validation details. Our useful feedback is to preserve request usage and safe run identifiers when a response fails. Inspect the source, replay the offline evidence, and verify the receipt yourself. BERTH shows what is known, what remains uncertain, and what the evidence cannot yet prove. ",
+  "source_duration_seconds": 155.806,
+  "sentences": [
+    {
+      "text": "An OpenMinion request can finish at the provider and still fail the task.",
+      "start": 0.0,
+      "end": 5.178
+    },
+    {
+      "text": "Or it can time out after Cortensor accepted it.",
+      "start": 5.178,
+      "end": 8.626
+    },
+    {
+      "text": "The developer sees no answer, but the usage may already be real.",
+      "start": 8.626,
+      "end": 13.642
+    },
+    {
+      "text": "Retrying can repeat the work.",
+      "start": 13.642,
+      "end": 16.394
+    },
+    {
+      "text": "Forgetting the attempt can overspend a shared budget.",
+      "start": 16.394,
+      "end": 20.561
+    },
+    {
+      "text": "BERTH makes that uncertainty visible.",
+      "start": 20.561,
+      "end": 23.952
+    },
+    {
+      "text": "This is a saved production run, not fresh inference.",
+      "start": 23.952,
+      "end": 28.178
+    },
+    {
+      "text": "OpenMinion 0.1.27 ran a read-only lookup tool.",
+      "start": 28.178,
+      "end": 34.168
+    },
+    {
+      "text": "Typed output passed four deterministic checks.",
+      "start": 34.168,
+      "end": 37.732
+    },
+    {
+      "text": "Cortensor reported 1,070 tokens and 184.781 seconds.",
+      "start": 37.732,
+      "end": 45.72
+    },
+    {
+      "text": "The signed receipt verifies offline.",
+      "start": 45.72,
+      "end": 49.215
+    },
+    {
+      "text": "Before each provider request, BERTH records a reservation.",
+      "start": 49.215,
+      "end": 54.102
+    },
+    {
+      "text": "When Cortensor reports usage, the ledger settles it.",
+      "start": 54.102,
+      "end": 58.131
+    },
+    {
+      "text": "When the outcome is unknown, the hold stays in place.",
+      "start": 58.131,
+      "end": 62.555
+    },
+    {
+      "text": "Operators can see what happened and what may safely proceed.",
+      "start": 62.555,
+      "end": 67.303
+    },
+    {
+      "text": "The limit is clear too.",
+      "start": 67.303,
+      "end": 69.451
+    },
+    {
+      "text": "The profile has only three complete observations.",
+      "start": 69.451,
+      "end": 73.155
+    },
+    {
+      "text": "A plan allowed 16,000 tokens for a later run that used 1,070.",
+      "start": 73.155,
+      "end": 80.075
+    },
+    {
+      "text": "That bound is conservative.",
+      "start": 80.075,
+      "end": 82.536
+    },
+    {
+      "text": "It is not calibrated consumption or a promise of provider capacity.",
+      "start": 82.536,
+      "end": 87.923
+    },
+    {
+      "text": "Our failure matrix is a synthetic offline replay, not three independently deployed implementations.",
+      "start": 87.923,
+      "end": 95.969
+    },
+    {
+      "text": "In its tested cases, a simple persistent queue matched BERTH on safety and admission.",
+      "start": 95.969,
+      "end": 103.62
+    },
+    {
+      "text": "We have not shown that the planner earns its complexity.",
+      "start": 103.62,
+      "end": 107.904
+    },
+    {
+      "text": "A durable ledger and queue may be enough.",
+      "start": 107.904,
+      "end": 111.631
+    },
+    {
+      "text": "The integration also exposed an OpenMinion compatibility boundary: the high-level Agent route returned a function-contract error twice with this pinned SDK and provider configuration.",
+      "start": 111.631,
+      "end": 125.202
+    },
+    {
+      "text": "We do not claim an upstream defect.",
+      "start": 125.202,
+      "end": 128.326
+    },
+    {
+      "text": "Existing OpenMinion work already covers related timeout and validation details.",
+      "start": 128.326,
+      "end": 134.595
+    },
+    {
+      "text": "Our useful feedback is to preserve request usage and safe run identifiers when a response fails.",
+      "start": 134.595,
+      "end": 141.943
+    },
+    {
+      "text": "Inspect the source, replay the offline evidence, and verify the receipt yourself.",
+      "start": 141.943,
+      "end": 147.946
+    },
+    {
+      "text": "BERTH shows what is known, what remains uncertain, and what the evidence cannot yet prove.",
+      "start": 147.946,
+      "end": 155.597
+    }
+  ],
+  "playback_rate": 1.05,
+  "rendered_duration_seconds": 148.38666666666668,
+  "timings_note": "Sentence start/end values are source-take seconds; rendered timestamps are scaled by playback_rate."
+}

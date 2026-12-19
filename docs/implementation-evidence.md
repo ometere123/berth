@@ -1,6 +1,8 @@
-# Implementation evidence and limitations
+# Historical implementation evidence and limitations
 
-## Current verified state — 2026-12-18 17:24 UTC
+## Snapshot — 2026-12-18 17:24 UTC
+
+This file is an archived development record, not the current release summary. See [current submission materials](SUBMISSION.md), [judge guide](JUDGE_GUIDE.md), and [current limitations](LIMITATIONS.md) for the verified hackathon scope and latest demo.
 
 Latest pushed checkpoint: `e3377071f6051b7d0169698350ef0fe8d4d70f99` on `work`. Exact GitHub Actions [run #67](https://github.com/ometere123/berth/actions/runs/50347583324) completed successfully on that commit after the M1.11 evidence-reference correction. Run #66 failed because prose was parsed as a path; the file-only reference correction is now covered by the green exact-commit run.
 

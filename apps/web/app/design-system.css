@@ -263,7 +263,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--brand); }
   .registrationFacts span, .registrationBudget span { font-size: 8px; }
 }
 
-/* Clearing family: shared public brand, with BERTH's own wording and workflows. */
+/* Public product navigation and workflow styling. */
 .showcase { background: #fff; color: #142039; }
 .showcaseNav {
   position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 16px;
@@ -341,7 +341,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--brand); }
 .showcaseFooter > a,.showcaseFooter > span { color: #536176; font-size: 13px; }
 .showcaseFooter .showcaseBrand { color: #142039; }
 
-/* BERTH workspace adapts Clearing's quieter operator surfaces and state colors. */
+/* Quiet operator surfaces and explicit workflow states. */
 .appShell { background: #F6F4EE; }
 .sidebar { width: 248px; border-color: #E2E0D7; background: #EFECE3; }
 .mainArea { margin-left: 248px; width: calc(100% - 248px); background: #F6F4EE; }
@@ -381,6 +381,7 @@ input:focus,select:focus,textarea:focus { border-color: #283C78; outline-color: 
   .showcaseCapsule a { min-height: 32px; padding-inline: 9px; font-size: 12px; }
   .showcaseNavActions { margin-left: 0; }
   .showcaseNavActions .navCreate { display: none; }
+  .showcase .heroActions .mobileWorkspaceCreate { display: inline-flex; }
   .showcaseSignIn { min-height: 36px; padding: 7px 9px; font-size: 11px !important; }
   .showcaseHero { min-height: 0; grid-template-columns: minmax(0,1fr); gap: 25px; margin: 12px 12px 0; padding: 28px 20px; border-radius: 18px; }
   .heroCopy h1 { max-width: 12ch; font-size: clamp(42px,11vw,58px); }
@@ -417,6 +418,7 @@ input:focus,select:focus,textarea:focus { border-color: #283C78; outline-color: 
 .heroCopy h1 em { color: var(--brand); font-style: normal; }
 .heroCopy > p { max-width: 57ch; color: var(--muted); font-size: 14px; line-height: 1.75; }
 .heroActions { gap: 11px; flex-wrap: wrap; }
+.heroActions .mobileWorkspaceCreate { display: none; }
 .heroActions .primary, .heroActions .secondary { min-height: 43px; font-size: 11px; }
 .heroDisclosure { color: var(--muted); font-size: 10px; }
 .heroVisual { height: 400px; padding: 22px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: auto repeat(2,minmax(78px,1fr)); align-content: center; gap: 10px; border: 1px solid var(--line); border-radius: 5px; background: #F3F1EB; }
@@ -686,7 +688,7 @@ html { scroll-margin-top: 72px; }
   .invitationShell .loginCard { padding-top: 96px; }
 }
 
-/* Final cascade for the Clearing-family landing treatment. */
+/* Final cascade for the BERTH landing treatment. */
 .showcaseNav { max-width: none; min-height: 70px; }
 .showcaseCapsule { display: flex; }
 .showcaseCapsule a { display: inline-flex; }
@@ -706,4 +708,5 @@ html { scroll-margin-top: 72px; }
 @media (max-width: 420px) {
   .showcaseNav .showcaseCapsule > a:nth-child(2) { display: none !important; }
   .showcaseNavActions .showcaseSignIn { display: none; }
+  .heroActions .mobileWorkspaceCreate { padding-inline: 9px; font-size: 10px; }
 }

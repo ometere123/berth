@@ -1,0 +1,16 @@
+{
+  "recorded_at_utc": "2026-12-19T04:14:48.817Z",
+  "source_url": "http://127.0.0.1:3210/showcase",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "duration_seconds": 17.76,
+  "capture": "Fresh Playwright browser recording of the current public BERTH interface. The scenario results are synthetic; no provider request was made.",
+  "scene_order": [
+    "showcase hero",
+    "recorded-run summary",
+    "synthetic scenario controls and result",
+    "public evidence links"
+  ]
+}
