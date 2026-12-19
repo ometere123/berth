@@ -39,6 +39,8 @@ The frozen synthetic replay finds that a fixed persistent queue with the same pe
 
 ## Official event requirements and submission state
 
+The prepared local revision is `5bd478c575baf788a926ca0e57cb73f2be7b9fb6`; a read-only `ls-remote` check confirmed GitHub `work` is still at `8cadc2e965b3a830d9b93495830f1541cd09e8ad`. The latest Clearing-family UI and submission materials are therefore not public yet. The existing production URL remains available, but it has not been redeployed with this local visual revision. Review the local commit before authorizing a push or redeploy.
+
 The [official DoraHacks Hackathon #5 page](https://dorahacks.io/hackathon/2418/detail) describes a small working agent using OpenMinion Python SDK 0.1, a useful repeatable workflow, a real model-backed 1–5 minute demo, a public source repository with setup instructions, an SDK workflow explanation, **Building Blocks Tested**, and **What We Learned**. It asks builders to report what worked, broke, and could improve. Cortensor Portal use is encouraged but optional for qualification. The listed build deadline is December 18, 2026 in Pacific Time; the exact cutoff timezone display and remaining time must be checked on DoraHacks at submission.
 
 Official judging weights are working/useful outcome 25%, meaningful OpenMinion use 20%, reproducibility/demo 20%, building-block findings 25%, and Cortensor builder relevance 10%. BERTH's strongest defensible evidence is one successful model-backed workflow, offline receipt/trace reproduction, and a candid finding that a simpler persistent queue matches the modeled safety outcomes. The limited live sample and synthetic comparator constrain the claims.
