@@ -35,7 +35,7 @@ These commands do not use Cortensor or OpenAI credentials and do not write to pr
 
 The recorded production task used OpenMinion 0.1.27 with Cortensor `oss-20b`, executed a registered read-only tool, passed typed-output and four deterministic workload checks, and settled 1,070 provider-reported tokens in 184.781 seconds. The profile has only three complete observations (two application successes and one failure). It is not a reliability or quota estimate.
 
-The frozen synthetic replay finds that a fixed persistent queue with the same per-request envelope and caps matches BERTH's safety and capacity outcomes in the tested cases. The one-trace saved replay also shows BERTH's 16,000-token envelope far above observed use. This submission therefore demonstrates durable accounting and explicit uncertainty handling, while reporting that the incremental value of BERTH's planner over a simpler queue remains unproven.
+The frozen synthetic replay finds that a fixed persistent queue with the same per-request envelope and caps matches BERTH's safety and capacity outcomes in the tested cases. The one-trace saved replay also shows BERTH's 16,000-token envelope far above observed use. This submission therefore demonstrates durable accounting and explicit uncertainty handling, while reporting that the incremental value of BERTH's planner over a simpler queue remains unproven. The product recommendation is to keep the simpler queue and ledger as the core and keep batch optimization out of the critical workflow until it shows a measured gain.
 
 ## Official event requirements and submission state
 
