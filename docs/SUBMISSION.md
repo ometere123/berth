@@ -22,4 +22,6 @@ The failure matrix is a deterministic synthetic policy replay. It does not execu
 
 The community-projects contribution is prepared locally on branch `dev-ometere123`; it has not been pushed and no PR has been opened. The project owner will create the DoraHacks entry. This repository does not claim an external submission is complete.
 
+The verified product and demo source revision is `18fe9ef4db09b93c54770611f1b14b7782332783` on `work`. GitHub Actions run [#81](https://github.com/ometere123/berth/actions/runs/50445002651) passed for that exact revision. Vercel production deployment `dpl_E4qFZycWdXoQPwHC57TfAK8Ga2Fg` is READY from the same source revision and serves the public showcase at the link above.
+
 The last independently verified event listing names December 18, 2026 Pacific Time. A fresh request to the DoraHacks page was intercepted by its AWS human-verification challenge, so the precise cutoff time and whether BUIDL submission remains open could not be independently checked from the page in this environment. Check the visible DoraHacks event page before submitting. Qualification, account-follow actions, and external submission status are not asserted here.
