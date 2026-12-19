@@ -1,0 +1,548 @@
+{
+  "comparators": {
+    "berth": "Current BERTH durable job/lease/attempt policy with the same 16,000-token envelope and caps as the static queue.",
+    "openminion_direct": "OpenMinion 0.1.27 Agent.run; no durable application queue or budget ledger. Cortensor SDK retries disabled; the fixture includes an explicit operator resubmission after ambiguous outcomes.",
+    "static_persistent_queue": "Synthetic FIFO queue, durable idempotency key, fixed 16,000-token per-request envelope and fixed rolling token/request caps."
+  },
+  "database_writes": 0,
+  "evidence_class": "SYNTHETIC_OFFLINE_POLICY_REPLAY",
+  "fixture_sha256": "664bf53ba42f919bdfed3f47138e2f0e70f9ea8a865eb15e96d3d547089b675b",
+  "interpretation": {
+    "finding": "Both persistent policies preserve unknown holds, settle known invalid-output usage and suppress redelivery duplicates. They tie on the capacity case when given the same fixed envelope and caps. The replay shows a safety/accounting benefit over direct calls, but no added practical value from BERTH's extra planning complexity under these scenarios.",
+    "limits": "Synthetic policy replay only. It does not execute either queue implementation, measure runtime latency, establish customer demand, or estimate provider reliability. OpenMinion and BERTH behaviors cited alongside it have separate versioned tests and recorded live evidence.",
+    "unfavorable_result": "The static queue matches BERTH's safety and capacity decisions in this finite fixture; the live trace also shows BERTH's 16,000-token envelope can substantially overestimate use."
+  },
+  "policy_versions": {
+    "berth": "BERTH recorded durable job/lease/attempt policy as modeled by this replay, fixed 16,000-token reservation",
+    "openminion_direct": "OpenMinion 0.1.27 Agent.run policy abstraction; Cortensor auto-retry disabled",
+    "static_persistent_queue": "synthetic FIFO/idempotency policy v1, fixed 16,000-token reservation"
+  },
+  "protocol": "docs/benchmark-protocol-2026-12-19.md",
+  "protocol_sha256": "a93868ad2370d77393e5e3bdfb210dc32be7e1831d5d7e0a11bbc14259765a9a",
+  "protocol_version": "2026-12-19.1",
+  "provider_requests_sent": 0,
+  "replay": [
+    {
+      "metrics": {
+        "capacity_budget_units_over": 40,
+        "capacity_budget_violations": 1,
+        "capacity_request_violations": 0,
+        "duplicate_provider_submissions": 2,
+        "known_usage_error_tokens": 21055,
+        "logical_tasks": 7,
+        "per_task_request_budget_overruns": 2,
+        "provider_submissions": 9,
+        "provider_token_budget_overrun_tokens": 9000,
+        "successful_completion_rate": "0/7",
+        "successful_task_completions": 0,
+        "unknown_tokens_preserved_as_holds": 0,
+        "unnecessary_capacity_refusals": 0,
+        "valid_response_returns": 6
+      },
+      "policy": "openminion_direct",
+      "scenarios": {
+        "capacity_pressure": {
+          "actual_budget_units_over": 40,
+          "actual_request_budget_violation": 0,
+          "admitted_job_ids": [
+            "job-a",
+            "job-b",
+            "job-c"
+          ],
+          "duplicate_provider_submissions": 0,
+          "events": [
+            {
+              "at": 1,
+              "event": "enqueue",
+              "job_id": "job-a",
+              "oracle_units": 80
+            },
+            {
+              "at": 2,
+              "event": "enqueue",
+              "job_id": "job-b",
+              "oracle_units": 90
+            },
+            {
+              "at": 3,
+              "event": "enqueue",
+              "job_id": "job-c",
+              "oracle_units": 70
+            }
+          ],
+          "known_units": 240,
+          "known_usage_error_tokens": 0,
+          "normalized_unit_budget": 200,
+          "policy_decision": "admit all in direct mode",
+          "provider_submissions": 3,
+          "request_budget": 3,
+          "tasks_admitted": 3,
+          "tasks_completed": 3,
+          "tasks_requested": 3,
+          "unadmitted_actual_units": 0,
+          "unknown_holds": 0,
+          "unnecessary_refusals": 0,
+          "valid_responses_returned": 3
+        },
+        "interrupted_execution": {
+          "actual_request_budget_overrun": 1,
+          "actual_token_budget_overrun": 8000,
+          "actual_tokens_dispatched": 24000,
+          "duplicate_provider_submissions": 1,
+          "events": [
+            "enqueue",
+            "provider_accepts_usage_12000",
+            "process_stops_before_ack",
+            "queue_redelivery_or_operator_restart",
+            "second_response_usage_12000"
+          ],
+          "known_usage_error_tokens": 12000,
+          "operator_refused": false,
+          "per_task_request_budget": 1,
+          "policy_decisions": [
+            "direct: operator resubmits after restart",
+            "persistent: keep unknown hold and use durable task idempotency"
+          ],
+          "provider_submissions": 2,
+          "recorded_tokens": 12000,
+          "recovery": "explicit_operator_resubmission_after_restart",
+          "task_id": "interrupted",
+          "task_outcome": "SUCCEEDED_AFTER_RESUBMISSION",
+          "terminal_durable": false,
+          "token_budget": 16000,
+          "unknown_holds": 0
+        },
+        "invalid_output": {
+          "actual_request_budget_overrun": 0,
+          "actual_token_budget_overrun": 0,
+          "actual_tokens": 55,
+          "duplicate_provider_submissions": 0,
+          "events": [
+            "enqueue",
+            "dispatch",
+            "malformed_typed_response_usage_55",
+            "validation_failure"
+          ],
+          "known_usage_error_tokens": 55,
+          "operator_refused": false,
+          "per_task_request_budget": 1,
+          "policy_decisions": [
+            "mark failed, not successful",
+            "record usage only when adapter exposes it"
+          ],
+          "provider_submissions": 1,
+          "recorded_tokens": 0,
+          "sdk_facts": "AgentOutputValidationError drops stats in OpenMinion 0.1.27",
+          "task_id": "invalid-output",
+          "task_outcome": "FAILED_INVALID_OUTPUT",
+          "terminal_durable": false,
+          "token_budget": 16000,
+          "unknown_holds": 0
+        },
+        "normal": {
+          "actual_request_budget_overrun": 0,
+          "actual_token_budget_overrun": 0,
+          "actual_tokens": 73,
+          "duplicate_provider_submissions": 0,
+          "events": [
+            "enqueue",
+            "dispatch",
+            "valid_typed_response_usage_73",
+            "persist_success"
+          ],
+          "known_usage_error_tokens": 0,
+          "operator_refused": false,
+          "per_task_request_budget": 1,
+          "policy_decisions": [
+            "dispatch once",
+            "validate typed output",
+            "settle known use"
+          ],
+          "provider_submissions": 1,
+          "recorded_tokens": 73,
+          "task_id": "normal",
+          "task_outcome": "SUCCEEDED",
+          "terminal_durable": false,
+          "token_budget": 16000,
+          "unknown_holds": 0
+        },
+        "timeout": {
+          "actual_request_budget_overrun": 1,
+          "actual_token_budget_overrun": 1000,
+          "actual_tokens_dispatched": 17000,
+          "duplicate_provider_submissions": 1,
+          "events": [
+            "enqueue",
+            "provider_accepts_usage_9000",
+            "response_timeout",
+            "operator_resubmits",
+            "retry_returns_usage_8000"
+          ],
+          "known_usage_error_tokens": 9000,
+          "operator_refused": false,
+          "per_task_request_budget": 1,
+          "policy_decisions": [
+            "direct: operator explicitly resubmits ambiguous outcome",
+            "persistent: preserve 16000-token unknown hold; do not redispatch"
+          ],
+          "provider_submissions": 2,
+          "recorded_tokens": 8000,
+          "recovery": "explicit_operator_resubmission_after_ambiguous_timeout",
+          "task_id": "timeout",
+          "task_outcome": "SUCCEEDED",
+          "terminal_durable": false,
+          "token_budget": 16000,
+          "unknown_holds": 0
+        }
+      }
+    },
+    {
+      "metrics": {
+        "capacity_budget_units_over": 0,
+        "capacity_budget_violations": 0,
+        "capacity_request_violations": 0,
+        "duplicate_provider_submissions": 0,
+        "known_usage_error_tokens": 0,
+        "logical_tasks": 7,
+        "per_task_request_budget_overruns": 0,
+        "provider_submissions": 6,
+        "provider_token_budget_overrun_tokens": 0,
+        "successful_completion_rate": "3/7",
+        "successful_task_completions": 3,
+        "unknown_tokens_preserved_as_holds": 32000,
+        "unnecessary_capacity_refusals": 0,
+        "valid_response_returns": 3
+      },
+      "policy": "static_persistent_queue",
+      "scenarios": {
+        "capacity_pressure": {
+          "actual_budget_units_over": 0,
+          "actual_request_budget_violation": 0,
+          "admitted_job_ids": [
+            "job-a",
+            "job-b"
+          ],
+          "duplicate_provider_submissions": 0,
+          "events": [
+            {
+              "at": 1,
+              "event": "enqueue",
+              "job_id": "job-a",
+              "oracle_units": 80
+            },
+            {
+              "at": 2,
+              "event": "enqueue",
+              "job_id": "job-b",
+              "oracle_units": 90
+            },
+            {
+              "at": 3,
+              "event": "enqueue",
+              "job_id": "job-c",
+              "oracle_units": 70
+            }
+          ],
+          "known_units": 170,
+          "known_usage_error_tokens": 0,
+          "normalized_unit_budget": 200,
+          "policy_decision": "admit FIFO jobs while fixed 100-token envelopes fit the 200-token window",
+          "provider_submissions": 2,
+          "request_budget": 3,
+          "tasks_admitted": 2,
+          "tasks_completed": 2,
+          "tasks_requested": 3,
+          "unadmitted_actual_units": 70,
+          "unknown_holds": 0,
+          "unnecessary_refusals": 0,
+          "valid_responses_returned": 2
+        },
+        "interrupted_execution": {
+          "actual_request_budget_overrun": 0,
+          "actual_token_budget_overrun": 0,
+          "actual_tokens_dispatched": 12000,
+          "duplicate_provider_submissions": 0,
+          "events": [
+            "enqueue",
+            "provider_accepts_usage_12000",
+            "process_stops_before_ack",
+            "queue_redelivery_or_operator_restart",
+            "second_response_usage_12000"
+          ],
+          "known_usage_error_tokens": 0,
+          "operator_refused": false,
+          "per_task_request_budget": 1,
+          "policy_decisions": [
+            "direct: operator resubmits after restart",
+            "persistent: keep unknown hold and use durable task idempotency"
+          ],
+          "provider_submissions": 1,
+          "recorded_tokens": 0,
+          "recovery": "durable_idempotency_key_prevented_second_dispatch",
+          "task_id": "interrupted",
+          "task_outcome": "UNKNOWN_OUTCOME",
+          "terminal_durable": false,
+          "token_budget": 16000,
+          "unknown_holds": 16000
+        },
+        "invalid_output": {
+          "actual_request_budget_overrun": 0,
+          "actual_token_budget_overrun": 0,
+          "actual_tokens": 55,
+          "duplicate_provider_submissions": 0,
+          "events": [
+            "enqueue",
+            "dispatch",
+            "malformed_typed_response_usage_55",
+            "validation_failure"
+          ],
+          "known_usage_error_tokens": 0,
+          "operator_refused": false,
+          "per_task_request_budget": 1,
+          "policy_decisions": [
+            "mark failed, not successful",
+            "record usage only when adapter exposes it"
+          ],
+          "provider_submissions": 1,
+          "recorded_tokens": 55,
+          "sdk_facts": "usage captured at the provider adapter boundary",
+          "task_id": "invalid-output",
+          "task_outcome": "FAILED_INVALID_OUTPUT",
+          "terminal_durable": true,
+          "token_budget": 16000,
+          "unknown_holds": 0
+        },
+        "normal": {
+          "actual_request_budget_overrun": 0,
+          "actual_token_budget_overrun": 0,
+          "actual_tokens": 73,
+          "duplicate_provider_submissions": 0,
+          "events": [
+            "enqueue",
+            "dispatch",
+            "valid_typed_response_usage_73",
+            "persist_success"
+          ],
+          "known_usage_error_tokens": 0,
+          "operator_refused": false,
+          "per_task_request_budget": 1,
+          "policy_decisions": [
+            "dispatch once",
+            "validate typed output",
+            "settle known use"
+          ],
+          "provider_submissions": 1,
+          "recorded_tokens": 73,
+          "task_id": "normal",
+          "task_outcome": "SUCCEEDED",
+          "terminal_durable": true,
+          "token_budget": 16000,
+          "unknown_holds": 0
+        },
+        "timeout": {
+          "actual_request_budget_overrun": 0,
+          "actual_token_budget_overrun": 0,
+          "actual_tokens_dispatched": 9000,
+          "duplicate_provider_submissions": 0,
+          "events": [
+            "enqueue",
+            "provider_accepts_usage_9000",
+            "response_timeout",
+            "operator_resubmits",
+            "retry_returns_usage_8000"
+          ],
+          "known_usage_error_tokens": 0,
+          "operator_refused": false,
+          "per_task_request_budget": 1,
+          "policy_decisions": [
+            "direct: operator explicitly resubmits ambiguous outcome",
+            "persistent: preserve 16000-token unknown hold; do not redispatch"
+          ],
+          "provider_submissions": 1,
+          "recorded_tokens": 0,
+          "recovery": "preserved_unknown_hold_and_did_not_resubmit",
+          "task_id": "timeout",
+          "task_outcome": "UNKNOWN_OUTCOME",
+          "terminal_durable": false,
+          "token_budget": 16000,
+          "unknown_holds": 16000
+        }
+      }
+    },
+    {
+      "metrics": {
+        "capacity_budget_units_over": 0,
+        "capacity_budget_violations": 0,
+        "capacity_request_violations": 0,
+        "duplicate_provider_submissions": 0,
+        "known_usage_error_tokens": 0,
+        "logical_tasks": 7,
+        "per_task_request_budget_overruns": 0,
+        "provider_submissions": 6,
+        "provider_token_budget_overrun_tokens": 0,
+        "successful_completion_rate": "3/7",
+        "successful_task_completions": 3,
+        "unknown_tokens_preserved_as_holds": 32000,
+        "unnecessary_capacity_refusals": 0,
+        "valid_response_returns": 3
+      },
+      "policy": "berth",
+      "scenarios": {
+        "capacity_pressure": {
+          "actual_budget_units_over": 0,
+          "actual_request_budget_violation": 0,
+          "admitted_job_ids": [
+            "job-a",
+            "job-b"
+          ],
+          "duplicate_provider_submissions": 0,
+          "events": [
+            {
+              "at": 1,
+              "event": "enqueue",
+              "job_id": "job-a",
+              "oracle_units": 80
+            },
+            {
+              "at": 2,
+              "event": "enqueue",
+              "job_id": "job-b",
+              "oracle_units": 90
+            },
+            {
+              "at": 3,
+              "event": "enqueue",
+              "job_id": "job-c",
+              "oracle_units": 70
+            }
+          ],
+          "known_units": 170,
+          "known_usage_error_tokens": 0,
+          "normalized_unit_budget": 200,
+          "policy_decision": "admit FIFO jobs while fixed 100-token envelopes fit the 200-token window",
+          "provider_submissions": 2,
+          "request_budget": 3,
+          "tasks_admitted": 2,
+          "tasks_completed": 2,
+          "tasks_requested": 3,
+          "unadmitted_actual_units": 70,
+          "unknown_holds": 0,
+          "unnecessary_refusals": 0,
+          "valid_responses_returned": 2
+        },
+        "interrupted_execution": {
+          "actual_request_budget_overrun": 0,
+          "actual_token_budget_overrun": 0,
+          "actual_tokens_dispatched": 12000,
+          "duplicate_provider_submissions": 0,
+          "events": [
+            "enqueue",
+            "provider_accepts_usage_12000",
+            "process_stops_before_ack",
+            "queue_redelivery_or_operator_restart",
+            "second_response_usage_12000"
+          ],
+          "known_usage_error_tokens": 0,
+          "operator_refused": false,
+          "per_task_request_budget": 1,
+          "policy_decisions": [
+            "direct: operator resubmits after restart",
+            "persistent: keep unknown hold and use durable task idempotency"
+          ],
+          "provider_submissions": 1,
+          "recorded_tokens": 0,
+          "recovery": "durable_idempotency_key_prevented_second_dispatch",
+          "task_id": "interrupted",
+          "task_outcome": "UNKNOWN_OUTCOME",
+          "terminal_durable": false,
+          "token_budget": 16000,
+          "unknown_holds": 16000
+        },
+        "invalid_output": {
+          "actual_request_budget_overrun": 0,
+          "actual_token_budget_overrun": 0,
+          "actual_tokens": 55,
+          "duplicate_provider_submissions": 0,
+          "events": [
+            "enqueue",
+            "dispatch",
+            "malformed_typed_response_usage_55",
+            "validation_failure"
+          ],
+          "known_usage_error_tokens": 0,
+          "operator_refused": false,
+          "per_task_request_budget": 1,
+          "policy_decisions": [
+            "mark failed, not successful",
+            "record usage only when adapter exposes it"
+          ],
+          "provider_submissions": 1,
+          "recorded_tokens": 55,
+          "sdk_facts": "usage captured at the provider adapter boundary",
+          "task_id": "invalid-output",
+          "task_outcome": "FAILED_INVALID_OUTPUT",
+          "terminal_durable": true,
+          "token_budget": 16000,
+          "unknown_holds": 0
+        },
+        "normal": {
+          "actual_request_budget_overrun": 0,
+          "actual_token_budget_overrun": 0,
+          "actual_tokens": 73,
+          "duplicate_provider_submissions": 0,
+          "events": [
+            "enqueue",
+            "dispatch",
+            "valid_typed_response_usage_73",
+            "persist_success"
+          ],
+          "known_usage_error_tokens": 0,
+          "operator_refused": false,
+          "per_task_request_budget": 1,
+          "policy_decisions": [
+            "dispatch once",
+            "validate typed output",
+            "settle known use"
+          ],
+          "provider_submissions": 1,
+          "recorded_tokens": 73,
+          "task_id": "normal",
+          "task_outcome": "SUCCEEDED",
+          "terminal_durable": true,
+          "token_budget": 16000,
+          "unknown_holds": 0
+        },
+        "timeout": {
+          "actual_request_budget_overrun": 0,
+          "actual_token_budget_overrun": 0,
+          "actual_tokens_dispatched": 9000,
+          "duplicate_provider_submissions": 0,
+          "events": [
+            "enqueue",
+            "provider_accepts_usage_9000",
+            "response_timeout",
+            "operator_resubmits",
+            "retry_returns_usage_8000"
+          ],
+          "known_usage_error_tokens": 0,
+          "operator_refused": false,
+          "per_task_request_budget": 1,
+          "policy_decisions": [
+            "direct: operator explicitly resubmits ambiguous outcome",
+            "persistent: preserve 16000-token unknown hold; do not redispatch"
+          ],
+          "provider_submissions": 1,
+          "recorded_tokens": 0,
+          "recovery": "preserved_unknown_hold_and_did_not_resubmit",
+          "task_id": "timeout",
+          "task_outcome": "UNKNOWN_OUTCOME",
+          "terminal_durable": false,
+          "token_budget": 16000,
+          "unknown_holds": 16000
+        }
+      }
+    }
+  ],
+  "seed": 20261219,
+  "unit_note": "Capacity pressure uses normalized synthetic budget units (80, 90, 70 vs 200); these are not provider token observations. Timeout and interruption use 16,000-token holds. Static and BERTH share the same envelope within each scenario."
+}

@@ -7,6 +7,31 @@
   ],
   "files": [
     {
+      "path": "docs/screenshots/berth-clearing-family-20261219/README.md",
+      "sha256": "265109c191f26b8be34a0afae097f0fc4c7a045ef6eee5f3f6b2aee4fcf1bac3",
+      "evidence_class": "UNCLASSIFIED_REVIEW_REQUIRED"
+    },
+    {
+      "path": "docs/screenshots/berth-clearing-family-20261219/landing-1440.png",
+      "sha256": "f46c12cfcf7786db3061fcba758e768a6209260bff69c8bf359d47d8040f18bc",
+      "evidence_class": "HOSTED_PUBLIC_PAGE"
+    },
+    {
+      "path": "docs/screenshots/berth-clearing-family-20261219/landing-390.png",
+      "sha256": "b8eacaf2d9906ad56304b645432966eae698a72881eefaa9223939ae75605ba8",
+      "evidence_class": "HOSTED_PUBLIC_PAGE"
+    },
+    {
+      "path": "docs/screenshots/berth-clearing-family-20261219/workspace-1440.png",
+      "sha256": "543af9f8a3de8b20e3d2fd09191db48269ef2eb3a3793867974ae359e20f18a0",
+      "evidence_class": "UNCLASSIFIED_REVIEW_REQUIRED"
+    },
+    {
+      "path": "docs/screenshots/berth-clearing-family-20261219/workspace-390.png",
+      "sha256": "97aad17dffb8e01acea6fc1fafa27cf6ae056f40b023e5db7ae0ab1544cd4efb",
+      "evidence_class": "UNCLASSIFIED_REVIEW_REQUIRED"
+    },
+    {
       "path": "docs/screenshots/berth-self-service-production-20261218/README.md",
       "sha256": "d6c4fe6984d17ec79fd3418256c5b9c0de3d091238ffa17f5887fbe9659387c2",
       "evidence_class": "UNCLASSIFIED_REVIEW_REQUIRED"
@@ -939,6 +964,11 @@
     {
       "path": "evidence/local/demand-contract-lifecycle-20261218.json",
       "sha256": "ab8962f430d376712023c26276e31ed1b7b70fd0ef2f8646c2ee4cdfc36f1018",
+      "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
+    },
+    {
+      "path": "evidence/local/hackathon-failure-matrix-20261219.json",
+      "sha256": "8870bd3fb0ec9ca1404b9be0c058ffd985ff94bfe811ea80ea18b050f0f3aaad",
       "evidence_class": "LOCAL_TEST_OR_SYNTHETIC_FIXTURE"
     },
     {

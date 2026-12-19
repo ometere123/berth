@@ -6,8 +6,8 @@ import { join } from 'node:path';
 test('public landing, sign-in, and invitation layouts stay accessible from mobile to wide desktop', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   const routes = [
-    { path: '/', name: 'landing', heading: 'Make every inference count.' },
-    { path: '/showcase', name: 'showcase', heading: 'Make every inference count.' },
+    { path: '/', name: 'landing', heading: 'Know what ran. See what it used.' },
+    { path: '/showcase', name: 'showcase', heading: 'Know what ran. See what it used.' },
     { path: '/sign-in', name: 'sign-in', heading: 'Welcome back.' },
     { path: '/register', name: 'register', heading: 'Create your workspace.' },
     { path: '/recover', name: 'recover', heading: 'Recover workspace access.' },
